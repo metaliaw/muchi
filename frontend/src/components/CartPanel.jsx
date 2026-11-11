@@ -2,12 +2,9 @@
 import { useEffect, useState } from 'react'
 import { formatClp, linkStoreOrder, newKey, readCartWithUnits, reportStoreOrder } from '@shared/api.js'
 import { buildLinkItems, cleanStoreOrder, readPurchases, rememberPurchases } from '@shared/purchase.js'
+import { STORE_SHIPPING_GUESS } from '@shared/search.js'
 import Scope from './Scope.jsx'
 import '../styles/CartPanel.css'
-
-// El Envío ya no se Pregunta: este Valor no Aparece en ninguna Cifra; solo
-// Sirve para que el Reparto Prefiera Juntar Cartas en pocas Tiendas.
-const SHIPPING_GUESS = 4000
 
 export default function CartPanel({
   searchId, match = 'exact', units = {}, offers = [], docked = false,
@@ -34,7 +31,7 @@ export default function CartPanel({
     let current = true
     setLoading(true)
     setError('')
-    readCartWithUnits(searchId, SHIPPING_GUESS,
+    readCartWithUnits(searchId, STORE_SHIPPING_GUESS,
       Object.entries(units).map(([offer_id, count]) => ({ offer_id, units: count })), match)
       .then((next) => {
         if (!current) return

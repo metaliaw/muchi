@@ -1,3 +1,5 @@
+import { distanceKm } from './nearby.js'
+
 /** La Búsqueda que se está mirando: su Estado y lo que ya llegó de ella.
  *
  * El BFF manda cada Ciclo una Página, no el Total. Estas Funciones acumulan
@@ -176,6 +178,8 @@ export function describeLanguages(languages) {
 
 /** Con qué Criterio se Reparte la Cantidad pedida. */
 export const BY_PRICE = 'precio'
+export const BY_STORE = 'tienda'
+export const STORE_SHIPPING_GUESS = 4000
 
 /** Reconoce una Tienda que Publica su Catálogo como Lista de Moxfield. */
 export function hasStoreCatalog(offer) {
@@ -184,6 +188,55 @@ export function hasStoreCatalog(offer) {
   return source.includes('moxfield') || String(offer?.url || '').includes('moxfield.com/')
 }
 export const BY_EDITION = 'edicion'
+
+/** Llena la lista priorizando una tienda y estima el costo de consolidarla. */
+function fillByStore(groups, askedFor, store) {
+  const picks = {}
+  let cost = 0
+  let anchored = 0
+  let anchoredGroups = 0
+  for (const group of groups) {
+    const asked = askedFor(group) || 0
+    const rows = group.rows.filter(pickable)
+    const preferred = fillFrom(rows.filter((offer) => offer.store === store), asked)
+    const remainder = fillFrom(rows.filter((offer) => offer.store !== store), preferred.left)
+    Object.assign(picks, preferred.picks, remainder.picks)
+    const covered = asked - preferred.left
+    if (covered > 0) anchoredGroups += 1
+    anchored += covered
+    cost += preferred.cost + remainder.cost
+  }
+  const stores = new Set(groups.flatMap((group) => group.rows)
+    .filter((offer) => picks[offer.offer_id] > 0).map((offer) => offer.store))
+  return {
+    picks, anchoredGroups, anchored,
+    cost: cost + stores.size * STORE_SHIPPING_GUESS, stores: stores.size,
+  }
+}
+
+/** Distancia de la tienda principal, o al final si no hay ubicación. */
+function distanceToStore(groups, store, origin) {
+  if (!origin) return Infinity
+  const locations = groups.flatMap((group) => group.rows)
+    .filter((offer) => offer.store === store && offer.location)
+    .map((offer) => distanceKm(origin, offer.location))
+  return locations.length ? Math.min(...locations) : Infinity
+}
+
+/** La más completa en una tienda, con envío y cercanía como desempate. */
+function spreadByStore(groups, askedFor, origin) {
+  const stores = [...new Set(groups.flatMap((group) => group.rows)
+    .filter(pickable).map((offer) => offer.store))]
+  const choices = stores.map((store) => ({
+    ...fillByStore(groups, askedFor, store),
+    distance: distanceToStore(groups, store, origin),
+  }))
+  choices.sort((one, other) =>
+    (other.anchoredGroups - one.anchoredGroups) ||
+    (other.anchored - one.anchored) || (one.cost - other.cost) ||
+    (one.distance - other.distance) || (one.stores - other.stores))
+  return choices[0]?.picks || {}
+}
 
 /** Reparte la Cantidad pedida de cada Carta entre las Ofertas que se Ven.
  *
@@ -195,7 +248,8 @@ export const BY_EDITION = 'edicion'
  * Es el Gemelo de `take_units` en `muchi/mtg/optimizer.py`: la misma Regla de
  * los dos Lados, porque el Servidor no Sabe qué se Filtró en la Pantalla.
  */
-export function spreadUnits(groups, askedFor, criterion = BY_PRICE) {
+export function spreadUnits(groups, askedFor, criterion = BY_PRICE, origin = null) {
+  if (criterion === BY_STORE) return spreadByStore(groups, askedFor, origin)
   const filled = {}
   for (const group of groups) {
     const asked = askedFor(group) || 0

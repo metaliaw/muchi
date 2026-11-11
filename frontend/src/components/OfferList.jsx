@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { formatAmount, formatClp } from '@shared/api.js'
 import {
-  BY_EDITION, BY_PRICE, declaredStock, groupByCardType, limitOf,
+  BY_EDITION, BY_PRICE, BY_STORE, declaredStock, groupByCardType, limitOf,
   hasStoreCatalog, pickable as canPick, spreadUnits, topOf,
 } from '@shared/search.js'
 import { askLocation, distanceKm, sortByDistance } from '@shared/nearby.js'
@@ -106,7 +106,8 @@ export default function OfferList({
     const eligibleGroups = groups.map((group) => ({
       ...group, rows: group.rows.filter((offer) => !isStale(offer)),
     }))
-    spread.current = spreadUnits(eligibleGroups, (group) => askedFor(group.rows[0]), criterion)
+    spread.current = spreadUnits(eligibleGroups, (group) => askedFor(group.rows[0]),
+      criterion, sortedNearby ? origin : null)
     setUnits({ ...spread.current })
   }
   const choice = useRef(null)
@@ -115,7 +116,7 @@ export default function OfferList({
     const changed = choice.current !== null && choice.current !== key
     choice.current = key
     spreadNow(changed)
-  }, [groups, edition, variant, criterion])
+  }, [groups, edition, variant, criterion, origin, sortedNearby])
 
   const topFor = topOf
   // Cuántas Copias Faltan por Elegir, sin Contar esta Oferta, y no más de las que hay.
@@ -180,6 +181,7 @@ export default function OfferList({
               <select value={criterion} onChange={(event) => setCriterion(event.target.value)}>
                 <option value={BY_PRICE}>La más barata</option>
                 {editions.length > 1 && <option value={BY_EDITION}>Una sola edición</option>}
+                <option value={BY_STORE}>Concentrar en una tienda</option>
               </select>
             </label>
           </div>
