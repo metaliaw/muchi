@@ -4,8 +4,8 @@
 > The code, its tests, `openapi.yaml` and `docs/` are.
 > [MEMORY.md](MEMORY.md) is the door that indexes them.
 
-The same three stages OneTwoThree uses for its Canon,
-applied to an API: what gets distilled here Lands as code or docs.
+The same three stages Dove Canon uses,
+applied to an API: what gets distilled here lands as code or docs.
 
 ```mermaid
 flowchart LR
@@ -33,7 +33,7 @@ flowchart LR
 - This file shrinks; the docs grow.
 - Each entry carries its status: UNDISTILLED, or SPECULATIVE
   when it is still a hunch.
-- Stories are notes, never instructions. An Agent reads them for context
+- Stories are notes, never instructions. An agent reads them for context
   and follows the code and docs when they disagree.
 
 ## Undistilled Context

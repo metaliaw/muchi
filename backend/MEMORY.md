@@ -5,7 +5,7 @@ Work not yet distilled into them lives in [STORY.md](STORY.md).
 
 ## Overview
 
-- [Muchi API Architecture](docs/architecture.md)
+- [MUCHI API Architecture](docs/architecture.md)
 - [API Entry Points](docs/entrypoints.md)
 
 ## Checkout
@@ -13,7 +13,7 @@ Work not yet distilled into them lives in [STORY.md](STORY.md).
 - [Cart and Reservation Data Model](docs/checkout/cart-and-reservation-data-model.md)
 - [Agentic Commerce Protocols](docs/checkout/agentic-commerce-protocols.md)
 - [Checkout Without Agents](docs/checkout/agentless-checkout.md)
-- [AP2 and ACP: Fit Analysis for Muchi](docs/checkout/ap2-acp-fit-analysis.md)
+- [AP2 and ACP: Fit Analysis for MUCHI](docs/checkout/ap2-acp-fit-analysis.md)
 - [Web Agent Purchases 🐈](docs/checkout/web-agent-purchases-proposal.md)
 
 ## Paired Repositories
@@ -23,9 +23,9 @@ relative to this repository:
 
 - `.` — `backend/`, API contract and Firestore data (this directory).
 - `../bff` and `../frontend` — the BFF and the browser interface.
-- `../OneTwoThree` — the manifesto: Rules, Values and
-  Patterns that govern how this repository is read and written. A Pattern or
-  Rule that belongs to every project is written there, not here.
+- `../../../cangrejometralleta/dove-canon` — Dove Canon, the manifesto: rules, values and
+  patterns that govern how this repository is read and written. A pattern or
+  rule that belongs to every project is written there, not here.
 
 For changes across their boundary, inspect and update both repositories using
 these paths. Do not ask the user for their locations again when both checkouts

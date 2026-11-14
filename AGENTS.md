@@ -1,15 +1,23 @@
 # Project Instructions
 
-This project Uses the shared OneTwoThree working checkout.
-The source Lives at `../../cangrejometralleta/OneTwoThree`, on local `main`.
-It Includes unpublished commits and working-tree changes.
+This project uses the shared Dove Canon working checkout.
+The source lives at `../../cangrejometralleta/dove-canon`, on local `main`.
+It includes unpublished commits and working-tree changes.
 
-Read its `RULES.md`, `VALUES.md` and `PATTERNS.md` indexes First.
-Read rule bodies only when the current task Invokes them.
+Read its `RULES.md`, `VALUES.md` and `PATTERNS.md` indexes first.
+Read rule bodies only when the current task invokes them.
 Resolve links under `.agents/agents` and `.agents/skills` to their physical
-source before following relative References.
-Commands and edits Target this project, not the shared source.
+source before following relative references.
+Commands and edits target this project, not the shared source.
 
-Dove Lives in `.agents/agents/dove.md`.
-The Codex adapter Lives in `.codex/agents/dove.toml`.
-Project-specific skills alongside the shared links Remain local.
+## Local overrides
+
+- DeLaCase is off here, for good. Write with standard capitalization in both
+  languages; do not apply it or suggest it.
+- The product name is written MUCHI, in capitals.
+- The frontend is React. Vue is history, recorded in
+  [docs/web-migration.md](docs/web-migration.md).
+
+Dove lives in `.agents/agents/dove.md`.
+The Codex adapter lives in `.codex/agents/dove.toml`.
+Project-specific skills alongside the shared links remain local.
