@@ -1,6 +1,6 @@
 # Deployment, Revisions, and Secret Rotation
 
-**English** | [Español](deployment-revisions-secrets.es.md)
+**English** · [Español](deployment-revisions-secrets.es.md)
 
 ## Summary
 
@@ -10,7 +10,7 @@ Cloud Run still routed all traffic to an old revision with a different value.
 
 The incident showed that rotating a shared credential is not an isolated write.
 It is a coordinated deployment across the secret, Cloud Run revisions, and all
-consumers: Worker, API, and Fronts.
+consumers: worker, API, and fronts.
 
 ## Symptom
 
@@ -18,7 +18,7 @@ consumers: Worker, API, and Fronts.
 - The scripts showed the new token.
 - The API rejected that token with `401`.
 - New revisions appeared ready but received `0%` of traffic.
-- API and Worker continued serving from old revisions.
+- API and worker continued serving from old revisions.
 
 The API stayed on a revision created after secret version 2, while versions 3
 and 4 and several later revisions never received traffic.
@@ -52,8 +52,8 @@ flowchart TD
     Probe --> Done[Rotation Confirmed]
 ```
 
-The order follows traffic from inside out. The Worker serves no direct clients;
-the API depends on its contract; the Fronts depend on the API. Each service
+The order follows traffic from inside out. The worker serves no direct clients;
+the API depends on its contract; the fronts depend on the API. Each service
 creates a revision mounting `MUCHI_API_TOKEN=secret-name:latest`, then moves
 traffic with `--to-latest`.
 
@@ -72,12 +72,12 @@ does not remove the need to restart or update consumers during rotation.
 Before creating a version, `rotate-secret.sh` checks:
 
 - That the secret exists.
-- That API and Worker resolve to valid Cloud Run services.
+- That API and worker resolve to valid Cloud Run services.
 - That each consumer mounts `MUCHI_API_TOKEN` from Secret Manager.
-- Which Fronts exist in the region.
-- That at least one Front is deployed.
+- Which fronts exist in the region.
+- That at least one front is deployed.
 
-A configured Front that is not deployed yet produces a warning and is skipped.
+A configured front that is not deployed yet produces a warning and is skipped.
 Resolving consumers before creating the token prevents a partial rotation caused
 by a wrong service name or region.
 
@@ -91,7 +91,7 @@ When all services point to `secret:latest`, returning to an older version does
 not mean deploying a numbered reference. Disable later Secret Manager versions
 until the desired version becomes `latest`, then update the consumer revisions.
 
-Rollback must also follow the Worker, API, Fronts order. Mixing tokens during
+Rollback must also follow the worker, API, fronts order. Mixing tokens during
 the transition causes authentication failures even when every component is
 healthy on its own.
 
@@ -112,16 +112,16 @@ This check validates three facts at once:
 1. No deployment permanently pins traffic with `--to-revisions`.
 2. Every template mounts `MUCHI_API_TOKEN` from Secret Manager.
 3. A rotation lists every consumer before creating a version.
-4. Worker, API, and Fronts are updated from inside out.
+4. Worker, API, and fronts are updated from inside out.
 5. A failure preserves enough state to resume the same version.
 6. Success requires an authenticated check against the active service.
 7. Preview output does not modify secrets, revisions, or traffic.
 
 ## Tools
 
-- `deploy.sh` deploys Infrastructure, Worker, Sweeper, and API in order.
+- `deploy.sh` deploys infrastructure, worker, sweeper, and API in order.
 - `deploy-common.sh` shares validation, identity, and `gcloud` access.
-- `rotate-secret.sh` coordinates rotation across Worker, API, and Fronts.
+- `rotate-secret.sh` coordinates rotation across worker, API, and fronts.
 - `get-secret.sh` syncs an authorized version with the local environment.
 - With `--webhook`, both scripts handle `MUCHI_ORDER_WEBHOOK_SECRET` instead:
   only the API mounts it, `deploy-infra.sh` creates it, and each WooCommerce

@@ -1,6 +1,6 @@
-[English](decklist.md) · [Español](decklist.es.md)
-
 # Decklist Previews Input Before a Search
+
+**English** · [Español](decklist.es.md)
 
 `POST /api/decklist` parses pasted text and returns recognized card quantities
 and ignored lines. The interface can show the person exactly what a search

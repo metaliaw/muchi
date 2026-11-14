@@ -1,6 +1,6 @@
-[English](stock.md) · [Español](stock.es.md)
-
 # Service Stock Checks Rank Candidates
+
+**English** · [Español](stock.es.md)
 
 `GET /api/searches/{id}/stock` asks configured stores about ranked candidates
 for this search.

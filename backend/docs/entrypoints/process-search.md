@@ -1,6 +1,6 @@
-[English](process-search.md) | [Español](process-search.es.md)
-
 # ProcessSearch Turns a Wake-up into One Claimed Unit
+
+**English** · [Español](process-search.es.md)
 
 `ProcessSearch` is the private HTTP target of Cloud Tasks. One invocation asks
 the worker to claim the next available item, query its configured sources, and

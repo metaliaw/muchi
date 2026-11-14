@@ -1,6 +1,6 @@
 # Plan: Prove the Store Boundary with a Second Adapter
 
-**English** | [Español](provider-agnostic-store-plan.es.md)
+**English** · [Español](provider-agnostic-store-plan.es.md)
 
 This document describes work **that has not been done**. It is a plan to prove
 that the boundary described in [Architecture](../architecture.md#the-store-boundary)
@@ -10,7 +10,7 @@ whether another one can.
 
 ## The Problem It Solves
 
-Muchi API does not run from a cold start on a clean machine. Starting the project
+MUCHI API does not run from a cold start on a clean machine. Starting the project
 requires a Google Cloud project with Firestore and Cloud Tasks because the only
 adapters talk to those services. This raises the cost of three separate tasks:
 
@@ -63,7 +63,7 @@ should be part of the default local development path, not left in a corner.
 
 `internal/gcp` selects current adapters and injects them into `BuildRuntime`
 through `Dependencies`. A new host composes its own adapters; application flow
-receives the same Ports without changing.
+receives the same ports without changing.
 
 ## Questions to Resolve Along the Way
 

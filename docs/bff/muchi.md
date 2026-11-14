@@ -1,6 +1,6 @@
-[English](muchi.md) · [Español](muchi.es.md)
+# MUCHI Serves the Curated Voice of the Interface
 
-# Muchi Serves the Curated Voice of the Interface
+**English** · [Español](muchi.es.md)
 
 `GET /api/muchi` gives the interface its phrases, greetings, help topics and
 context-specific responses from the shared phrase catalogue. Keeping this

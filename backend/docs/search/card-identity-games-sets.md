@@ -1,10 +1,10 @@
 # Card Identity Across Games and Sets
 
-**English** | [Español](card-identity-games-sets.es.md)
+**English** · [Español](card-identity-games-sets.es.md)
 
 ## Summary
 
-A card does not have one useful identity for every part of the system. Muchi
+A card does not have one useful identity for every part of the system. MUCHI
 separates the user's request, the card recognized by a catalog, a specific
 printing, and the commercial offer. Each level adds context without replacing
 the previous one.

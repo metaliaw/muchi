@@ -1,6 +1,6 @@
-[English](card-names.md) · [Español](card-names.es.md)
-
 # Card Names Resolve the Language at the Boundary
+
+**English** · [Español](card-names.es.md)
 
 `GET /api/card` translates the entered name into the canonical card name. It takes `name`, an optional `game` (Magic when absent) and an optional `language`.
 

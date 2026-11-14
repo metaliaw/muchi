@@ -1,8 +1,8 @@
-# Arquitectura de Muchi API
+# Arquitectura de MUCHI API
 
-[English](architecture.md) | **Español**
+[English](architecture.md) · **Español**
 
-Muchi es Software Libre entero, y son dos Repositorios. La recolección,
+MUCHI es software libre entero y vive en un solo repositorio. La recolección,
 persistencia y procesamiento de las búsquedas viven acá, en
 [`backend/`](../../backend/),
 junto al [contrato OpenAPI](../openapi.yaml). La interfaz, sus criterios de
@@ -23,7 +23,7 @@ corresponde hacer.
 
 ## Vista General
 
-Muchi API separa la recepción de búsquedas del trabajo lento de consultar
+MUCHI API separa la recepción de búsquedas del trabajo lento de consultar
 fuentes. La API persiste cada pedido y responde sin esperar sus resultados;
 Cloud Tasks despierta workers privados que reclaman una carta a la vez. Un
 barredor periódico repone oportunidades de ejecución cuando se pierde la
@@ -124,9 +124,9 @@ flowchart TB
 
 ## Responsabilidades
 
-| Componente | Responsabilidad | Límite de Confianza |
+| Componente | Responsabilidad | Límite de confianza |
 | --- | --- | --- |
-| `ServeAPI` | Valida el contrato, la autenticación y la idempotencia; persiste y despacha. | Entrada pública; las rutas de negocio requieren Bearer Token. |
+| `ServeAPI` | Valida el contrato, la autenticación y la idempotencia; persiste y despacha. | Entrada pública; las rutas de negocio requieren Bearer token. |
 | Cloud Tasks | Entrega despertares con control de ritmo y reintentos. | Invoca al worker mediante identidad OIDC. |
 | `ProcessSearch` | Reclama una carta, consulta ofertas, verifica stock y guarda el resultado. | Función privada; no admite invocación anónima. |
 | `SweepQueue` | Cuenta trabajo listo y repone despertares perdidos con un tope. | Función privada invocada por Cloud Scheduler. |
@@ -135,7 +135,7 @@ flowchart TB
 | Secret Manager | Entrega la versión vigente del token al arrancar una instancia. | El secreto nunca se incluye en imágenes ni respuestas. |
 | Fuentes | Proveen catálogos y disponibilidad con formatos independientes. | Red externa no confiable; usa timeouts, reintentos y límites de cuerpo. |
 
-## Flujo de una Búsqueda
+## Flujo de una búsqueda
 
 1. El cliente envía una lista y una clave de idempotencia.
 2. La API valida límites, crea la búsqueda y sus ítems en Firestore.
@@ -153,7 +153,7 @@ permite consumidores competidores y recuperación de leases, pero exige que el
 reclamo retire trabajo muerto para conservar el progreso FIFO. El
 [incidente de ítems huérfanos](queue/orphaned-queue-items.es.md) explica ese invariante.
 
-## Flujo de una Compra
+## Flujo de una compra
 
 La compra está en curso: WooCommerce es la única plataforma que llega a un
 pedido real, y todavía ningún pedido corrió contra una tienda en vivo. La
@@ -203,7 +203,7 @@ stateDiagram-v2
 Cada movimiento nombra el estado que espera dejar, así que un webhook tardío
 pierde ante una liberación que llegó primero, y al revés.
 
-## Capas del Código
+## Capas del código
 
 ```mermaid
 flowchart LR
@@ -274,7 +274,7 @@ salud de fuentes. Estos tipos no llevan etiquetas JSON ni Firestore.
 `internal/db` contiene los registros y payloads JSON almacenados.
 `internal/gcp` selecciona el adaptador Firebase y se lo entrega a los
 stores mediante `repositories.Database`. `internal/application` recibe los
-Ports de persistencia y despacho mediante `Dependencies`. El SDK de Firebase queda dentro de
+ports de persistencia y despacho mediante `Dependencies`. El SDK de Firebase queda dentro de
 `internal/db`. Las conversiones explícitas en cada frontera conservan por
 separado los nombres de campos de la API y de los datos persistidos. La
 idempotencia usa su propia representación estable.
@@ -285,7 +285,7 @@ construye los agregadores en `Providers` y agrupa las tiendas en `SourcesByGame`
 usando los juegos, orígenes, plataformas y estados del YAML. El paquete también
 reúne los catálogos de impresiones y ediciones, además de los límites por tipo de
 producto. `internal/gcp` abre las conexiones y controla su cierre;
-`internal/application` arma el `Runtime` con esas piezas y los Ports inyectados. Los paquetes de proveedores implementan los puertos;
+`internal/application` arma el `Runtime` con esas piezas y los ports inyectados. Los paquetes de proveedores implementan los puertos;
 así, las reglas de búsqueda no importan tipos de Firestore, Cloud Tasks ni
 clientes HTTP concretos.
 
@@ -300,9 +300,9 @@ El [flujo de búsqueda por juego](search/game-search-providers.es.md) detalla es
 La [identidad de cartas](search/card-identity-games-sets.es.md) separa búsqueda,
 impresión y variante comercial.
 
-### Un Flujo entre Hosts
+### Un flujo entre hosts
 
-`BuildOperations` construye una sola superficie: Handler HTTP, turno de worker,
+`BuildOperations` construye una sola superficie: handler HTTP, turno de worker,
 loop de trabajo, barrido y liberación de pedidos. `function.go` traduce las
 entradas GCP; `cmd/muchi-api` ofrece `serve`, `work`, `process`, `sweep` y `release`.
 Ambos usan la misma composición HTTP, incluyendo tiendas y firma de webhooks.
@@ -313,12 +313,12 @@ La petición conserva su contexto para la operación. La CLI drena HTTP antes de
 cerrar conexiones; GCP conserva clientes durante la vida de su instancia.
 Configuración de aplicación vive en `internal/config`; variables GCP y plazo de
 Cloud Tasks se resuelven en `internal/gcp`, conservando sus nombres actuales.
-Los adaptadores AWS y la coordinación de Secretos siguen pendientes.
+Los adaptadores AWS y la coordinación de secretos siguen pendientes.
 
-### La Frontera del Almacén
+### La frontera del almacén
 
 `internal/gcp` es la composición del proveedor actual y selecciona la base de
-datos y el despacho. `internal/application` depende de Ports y no importa
+datos y el despacho. `internal/application` depende de ports y no importa
 `internal/db` ni `internal/taskqueue`; el `Runtime` expone puertos, no tipos concretos.
 
 - `repositories.Database` es el contrato neutral implementado por el adaptador
@@ -345,7 +345,7 @@ pieza más cara de portar, no las consultas.
 El [plan de almacén agnóstico](stores/provider-agnostic-store-plan.es.md) describe cómo se
 probaría esa frontera con un segundo adaptador.
 
-## Disponibilidad y Recuperación
+## Disponibilidad y recuperación
 
 - Los leases permiten recuperar un ítem cuando un worker muere a mitad del trabajo.
 - Cloud Tasks reintenta fallas transitorias y limita presión sobre las fuentes.
@@ -359,7 +359,7 @@ probaría esa frontera con un segundo adaptador.
 ## Seguridad
 
 - La función API permite acceso de red público, pero autentica las rutas de
-  negocio con comparación constante del Bearer Token.
+  negocio con comparación constante del Bearer token.
 - El endpoint de salud básico permanece público para operación y balanceo.
 - El worker y el barredor requieren invocación autenticada.
 - Cloud Tasks y Cloud Scheduler usan una cuenta específica y tokens OIDC con

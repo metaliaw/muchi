@@ -1,122 +1,122 @@
-[English](browser-traffic.md) · [Español](browser-traffic.es.md)
+# El tráfico que no pagamos
 
-# El Tráfico que no Pagamos
+[English](browser-traffic.md) · **Español**
 
-Septiembre 2026 · el Patrón, no el Truco
+Septiembre 2026 · el patrón, no el truco
 
-Muchi Consulta Tiendas ajenas para Existir. Cada Consulta Cuesta: Tiempo de
-Cola, Ancho de banda, una Instancia encendida, y sobre todo una Visita más que
-una Tienda Recibe de nosotros. El Costo no es la Factura de Google —Cloud Run
-Escala a cero—, es la Cadena entera.
+MUCHI consulta tiendas ajenas para existir. Cada consulta cuesta: tiempo de
+cola, ancho de banda, una instancia encendida, y sobre todo una visita más que
+una tienda recibe de nosotros. El costo no es la factura de Google —Cloud Run
+escala a cero—, es la cadena entera.
 
-Pero no todas las Consultas las Tenemos que Hacer nosotros. Algunas las Puede
-Hacer el Navegador de quien Compra, directo, sin Pasar por acá. Este Documento
-Cuenta cuándo Vale la pena Moverlas ahí, qué lo Hace posible, y dónde está la
-Raya que no Cruzamos.
+Pero no todas las consultas las tenemos que hacer nosotros. Algunas las puede
+hacer el navegador de quien compra, directo, sin pasar por acá. Este documento
+cuenta cuándo vale la pena moverlas ahí, qué lo hace posible, y dónde está la
+raya que no cruzamos.
 
-## Las tres Billeteras
+## Las tres billeteras
 
-Cada Petición que Existe en Muchi la Paga alguien:
+Cada petición que existe en MUCHI la paga alguien:
 
-| Quién | Qué Cuesta | Ejemplo |
+| Quién | Qué cuesta | Ejemplo |
 | --- | --- | --- |
-| **Nosotros** | Instancia, Cola, nuestra IP frente a la Tienda | Buscar Precios en veinte Fuentes |
-| **El Navegador** | Nada nuestro; una Pestaña abierta y la Conexión de quien ya Estaba ahí | Pedir la Foto de una Carta |
-| **Nadie** | El Dato ya Estaba | Releer una Búsqueda Guardada |
+| **Nosotros** | Instancia, cola, nuestra IP frente a la tienda | Buscar precios en veinte fuentes |
+| **El navegador** | Nada nuestro; una pestaña abierta y la conexión de quien ya estaba ahí | Pedir la foto de una carta |
+| **Nadie** | El dato ya estaba | Releer una búsqueda guardada |
 
-La tercera es la mejor y por eso la última Búsqueda se Guarda en
-`localStorage`: Recargar la Página no Manda a nadie a las Tiendas otra vez.
-Cuando el Dato no Existe todavía, la Pregunta es entre la primera y la segunda.
+La tercera es la mejor y por eso la última búsqueda se guarda en
+`localStorage`: recargar la página no manda a nadie a las tiendas otra vez.
+Cuando el dato no existe todavía, la pregunta es entre la primera y la segunda.
 
-## Por qué la Arquitectura lo Permite
+## Por qué la arquitectura lo permite
 
-El Front y el BFF Viajan en una sola Imagen y un solo Origen. Eso se Hizo por
-el Token —un Front que lo Llevara lo estaría Publicando— y Trajo de regalo que
-el Navegador no Tenga que Preguntarnos a nosotros por lo que Puede Pedir solo.
+El front y el BFF viajan en una sola imagen y un solo origen. Eso se hizo por
+el token —un front que lo llevara lo estaría publicando— y trajo de regalo que
+el navegador no tenga que preguntarnos a nosotros por lo que puede pedir solo.
 
-Lo que el Navegador Alcanza lo Decide el otro Lado, no nosotros: una Tienda que
-Manda `Access-Control-Allow-Origin` Está Diciendo que su Dato es público y que
-cualquiera lo Puede Leer desde cualquier Página. No es un Agujero que
-Encontramos; es una Puerta que la Tienda Abrió.
+Lo que el navegador alcanza lo decide el otro lado, no nosotros: una tienda que
+manda `Access-Control-Allow-Origin` está diciendo que su dato es público y que
+cualquiera lo puede leer desde cualquier página. No es un agujero que
+encontramos; es una puerta que la tienda abrió.
 
-Donde no la Abrió, no Entramos. Un `fetch` sin CORS Vuelve opaco: sin Cuerpo,
-sin Estado, sin Cabeceras. Eso no se Puede Rodear desde una Página web, y el
-Documento de la Confirmación de Stock Lista las cuatro Plataformas donde se
-Intentó y se Chocó.
+Donde no la abrió, no entramos. Un `fetch` sin CORS vuelve opaco: sin cuerpo,
+sin estado, sin cabeceras. Eso no se puede rodear desde una página web, y el
+documento de la confirmación de stock lista las cuatro plataformas donde se
+intentó y se chocó.
 
-## Lo que ya Viaja por el Navegador
+## Lo que ya viaja por el navegador
 
-No es una Idea nueva en este Repositorio; ya Estaba Pasando sin Nombre:
+No es una idea nueva en este repositorio; ya estaba pasando sin nombre:
 
-- **Las Fotos de las Ofertas.** `offer.image` es una URL del CDN de la Tienda y
-  Entra derecho a un `<img>`. Nunca Pasa por nosotros. Una Búsqueda de cien
-  Cartas Carga cien Imágenes que no nos Cuestan un byte.
-- **El Arte de las Cartas.** El BFF Pregunta a Scryfall solo la Ficha; la
-  Imagen la Trae el Navegador del CDN de Scryfall.
-- **AdSense.** El Script y el Anuncio los Sirve Google al Navegador. Nosotros
-  Mandamos un Identificador, nada más.
-- **La Confirmación de Stock.** La más reciente y la única que Elegimos a
-  Propósito: el Navegador Lee `/products/<handle>.js` de las Tiendas Shopify y
-  nos Manda solo la Respuesta. Está Contada entera en
-  [Por qué la Re-verificación de Stock es Opcional](optional-reverification.es.md).
+- **Las fotos de las ofertas.** `offer.image` es una URL del CDN de la tienda y
+  entra derecho a un `<img>`. Nunca pasa por nosotros. Una búsqueda de cien
+  cartas carga cien imágenes que no nos cuestan un byte.
+- **El arte de las cartas.** El BFF pregunta a Scryfall solo la ficha; la
+  imagen la trae el navegador del CDN de Scryfall.
+- **AdSense.** El script y el anuncio los sirve Google al navegador. Nosotros
+  mandamos un identificador, nada más.
+- **La confirmación de stock.** La más reciente y la única que elegimos a
+  propósito: el navegador lee `/products/<handle>.js` de las tiendas Shopify y
+  nos manda solo la respuesta. Está contada entera en
+  [Por qué la re-verificación de stock es opcional](optional-reverification.es.md).
 
-## La Regla
+## La regla
 
-Una Petición se Mueve al Navegador cuando las cuatro se Cumplen:
+Una petición se mueve al navegador cuando las cuatro se cumplen:
 
-1. **La Tienda la Abrió.** Hay CORS, o es un `<img>`, o un `<script>` que el
-   Dueño Publica para eso. No hay Proxy, no hay Rodeo.
-2. **Alguien la Pidió.** Un Toque, no un Ciclo. Una Petición que Sale sola
-   Convierte la Pestaña de quien Compra en un Robot que no Encendió.
-3. **Tiene Techo.** `browser_check_limit` por Carta, y Corta en el primer Sí.
-   Sin Techo, una Lista de cien Cartas Manda quinientas Peticiones desde la
-   Casa de alguien.
-4. **Sirve a quien la Hace.** La Consulta Contesta la Pregunta de esa misma
-   Persona, en ese mismo Momento. No Recolectamos para nosotros.
+1. **La tienda la abrió.** Hay CORS, o es un `<img>`, o un `<script>` que el
+   dueño publica para eso. No hay proxy, no hay rodeo.
+2. **Alguien la pidió.** Un toque, no un ciclo. Una petición que sale sola
+   convierte la pestaña de quien compra en un robot que no encendió.
+3. **Tiene techo.** `browser_check_limit` por carta, y corta en el primer sí.
+   Sin techo, una lista de cien cartas manda quinientas peticiones desde la
+   casa de alguien.
+4. **Sirve a quien la hace.** La consulta contesta la pregunta de esa misma
+   persona, en ese mismo momento. No recolectamos para nosotros.
 
-La cuarta es la que Separa esto de Usar Visitantes como Flota de Scraping.
-Quien Aprieta "Confirmar Stock" Quiere saber si la Carta Está; que de paso no
-nos Cueste una Visita es la Consecuencia, no el Motivo. Si algún día el Motivo
-se Da vuelta —Pedirle al Navegador algo que solo nos Sirve a nosotros— esto
-Dejó de ser este Patrón y Pasó a ser otra cosa.
+La cuarta es la que separa esto de usar visitantes como flota de scraping.
+Quien aprieta "Confirmar Stock" quiere saber si la carta está; que de paso no
+nos cueste una visita es la consecuencia, no el motivo. Si algún día el motivo
+se da vuelta —pedirle al navegador algo que solo nos sirve a nosotros— esto
+dejó de ser este patrón y pasó a ser otra cosa.
 
-## Lo Medido
+## Lo medido
 
-Una Búsqueda real de Sol Ring, 201 Ofertas de 18 Hosts:
+Una búsqueda real de Sol Ring, 201 ofertas de 18 hosts:
 
-- El Navegador Alcanza **una de cada cinco** Ofertas (las Shopify).
-- Con Corte en el primer Sí: **una sola Consulta**, medio Segundo, para Mover
-  la Corona de una Oferta agotada a una Confirmada.
-- Sin Corte serían 82. El Techo Importa más que el Alcance.
+- El navegador alcanza **una de cada cinco** ofertas (las Shopify).
+- Con corte en el primer sí: **una sola consulta**, medio segundo, para mover
+  la corona de una oferta agotada a una confirmada.
+- Sin corte serían 82. El techo importa más que el alcance.
 
-## Lo que no Hacemos
+## Lo que no hacemos
 
-- **No Rodeamos un Desafío de Bot.** `cartasmagicsur.cl` Contesta `429` a todo
-  Cliente que no Sea un Navegador con JavaScript. Un Navegador de verdad lo
-  Pasaría. No lo Usamos para eso: esa Tienda Puso una Puerta y la Puerta Vale
-  también para nosotros. Su Oferta se Queda en `unknown` para siempre.
-- **No Consultamos Fichas de la Comunidad.** Los que Venden en el Marketplace
-  de scry son Usuarios de su Plataforma, no Tiendas. Sus Ofertas ya se Excluyen
-  desde la Fuente, y Comprobarles el Stock sería Visitar la Página de una
-  Persona que no Puso una Vitrina.
-- **No Guardamos lo que Envejece.** Un Stock confirmado Vuelve con su Hora y
-  Caduca solo. Guardar el Sí a secas sería Convertir un Ahorro en una Mentira.
-- **No Inventamos un No.** CORS cerrado, Red caída o JSON que no lo era Vuelven
-  nulos. Un Agotado que nadie Dijo es peor que no Saber.
+- **No rodeamos un desafío de bot.** `cartasmagicsur.cl` contesta `429` a todo
+  cliente que no sea un navegador con JavaScript. Un navegador de verdad lo
+  pasaría. No lo usamos para eso: esa tienda puso una puerta y la puerta vale
+  también para nosotros. Su oferta se queda en `unknown` para siempre.
+- **No consultamos fichas de la comunidad.** Los que venden en el Marketplace
+  de scry son usuarios de su plataforma, no tiendas. Sus ofertas ya se excluyen
+  desde la fuente, y comprobarles el stock sería visitar la página de una
+  persona que no puso una vitrina.
+- **No guardamos lo que envejece.** Un stock confirmado vuelve con su hora y
+  caduca solo. Guardar el sí a secas sería convertir un ahorro en una mentira.
+- **No inventamos un no.** CORS cerrado, red caída o JSON que no lo era vuelven
+  nulos. Un agotado que nadie dijo es peor que no saber.
 
-## Dónde más Podría Aplicarse
+## Dónde más podría aplicarse
 
-- **Precio en vivo de una Oferta.** El mismo JSON de Shopify Trae el Precio.
-  Confirmar que no Cambió Cuesta lo mismo que Confirmar el Stock, y Entrar al
-  Carrito con un Precio viejo es el otro Modo de que una Compra Falle.
-- **WooCommerce, si Abren la Puerta.** Su Store API ya Sirve `is_in_stock` en
-  JSON; lo único que Falta es una Cabecera. Son ~2.400 Ofertas del Catálogo.
-  Eso no se Programa: se Pide.
+- **Precio en vivo de una oferta.** El mismo JSON de Shopify trae el precio.
+  Confirmar que no cambió cuesta lo mismo que confirmar el stock, y entrar al
+  carrito con un precio viejo es el otro modo de que una compra falle.
+- **WooCommerce, si abren la puerta.** Su Store API ya sirve `is_in_stock` en
+  JSON; lo único que falta es una cabecera. Son ~2.400 ofertas del catálogo.
+  Eso no se programa: se pide.
 
-## Lo que Queda Abierto
+## Lo que queda abierto
 
-- Medir qué Fracción de las Confirmaciones Cambia algo. Si casi ninguna Mueve
-  la Corona, el Botón Cuesta Atención sin Devolver Certeza.
-- Decidir si el Patrón Merece un Aviso visible. Hoy quien Aprieta el Botón no
-  Sabe que su Navegador va a Hablarle a cinco Tiendas. Es poco Tráfico y es
-  para él, pero Decirlo Cuesta una Línea.
+- Medir qué fracción de las confirmaciones cambia algo. Si casi ninguna mueve
+  la corona, el botón cuesta atención sin devolver certeza.
+- Decidir si el patrón merece un aviso visible. Hoy quien aprieta el botón no
+  sabe que su navegador va a hablarle a cinco tiendas. Es poco tráfico y es
+  para él, pero decirlo cuesta una línea.

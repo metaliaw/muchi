@@ -1,10 +1,10 @@
-# Identidad de Cartas entre Juegos y Ediciones
+# Identidad de cartas entre juegos y ediciones
 
-[English](card-identity-games-sets.md) | **Español**
+[English](card-identity-games-sets.md) · **Español**
 
 ## Resumen
 
-Una carta no tiene una única identidad útil para todo el sistema. Muchi separa
+Una carta no tiene una única identidad útil para todo el sistema. MUCHI separa
 el pedido del usuario, la carta reconocida por un catálogo, una impresión concreta
 y la oferta comercial. Cada nivel agrega contexto sin reemplazar al anterior.
 
@@ -13,7 +13,7 @@ ediciones. Conservar solamente el nombre permitía mezclar catálogos. Elegir un
 imagen por nombre podía mostrar otra edición. Tratar cada impresión como una carta
 distinta, en cambio, fragmentaba una búsqueda que debía reunir ofertas comparables.
 
-## Niveles de Identidad
+## Niveles de identidad
 
 | Nivel | Identidad | Propósito |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ distinta, en cambio, fragmentaba una búsqueda que debía reunir ofertas compara
 bordes. No traduce nombres, no elimina puntuación semántica y no decide si dos
 ediciones representan la misma impresión.
 
-## Flujo de Identidad
+## Flujo de identidad
 
 ```mermaid
 flowchart TD
@@ -50,7 +50,7 @@ flowchart TD
     Metadata --> Print[edición, nombre impreso, imagen]
 ```
 
-## El Juego Viaja con el Trabajo
+## El juego viaja con el trabajo
 
 El juego se declara una vez en `CreateInput` y se copia tanto al `Job` como a cada
 `Item`. El worker no lo vuelve a inferir desde el nombre. Esa persistencia importa
@@ -60,7 +60,7 @@ fuentes diferente a la que atiende otro juego.
 Cuando el cliente omite `game`, la API conserva compatibilidad usando `magic`.
 Una entrada explícita nunca debe ser reemplazada por ese valor por defecto.
 
-## Nombre Original y Nombre Normalizado
+## Nombre original y nombre normalizado
 
 `OriginalName` conserva lo escrito por el usuario y se usa para consultar fuentes.
 `NormalizedName` estabiliza claves de caché y comparación. Ambos se persisten: el
@@ -71,7 +71,7 @@ La coincidencia de tiendas acepta sufijos delimitados de edición, arte o rareza
 por ejemplo `Dark Magician - RA05-EN083` y `Dark Magician (Arkana)`. No usa una
 subcadena libre, porque eso incorporaría cartas distintas como `Dark Magician Girl`.
 
-## Metadata no es Oferta
+## Metadata no es oferta
 
 La metadata responde una pregunta de presentación: qué nombre impreso, edición,
 imagen y página de referencia corresponden a una carta. La oferta responde quién
@@ -82,7 +82,7 @@ en la identidad de la búsqueda principal. Scryfall intenta primero una impresi�
 exacta cuando recibe edición; si no hay edición, puede resolver por idioma o nombre.
 No debe asumir una variante concreta cuando el pedido no la especifica.
 
-## Variantes Comerciales
+## Variantes comerciales
 
 Una oferta conserva `VariantID`, idioma, condición y acabado cuando la fuente los
 publica. La URL debe apuntar a esa variante siempre que la plataforma lo permita.
@@ -103,7 +103,7 @@ se necesita una identidad semántica más rica que el nombre normalizado.
 5. Una variante comercial conserva su identificador y URL de origen.
 6. La deduplicación no colapsa variantes distintas por compartir nombre.
 
-## Límites Actuales
+## Límites actuales
 
 `CardInput` contiene nombre y cantidad, pero no edición, idioma ni acabado. Esos
 calificadores existen en metadata y ofertas, no en la búsqueda persistida. Una

@@ -1,13 +1,14 @@
-# Muchi API
+# MUCHI API
 
-[English](README.md) | [Español](README.es.md)
+**English** · [Español](README.es.md)
 
 A Go API that searches and compares TCG card offers from Chilean stores,
 checks stock, and processes resumable search lists. It supports Magic: The
-Gathering, Pokémon, and Yu-Gi-Oh!, with prices in Chilean pesos.
+Gathering, Pokémon, and Yu-Gi-Oh!, with prices in Chilean pesos. Cardboard is
+expensive; finding it should not cost you the afternoon too.
 
 Our community believes in us; we believe in the community. This public
-repository shares how Muchi works and invites people to build it with us.
+repository shares how MUCHI works and invites people to build it with us.
 
 Start with local development, read the [OpenAPI contract](openapi.yaml), or try
 the [Bruno requests](collections/README.md). The guides below document the API
@@ -18,8 +19,8 @@ and development decisions.
 ### Overview
 
 - [Architecture](docs/architecture.md)
-- [AWS Muchi Node Proposal](docs/operations/aws-node-proposal.md)
-- [AWS Muchi Frontend Proposal](docs/operations/aws-front-proposal.md)
+- [AWS MUCHI Node Proposal](docs/operations/aws-node-proposal.md)
+- [AWS MUCHI Frontend Proposal](docs/operations/aws-front-proposal.md)
 - [API Entry Points](docs/entrypoints.md)
 
 ### Search
@@ -48,7 +49,7 @@ and development decisions.
 - [Web Agent Purchases Proposal](docs/checkout/web-agent-purchases-proposal.md)
 - [Agentic Commerce Protocols](docs/checkout/agentic-commerce-protocols.md)
 - [Checkout Without Agents](docs/checkout/agentless-checkout.md)
-- [AP2 and ACP: Fit Analysis for Muchi](docs/checkout/ap2-acp-fit-analysis.md)
+- [AP2 and ACP: Fit Analysis for MUCHI](docs/checkout/ap2-acp-fit-analysis.md)
 
 ### Operations
 
@@ -59,7 +60,7 @@ and development decisions.
 ## Local Development
 
 You need Docker Compose to run the API, worker, and local Firestore emulator;
-this flow does not require a Google Cloud account. From the repository root, run:
+this flow does not require a Google Cloud account. From `backend/`, run:
 
 ```sh
 docker compose up --build
@@ -73,9 +74,13 @@ The API is available at `http://localhost:8081`; the local token is
 services run in the background while the script follows their logs. Ctrl+C stops
 following logs; `docker compose down` stops the services. This avoids the
 Podman Compose attached startup path when reusing active containers. Use the
-command above to start all services. `./build.sh` builds a local binary after
-formatting, vetting, and testing. On Windows, `start.cmd` and `build.cmd` do the
-same. Building outside Docker requires Go 1.26 or later.
+command above to start all services.
+
+`./build.sh` builds a local binary after formatting, vetting, and testing. On
+Windows, `start.cmd` and `build.cmd` do the same. Building outside Docker
+requires Go 1.26 or later.
+
+With the services up, create a search:
 
 ```sh
 curl -X POST http://localhost:8081/v1/searches \
@@ -107,27 +112,30 @@ published offers. `enabled: false` also prevents direct stock checks. To
 reactivate a store, change that value in `config/stores.yaml` and restart the API
 and worker.
 
-Muchi reads published prices from scry.cl pages in CLP, along with the store and
+MUCHI reads published prices from scry.cl pages in CLP, along with the store and
 variant. Stock verification queries configured stores; a published price does
 not confirm stock. scry.cl's URL, enabled state, and community setting are configured
 under `search_providers` in `config/stores.yaml`. The reader uses scry.cl's public
 HTML and does not force a cache refresh.
 
-The [game search flow](docs/search/game-search-providers.md) explains how YAML combines
-aggregators and stores, selects each adapter, and handles timing and duplicates.
-The [card identity guide](docs/search/card-identity-games-sets.md) explains
-what identifies a search, a printing, and a commercial variant. The
-[search findings](docs/search/search-findings.md) track defects at the seam
-between a store's product title and the card inferred by the code. The
-[sealed product guide](docs/search/sealed-products.md) explains box identity, source
-selection, the `sealed` property, and why HTTP 429 is not a source failure. The
-[eight-day store outage](docs/stores/store-down-eight-days.md) covers why a fixed
-one-minute circuit breaker was insufficient and what remains open: `www.deckscards.cl`
-is slow, not down.
+Each decision about sources has its own guide:
 
-The [source pacing policy](docs/search/source-pacing.md) describes what counts as a
-failure, how long sources are paused, which honest responses never count as
-failures, and why uncertainty should favor the caller.
+- The [game search flow](docs/search/game-search-providers.md) explains how
+  YAML combines aggregators and stores, selects each adapter, and handles
+  timing and duplicates.
+- The [card identity guide](docs/search/card-identity-games-sets.md) explains
+  what identifies a search, a printing, and a commercial variant.
+- The [search findings](docs/search/search-findings.md) track defects at the
+  seam between a store's product title and the card inferred by the code.
+- The [sealed product guide](docs/search/sealed-products.md) explains box
+  identity, source selection, the `sealed` property, and why HTTP 429 is not
+  a source failure.
+- The [eight-day store outage](docs/stores/store-down-eight-days.md) covers
+  why a fixed one-minute circuit breaker was insufficient and what remains
+  open: `www.deckscards.cl` is slow, not down.
+- The [source pacing policy](docs/search/source-pacing.md) describes what
+  counts as a failure, how long sources are paused, which honest responses
+  never count as failures, and why uncertainty should favor the caller.
 
 Moxfield lists are resolved automatically through API v3 from each
 `lists[].url`. To add a store, set `name`, `enabled: true`, and its lists with
@@ -216,7 +224,7 @@ does not deploy automatically.
 
 Help by reporting an incorrect search, suggesting a store, or submitting a code
 or documentation improvement. Open an
-[issue](https://github.com/cangrejometralleta/muchi-api/issues) with the game,
+[issue](https://github.com/metaliaw/muchi/issues) with the game,
 card, store, and expected result so the issue can be reproduced. Do not include
 tokens, credentials, or personal information.
 
@@ -227,14 +235,14 @@ external requests; enable them only when reviewing that integration.
 
 ## License
 
-Muchi API is free software under the **GNU Affero General Public License v3.0 or
-later**. You may use, read, modify, and redistribute it. The Affero adds one
+MUCHI API is free software under the
+**[GNU Affero General Public License v3.0 or later](LICENSE)**. You may use, read, modify, and redistribute it. The Affero adds one
 condition to the GPL: anyone operating this API, or a modified version, as a
 network service must offer its users the corresponding source code. Forks are
 welcome; a closed fork operated elsewhere is not.
 
 ```text
-Copyright (C) 2026 Muchi
+Copyright (C) 2026 MUCHI
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published by
@@ -250,5 +258,5 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
 ```
 
-The [`bff/`](../bff/) and [`frontend/`](../frontend/) uses the same license.
+[`bff/`](../bff/) and [`frontend/`](../frontend/) use the same license.
 Three components, one rule.

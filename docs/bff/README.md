@@ -1,9 +1,9 @@
-[English](README.md) · [Español](README.es.md)
-
 # BFF Entry Points
 
+**English** · [Español](README.es.md)
+
 The BFF has two jobs: keep the API credential on the server, and translate the
-API's contract into the public shapes the Frontend needs. Each door below has a
+API's contract into the public shapes the frontend needs. Each door below has a
 reason to exist. The API boundary and queue responsibilities are documented
 in the local [architecture guide](../architecture.md).
 
@@ -18,7 +18,7 @@ in the local [architecture guide](../architecture.md).
 
 ## Describe the Application
 
-- [`GET /api/config`](config.md) gives the Frontend public runtime settings,
+- [`GET /api/config`](config.md) gives the frontend public runtime settings,
   limits, links and feature switches without exposing credentials.
 - [`GET /api/muchi`](muchi.md) serves the curated phrase and help catalogue the
   interface presents.

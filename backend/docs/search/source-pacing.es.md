@@ -1,10 +1,10 @@
-# Castigo y Perdón
+# Castigo y perdón
 
-[English](source-pacing.md) | **Español**
+[English](source-pacing.md) · **Español**
 
 ## Resumen
 
-Muchi depende de fuentes que no controla. Una tienda se cae, otra tarda, otra
+MUCHI depende de fuentes que no controla. Una tienda se cae, otra tarda, otra
 pide calma, otra contesta que no tiene nada. Cada una de esas respuestas obliga a
 decidir algo: si volver a preguntar, si esperar, si dejar de preguntar por un
 rato, si contarle al usuario.
@@ -17,19 +17,19 @@ No es una guía de implementación: para eso están [búsqueda por
 juego](game-search-providers.es.md) y [producto sellado](sealed-products.es.md). Es el
 criterio detrás, y sirve sobre todo cuando haya que decidir el próximo caso.
 
-## La Regla
+## La regla
 
 > **Se castiga caerse. No se castiga ser lento, ser honesto, ni pedir calma.**
 
 Todo lo demás se deriva de ahí.
 
-## La Escalera del Castigo
+## La escalera del castigo
 
 Cuatro escalones, del más leve al más grave. Una fuente sube solo cuando insiste.
 
 ### 1. Nada — el freno
 
-Una tienda contesta **429**. Muchi le da los treinta segundos que pidió y no anota
+Una tienda contesta **429**. MUCHI le da los treinta segundos que pidió y no anota
 nada en su contra.
 
 Un 429 no es una tienda enferma: es una despierta diciendo que las llamadas
@@ -68,10 +68,10 @@ una de una semana — [una tienda caída ocho días](../stores/store-down-eight-
 recibiendo cinco consultas por minuto, y cada una le costaba su timeout a la
 búsqueda que la pidió.
 
-Sigue siendo poco, y sigue siendo lo más duro que hace Muchi: solo contra quien
+Sigue siendo poco, y sigue siendo lo más duro que hace MUCHI: solo contra quien
 falló cinco veces seguidas, y una sola respuesta buena lo borra entero.
 
-## El Perdón
+## El perdón
 
 **Una sola respuesta buena borra todo.**
 
@@ -86,17 +86,17 @@ No hay período de prueba. No hay mitad de contador. No hay historial que arrast
 Una tienda que falló cuatro veces y contestó a la quinta vuelve a cero, idéntica a
 una que nunca falló.
 
-Es deliberado y vale defenderlo. Las fuentes de Muchi son tiendas chilenas
+Es deliberado y vale defenderlo. Las fuentes de MUCHI son tiendas chilenas
 pequeñas: un despliegue, un plan de hosting que se llena, una madrugada de
 mantención. Castigar el pasado de quien ya volvió no hace mejores a las ofertas,
-solo hace a Muchi más lento en notar que la tienda está de vuelta.
+solo hace a MUCHI más lento en notar que la tienda está de vuelta.
 
-## Lo que Nunca se Castiga
+## Lo que nunca se castiga
 
 Cuatro respuestas que parecen fallas y no lo son. Confundirlas es el error más
 caro que puede cometer un sistema así, porque las cuatro son **honestas**.
 
-| La fuente dice | Muchi entiende | Y no |
+| La fuente dice | MUCHI entiende | Y no |
 | --- | --- | --- |
 | «No tengo esa carta» | `not_found` | una falla |
 | «No sé si me queda stock» | `unknown` | «no hay» |
@@ -112,9 +112,9 @@ Y por eso «no hay ofertas» solo se dice cuando **todas** contestaron. Si algun
 faltó, la respuesta viaja marcada como incompleta, con los nombres de quienes no
 llegaron. Decir «no hay» cuando alguien no contestó es afirmar lo que no se sabe.
 
-## A Quién se Castiga de Verdad
+## A quién se castiga de verdad
 
-Muchi sí juzga con dureza, pero no a las tiendas: **a las ofertas**.
+MUCHI sí juzga con dureza, pero no a las tiendas: **a las ofertas**.
 
 Una oferta **30% bajo la mediana** de sus pares queda marcada `suspicious`. Sus
 pares son las ofertas de la misma carta en la misma moneda, nunca las de otra
@@ -123,11 +123,11 @@ carta ni las de otra divisa — un dólar y un peso no se comparan por su númer
 Dos cosas importan del castigo:
 
 - **Es una marca, no un borrado.** La oferta sigue en la lista, con su precio y su
-  enlace. Muchi avisa; el usuario decide.
+  enlace. MUCHI avisa; el usuario decide.
 - **Es sobre la oferta, no sobre quien la publica.** Una tienda con una oferta rara
   no queda marcada. Se juzga el precio, no a quien lo puso.
 
-## La Duda Beneficia a Quien Pregunta
+## La duda beneficia a quien pregunta
 
 La política se extiende al caché, donde el castigo es no ser recordado:
 
@@ -142,7 +142,7 @@ mal minuto de una tienda en una ausencia que dura. Y un vacío completo dura dos
 minutos y no tres días, porque «hoy nadie la vende» envejece mucho más rápido que
 un precio.
 
-## Por Qué Esta Asimetría
+## Por qué esta asimetría
 
 Todo lo anterior se inclina para el mismo lado, y conviene decir por qué.
 
@@ -150,11 +150,11 @@ Todo lo anterior se inclina para el mismo lado, y conviene decir por qué.
 cuesta a alguien un clic y un momento de desconfianza. Callar una tienda que sí
 tenía la carta le cuesta la compra — y nunca se entera de lo que no vio.
 
-Muchi es un intermediario entre alguien que busca y tiendas que ni saben que
+MUCHI es un intermediario entre alguien que busca y tiendas que ni saben que
 existe. Un intermediario que se equivoca callando es peor que inútil: es invisible
 en su error.
 
-## Qué Queda Abierto
+## Qué queda abierto
 
 - **Las constantes no están medidas.** Cinco fallas, un minuto de circuito y su
   techo de una hora, treinta

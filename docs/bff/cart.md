@@ -1,6 +1,6 @@
-[English](cart.md) · [Español](cart.es.md)
-
 # Cart Reading Separates Advice from Choice
+
+**English** · [Español](cart.es.md)
 
 `GET /api/searches/{id}/cart` returns the suggested allocation across offers
 and stores. `POST` totals quantities the shopper explicitly selected without

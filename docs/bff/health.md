@@ -1,6 +1,6 @@
-[English](health.md) · [Español](health.es.md)
-
 # Health Reports the BFF's Availability
+
+**English** · [Español](health.es.md)
 
 `GET /api/health` answers whether this BFF process can serve requests. Cloud
 Run can check it without depending on the search API or external stores.

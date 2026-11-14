@@ -1,6 +1,6 @@
 # Agentic Commerce Protocols
 
-**English** | [Español](agentic-commerce-protocols.es.md)
+**English** · [Español](agentic-commerce-protocols.es.md)
 
 ## The Problem They All Solve
 
@@ -20,7 +20,7 @@ organizations.
 AP2 is implemented by the commerce platform and payment processor, not by an
 agent or merchant independently. Shopify enabled agentic purchases by default
 for eligible United States merchants in March 2026. The Chilean stores in
-Muchi's list do not currently accept AP2.
+MUCHI's list do not currently accept AP2.
 
 ## UCP: The Layer Above
 
@@ -56,9 +56,9 @@ URLs. Its current search quality is limited, and the checkout tools are still
 under development. It helps with discovery and cart creation but does not yet
 complete a paid order.
 
-## What Reaches Muchi's Stores
+## What Reaches MUCHI's Stores
 
-| Protocol | What it provides | Current reach in Muchi's store list |
+| Protocol | What it provides | Current reach in MUCHI's store list |
 | --- | --- | --- |
 | AP2 | Signed authorization for intent, cart, and payment | Not currently accepted by listed Chilean stores |
 | UCP | Shared commerce capabilities across discovery and checkout | No verified implementation among listed stores |

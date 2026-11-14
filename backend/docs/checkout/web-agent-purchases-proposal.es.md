@@ -1,15 +1,15 @@
 # Compras con agentes web 🐈
 
-[English](web-agent-purchases-proposal.md) | **Español**
+[English](web-agent-purchases-proposal.md) · **Español**
 
-Propuesta para conversar · 20 de septiembre de 2026 · Montos en USD
+Propuesta para conversar · 20 de septiembre de 2026 · montos en USD
 
 ## Un carrito, más posibilidades
 
-Hoy Muchi te dice dónde está la carta más barata, y ahí te suelta la mano. El
+Hoy MUCHI te dice dónde está la carta más barata, y ahí te suelta la mano. El
 comprador termina con seis pestañas abiertas, seis carritos a medio llenar y
 seis despachos que pagar por separado. Proponemos cerrar ese último tramo:
-que el comprador arme un carrito en Muchi y nosotros gestionemos la compra en
+que el comprador arme un carrito en MUCHI y nosotros gestionemos la compra en
 cada tienda, cobrando una pequeña tarifa por pedido externo.
 
 **Nuestra recomendación es comenzar con dos tiendas y un piloto supervisado.**
@@ -19,33 +19,33 @@ que intervenga una persona.
 ### Así funcionaría 🐾
 
 Conviene mirarlo con un caso concreto. Valentina busca cuatro cartas para un
-mazo. Muchi le dice que dos están en una tienda de Providencia y dos en una de
+mazo. MUCHI le dice que dos están en una tienda de Providencia y dos en una de
 Concepción, y que comprarlas por separado le sale más barato que en cualquier
 tienda sola.
 
 1. **Elegir y cotizar.** Valentina marca las cuatro cartas y pide gestionar la
-   compra. Un agente abre cada tienda, Confirma que las cartas están, que la
-   edición y el estado coinciden con lo que Muchi mostró, y arma los dos
+   compra. Un agente abre cada tienda, confirma que las cartas están, que la
+   edición y el estado coinciden con lo que MUCHI mostró, y arma los dos
    carritos hasta la pantalla de pago sin pagar. Vuelve con dos totales reales,
    despacho incluido.
-2. **Confirmar y comprar.** Valentina ve los dos totales, la tarifa de Muchi y
+2. **Confirmar y comprar.** Valentina ve los dos totales, la tarifa de MUCHI y
    el total final. Acepta. Recién ahí el agente vuelve a entrar y paga cada
    tienda con un medio de pago nuestro.
-3. **Coordinar la entrega.** Muchi registra los dos números de pedido y sigue
+3. **Coordinar la entrega.** MUCHI registra los dos números de pedido y sigue
    los despachos. Valentina ve un solo estado, aunque por detrás sean dos
    tiendas y dos transportistas.
 
 Lo que Valentina no ve es lo que importa: entre el paso 1 y el paso 2 pueden
 pasar minutos, y en esos minutos una de las cartas puede venderse. El agente
-tiene que Notarlo y detenerse, no comprar otra cosa parecida.
+tiene que notarlo y detenerse, no comprar otra cosa parecida.
 
-El supuesto comercial es que el cliente paga en Muchi y nosotros compramos en
+El supuesto comercial es que el cliente paga en MUCHI y nosotros compramos en
 la tienda de origen con nuestro medio de pago. Debemos acordar quién responde
 por cancelaciones, devoluciones y garantías antes del lanzamiento.
 
 ## Por qué esto es más difícil de lo que parece 🐈
 
-Un agente que opera un navegador Parece magia hasta que se topa con un
+Un agente que opera un navegador parece magia hasta que se topa con un
 checkout. Comprar no es buscar: buscar se puede reintentar cien veces sin
 consecuencia, y un pago ocurre una sola vez.
 
@@ -56,11 +56,11 @@ falla a la mitad se deshace. Una compra no. Si el agente aprieta "pagar" y la
 conexión se cae antes de ver la confirmación, no sabemos si el pedido existe.
 Reintentar puede significar comprar dos veces; no reintentar puede significar
 dejar al comprador sin nada. La regla que proponemos es que el agente nunca
-reintente un pago a ciegas: primero Consulta el historial de pedidos de la
+reintente un pago a ciegas: primero consulta el historial de pedidos de la
 tienda, y solo si no encuentra el pedido vuelve a intentar.
 
 **La carta correcta es difícil de identificar.** "Sol Ring" son decenas de
-cartas distintas: ediciones, idioma, estado, si es foil. Muchi ya pelea este
+cartas distintas: ediciones, idioma, estado, si es foil. MUCHI ya pelea este
 problema al comparar precios, pero ahí un error significa mostrar una oferta
 mala. En una compra significa comprarle a alguien una carta que no pidió, con
 plata real. La variante es el punto donde más fácil se rompe la confianza.
@@ -223,7 +223,7 @@ completar un pago y luego continuar la sesión.
 
 ## De dónde partimos: hoy no guardamos datos personales 🐈
 
-Antes de discutir cómo cuidar los datos del comprador conviene Saber qué
+Antes de discutir cómo cuidar los datos del comprador conviene saber qué
 guardamos hoy. Revisamos la API y el resultado es más limpio de lo esperado:
 
 - **No hay identidad.** La autenticación es un único token compartido. No hay
@@ -231,7 +231,7 @@ guardamos hoy. Revisamos la API y el resultado es más limpio de lo esperado:
   existe en el código.
 - **Lo que se guarda caduca solo.** Cada registro lleva una fecha de expiración,
   una búsqueda vive 24 horas, y Firestore borra por política además de que el
-  código Descarta lo vencido al leerlo.
+  código descarta lo vencido al leerlo.
 - **Los registros no filtran contenido.** Los logs anotan identificadores y
   conteos, nunca qué buscó alguien. Las métricas solo cuentan método y estado.
 
@@ -252,7 +252,7 @@ El flujo de compra toca medio de pago, nombre, teléfono, dirección de entrega
 y, en algunas tiendas, una cuenta del comprador. Cuatro decisiones que
 proponemos tomar por adelantado:
 
-- **El agente no ve la tarjeta del comprador.** El cliente paga en Muchi a
+- **El agente no ve la tarjeta del comprador.** El cliente paga en MUCHI a
   través de una pasarela; el agente compra con un medio de pago nuestro,
   idealmente una tarjeta virtual por pedido con límite igual al total aprobado.
   Así un error o un abuso queda acotado a una compra.
@@ -290,10 +290,10 @@ acuerdos comerciales o automatizaciones estables para las tiendas recurrentes.
 El agente es la forma de empezar sin pedirle permiso a nadie; la integración es
 la forma de quedarse.
 
-El endpoint de Jumpseller Mueve esta comparación. Para esas tiendas la
+El endpoint de Jumpseller mueve esta comparación. Para esas tiendas la
 integración ya no exige desarrollo por tienda: es un contrato público que la
 plataforma mantiene. Proponemos **conversar con Jumpseller antes de ampliar el
-piloto**, porque su checkout agéntico decidiría si Muchi compra por API o por
+piloto**, porque su checkout agéntico decidiría si MUCHI compra por API o por
 navegador en buena parte del catálogo chileno.
 
 La decisión que buscamos es aprobar un piloto acotado para validar demanda y

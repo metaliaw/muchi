@@ -1,17 +1,17 @@
-# Muchi API
+# MUCHI API
 
-[English](README.md) | **Español**
+[English](README.md) · **Español**
 
-API en Go que Busca y compara ofertas de cartas TCG en tiendas de Chile,
+API en Go que busca y compara ofertas de cartas TCG en tiendas de Chile,
 verifica stock y procesa listas de búsqueda reanudables.
 Soporta Magic: The Gathering, Pokémon y Yu-Gi-Oh!, con precios en pesos chilenos.
-El cartón es Caro; buscarlo no debería costarte también la tarde.
+El cartón es caro; buscarlo no debería costarte también la tarde.
 
-La comunidad Cree en nosotros; nosotros creemos en la comunidad.
-Hacemos público este repositorio para Compartir cómo funciona Muchi
+La comunidad cree en nosotros; nosotros creemos en la comunidad.
+Hacemos público este repositorio para compartir cómo funciona MUCHI
 y construirlo con quienes lo usan.
 
-Puedes Empezar por el entorno local, consultar el contrato [OpenAPI](openapi.yaml)
+Puedes empezar por el entorno local, consultar el contrato [OpenAPI](openapi.yaml)
 o probar las peticiones de [Bruno](collections/README.md). Las guías siguientes
 documentan la API y las decisiones de desarrollo.
 
@@ -20,8 +20,8 @@ documentan la API y las decisiones de desarrollo.
 ### General
 
 - [Arquitectura](docs/architecture.es.md)
-- [Propuesta de nodo Muchi en AWS](docs/operations/aws-node-proposal.es.md)
-- [Propuesta del front Muchi en AWS](docs/operations/aws-front-proposal.es.md)
+- [Propuesta de nodo MUCHI en AWS](docs/operations/aws-node-proposal.es.md)
+- [Propuesta del front MUCHI en AWS](docs/operations/aws-front-proposal.es.md)
 - [Entrypoints de la API](docs/entrypoints.es.md)
 
 ### Búsqueda
@@ -41,7 +41,7 @@ documentan la API y las decisiones de desarrollo.
 
 ### Cola
 
-- [Barredor de la Cola](docs/queue/sweeper.es.md)
+- [Barredor de la cola](docs/queue/sweeper.es.md)
 - [Cola de ítems huérfanos](docs/queue/orphaned-queue-items.es.md)
 
 ### Checkout
@@ -50,7 +50,7 @@ documentan la API y las decisiones de desarrollo.
 - [Propuesta de compras con agentes web](docs/checkout/web-agent-purchases-proposal.es.md)
 - [Protocolos de comercio agéntico](docs/checkout/agentic-commerce-protocols.es.md)
 - [Checkout sin agentes](docs/checkout/agentless-checkout.es.md)
-- [AP2 y ACP: análisis de encaje para Muchi](docs/checkout/ap2-acp-fit-analysis.es.md)
+- [AP2 y ACP: análisis de encaje para MUCHI](docs/checkout/ap2-acp-fit-analysis.es.md)
 
 ### Operación
 
@@ -60,9 +60,9 @@ documentan la API y las decisiones de desarrollo.
 
 ## Desarrollo local
 
-Necesitas Docker con Compose para Levantar la API, el worker y el emulador
+Necesitas Docker con Compose para levantar la API, el worker y el emulador
 local de Firestore; este flujo no requiere una cuenta de Google Cloud.
-Desde la raíz del repositorio, Ejecuta:
+Desde `backend/`, ejecuta:
 
 ```sh
 docker compose up --build
@@ -76,10 +76,13 @@ La API queda en `http://localhost:8081`; el token local es
 Los servicios arrancan en segundo plano y el script sigue sus logs. Ctrl+C deja
 de mostrar logs; `docker compose down` detiene los servicios. Esto evita la ruta
 de arranque adjunto de Podman Compose al reutilizar contenedores activos.
-Para iniciar todos los servicios, usa el comando anterior. `./build.sh` compila
-el binario local tras pasar formato, vet y pruebas. En Windows, `start.cmd` y
-`build.cmd` hacen lo mismo. Para compilar fuera de Docker, Necesitas Go 1.26 o
-posterior.
+Para iniciar todos los servicios, usa el comando anterior.
+
+`./build.sh` compila el binario local tras pasar formato, vet y pruebas. En
+Windows, `start.cmd` y `build.cmd` hacen lo mismo. Para compilar fuera de
+Docker, necesitas Go 1.26 o posterior.
+
+Con los servicios arriba, crea una búsqueda:
 
 ```sh
 curl -X POST http://localhost:8081/v1/searches \
@@ -89,7 +92,7 @@ curl -X POST http://localhost:8081/v1/searches \
   -d '{"cards":[{"name":"Sol Ring","quantity":1}],"options":{"verify_stock":true,"stores_only":true}}'
 ```
 
-La respuesta Devuelve un `id`; reemplaza `ID_DE_BUSQUEDA` con ese valor
+La respuesta devuelve un `id`; reemplaza `ID_DE_BUSQUEDA` con ese valor
 para consultar resultados mientras el worker avanza:
 
 ```sh
@@ -97,8 +100,8 @@ curl http://localhost:8081/v1/searches/ID_DE_BUSQUEDA/results \
   -H 'Authorization: Bearer local-development-token'
 ```
 
-Consulta `GET /v1/searches/ID_DE_BUSQUEDA` para Conocer el estado de la búsqueda.
-El token del ejemplo es Solo para desarrollo local.
+Consulta `GET /v1/searches/ID_DE_BUSQUEDA` para conocer el estado de la búsqueda.
+El token del ejemplo es solo para desarrollo local.
 
 ## Fuentes y precios
 
@@ -112,28 +115,30 @@ cambia ese valor en `config/stores.yaml` y reinicia API y worker.
 
 De scry.cl se leen los precios guardados en sus páginas, en CLP, junto con tienda y variante.
 La verificación de stock consulta las tiendas configuradas; un precio publicado no confirma stock.
-La URL, Activación y Comunidad de scry.cl se Configuran en `search_providers` dentro de `config/stores.yaml`.
+La URL, activación y comunidad de scry.cl se configuran en `search_providers` dentro de `config/stores.yaml`.
 El lector depende del HTML público de scry.cl y no fuerza una actualización de su caché.
 
-El [flujo de búsqueda por juego](docs/search/game-search-providers.es.md) explica cómo se
-combinan agregadores y tiendas desde el YAML, cómo se elige cada adaptador y cómo
-se tratan tiempos y duplicados.
-La [identidad de cartas entre juegos y ediciones](docs/search/card-identity-games-sets.es.md)
-describe qué identifica una búsqueda, una impresión y una variante comercial.
-Los [hallazgos en los buscadores](docs/search/search-findings.es.md) registran los
-defectos encontrados en la costura entre el título que publica una tienda y la
-carta que el código deduce de él, con lo que queda abierto.
-El [producto sellado](docs/search/sealed-products.es.md) explica qué identifica una caja,
-qué fuente sirve para buscarla, la propiedad `sealed` de agregadores y tiendas, y
-por qué un 429 no cuenta como caída.
-La [tienda caída ocho días](docs/stores/store-down-eight-days.es.md) cuenta el caso de
-`v3.netdecker.cl`, por qué un circuito de un minuto fijo no alcanzaba y qué
-queda abierto —`www.deckscards.cl` no está caída, es lenta, y eso es otro
-problema.
+Cada decisión sobre las fuentes tiene su guía:
 
-El [castigo y perdón](docs/search/source-pacing.es.md) reúne la política completa hacia
-las fuentes: qué se castiga, cuánto dura, qué respuestas honestas nunca cuentan
-como falla y por qué la duda beneficia a quien pregunta.
+- El [flujo de búsqueda por juego](docs/search/game-search-providers.es.md)
+  explica cómo se combinan agregadores y tiendas desde el YAML, cómo se elige
+  cada adaptador y cómo se tratan tiempos y duplicados.
+- La [identidad de cartas entre juegos y ediciones](docs/search/card-identity-games-sets.es.md)
+  describe qué identifica una búsqueda, una impresión y una variante comercial.
+- Los [hallazgos en los buscadores](docs/search/search-findings.es.md) registran
+  los defectos encontrados en la costura entre el título que publica una
+  tienda y la carta que el código deduce de él, con lo que queda abierto.
+- El [producto sellado](docs/search/sealed-products.es.md) explica qué
+  identifica una caja, qué fuente sirve para buscarla, la propiedad `sealed`
+  de agregadores y tiendas, y por qué un 429 no cuenta como caída.
+- La [tienda caída ocho días](docs/stores/store-down-eight-days.es.md) cuenta
+  el caso de `v3.netdecker.cl`, por qué un circuito de un minuto fijo no
+  alcanzaba y qué queda abierto: `www.deckscards.cl` no está caída, es lenta,
+  y eso es otro problema.
+- El [castigo y perdón](docs/search/source-pacing.es.md) reúne la política
+  completa hacia las fuentes: qué se castiga, cuánto dura, qué respuestas
+  honestas nunca cuentan como falla y por qué la duda beneficia a quien
+  pregunta.
 
 Las listas Moxfield se resuelven automáticamente por la API v3 a partir de cada
 `lists[].url`. Para agregar una tienda, define `name`, `enabled: true` y sus listas
@@ -222,21 +227,21 @@ automático desde GitHub.
 
 ## Participa
 
-Puedes Ayudar reportando una búsqueda incorrecta, proponiendo una tienda o
+Puedes ayudar reportando una búsqueda incorrecta, proponiendo una tienda o
 enviando una mejora de código o documentación. Abre un
-[issue](https://github.com/cangrejometralleta/muchi-api/issues) con el juego,
-la carta, la tienda y el resultado esperado para Reproducir el problema. Omite
+[issue](https://github.com/metaliaw/muchi/issues) con el juego,
+la carta, la tienda y el resultado esperado para reproducir el problema. Omite
 tokens, credenciales y datos personales.
 
-Para contribuir código, Crea un fork y envía un pull request con el problema
+Para contribuir código, crea un fork y envía un pull request con el problema
 que resuelve y cómo lo comprobaste. Ejecuta `./build.sh` o `build.cmd` para
-Validar formato, análisis y pruebas antes de enviarlo. Las pruebas contra tiendas
-reales son Opcionales y generan consultas externas; actívalas solo cuando estés
+validar formato, análisis y pruebas antes de enviarlo. Las pruebas contra tiendas
+reales son opcionales y generan consultas externas; actívalas solo cuando estés
 revisando esa integración.
 
 ## Licencia
 
-Muchi API es Software Libre bajo la **[GNU Affero General Public License v3.0 o
+MUCHI API es software libre bajo la **[GNU Affero General Public License v3.0 o
 posterior](LICENSE)**.
 
 Puedes usarla, leerla, modificarla y redistribuirla. La Affero agrega una sola
@@ -246,7 +251,7 @@ a quienes la usan.** Un fork mejor es bienvenido; un fork cerrado y alojado en
 otra parte, no.
 
 ```text
-Copyright (C) 2026 Muchi
+Copyright (C) 2026 MUCHI
 
 Este programa es software libre: puedes redistribuirlo y/o modificarlo bajo
 los términos de la GNU Affero General Public License publicada por la Free
@@ -261,5 +266,5 @@ Deberías haber recibido una copia de la GNU Affero General Public License
 junto a este programa. Si no, mira <https://www.gnu.org/licenses/>.
 ```
 
-El [`bff/`](../bff/) y [`frontend/`](../frontend/) lleva la misma licencia. Son tres
+[`bff/`](../bff/) y [`frontend/`](../frontend/) llevan la misma licencia. Son tres
 componentes, una sola regla.

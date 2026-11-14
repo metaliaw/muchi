@@ -1,6 +1,6 @@
-[English](search-cancel.md) · [Español](search-cancel.es.md)
-
 # Search Cancellation Uses the Original Intent Key
+
+**English** · [Español](search-cancel.es.md)
 
 `POST /api/searches/{id}/cancel` delegates cancellation with the idempotency
 key used to create the search. This lets the API verify that the cancellation

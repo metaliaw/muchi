@@ -1,6 +1,6 @@
-# Hallazgos en los Buscadores
+# Hallazgos en los buscadores
 
-[English](search-findings.md) | **Español**
+[English](search-findings.md) · **Español**
 
 ## Resumen
 
@@ -15,8 +15,8 @@ Cada deducción que se equivoca produce un defecto distinto, y varios se tapaban
 entre sí.
 
 Este documento cubre la API. Los hallazgos del front viven en su propio
-repositorio, porque allá está el código que los explica y allá envejecerían mal
-si se copiaran acá: [`docs/search-findings.es.md`](../../../docs/search-findings.es.md) de
+documento, junto al código que los explica, porque copiados acá envejecerían
+mal: [`docs/search-findings.es.md`](../../../docs/search-findings.es.md), de
 [`bff/`](../../../bff/) y [`frontend/`](../../../frontend/). Los cinco nacen de un cambio
 de esta API —`match=includes` trae cartas distintas, no variantes de una— y esa
 sección los enumera.
@@ -27,7 +27,7 @@ modelo de identidad que lo sustenta está en
 el reparto de fuentes por juego, en
 [búsqueda por juego, agregadores y tiendas](game-search-providers.es.md).
 
-## Dónde Ocurre Cada Defecto
+## Dónde ocurre cada defecto
 
 ```mermaid
 flowchart TD
@@ -237,7 +237,7 @@ El número a mano en `search-providers-vN` es la única parte que puede decir «
 ya no se calcula igual». **Subirlo es obligatorio cada vez que cambia una regla
 que altera las ofertas**, aunque no cambie `config/stores.yaml`.
 
-## Lo que Queda Abierto
+## Lo que queda abierto
 
 Ordenado por lo que destraba a lo demás.
 
@@ -260,7 +260,7 @@ Ordenado por lo que destraba a lo demás.
 5. **`deploy.sh` no corre las pruebas.** `./build.sh` existe, pasa y valida, pero
    ningún `deploy-*.sh` lo llama: hay que hacerlo a mano antes de desplegar.
 
-## Qué Dejó Esta Ronda como Método
+## Qué dejó esta ronda como método
 
 - **Medir antes de cambiar una regla de comparación.** Ensanchar o angostar el
   calce solo se juzga contra títulos reales de las fuentes. Los números de B2, B3
@@ -272,7 +272,7 @@ Ordenado por lo que destraba a lo demás.
 - **Desplegar el consumidor antes que el contrato** cuando se retira un campo, por
   `DisallowUnknownFields`.
 
-## Ver También
+## Ver también
 
 Los hallazgos del front —cómo se ordenan, coronan y compran las ofertas que esta
 API devuelve— están en [`docs/search-findings.es.md`](../../../docs/search-findings.es.md) de

@@ -1,20 +1,20 @@
 # Protocolos de comercio agéntico
 
-[English](agentic-commerce-protocols.md) | **Español**
+[English](agentic-commerce-protocols.md) · **Español**
 
-Este documento Ordena los estándares que aparecieron entre 2025 y 2026 para que
-un agente compre en nombre de una persona, y Dice cuáles alcanzan a las tiendas
-chilenas que Muchi consulta hoy. Es material de apoyo para la
+Este documento ordena los estándares que aparecieron entre 2025 y 2026 para que
+un agente compre en nombre de una persona, y dice cuáles alcanzan a las tiendas
+chilenas que MUCHI consulta hoy. Es material de apoyo para la
 [propuesta de compras con agentes web](web-agent-purchases-proposal.es.md).
 Revisión del 20 de septiembre de 2026.
 
 ## El problema que todos resuelven
 
-Los sistemas de pago Suponen que una persona autoriza cada cobro. Cuando un
+Los sistemas de pago suponen que una persona autoriza cada cobro. Cuando un
 agente actúa solo, la tienda no tiene forma de saber si el agente tenía permiso
 para esa compra, y el comprador no tiene forma de probar qué fue lo que aceptó.
 Los cuatro protocolos atacan ese vacío desde capas distintas, y están pensados
-para Apilarse, no para competir.
+para apilarse, no para competir.
 
 | Capa | Protocolo | Quién lo empuja |
 | --- | --- | --- |
@@ -32,22 +32,22 @@ la versión 0.2, de modo que ya no es un estándar de una empresa.
 
 Funciona con credenciales verificables firmadas criptográficamente, encadenadas:
 
-- **Intent Mandate.** Qué autorizó la persona, en términos de objetivo:
+- **Intent mandate.** Qué autorizó la persona, en términos de objetivo:
   "compra estas cuatro cartas si el total no pasa de tanto".
-- **Cart Mandate.** El carrito exacto que el comprador aceptó, firmado.
-- **Payment Mandate.** La autorización contra un medio de pago concreto, que
-  Viaja al proveedor de la credencial y al procesador.
+- **Cart mandate.** El carrito exacto que el comprador aceptó, firmado.
+- **Payment mandate.** La autorización contra un medio de pago concreto, que
+  viaja al proveedor de la credencial y al procesador.
 
 La cadena deja una bitácora no repudiable: la tienda puede probar que el agente
 tenía permiso, y el comprador puede probar qué aceptó. Eso es exactamente el
 problema que la propuesta describe como "el pago no tiene vuelta atrás".
 
 La v0.2 agregó **human not present**: compras autónomas dentro de límites
-pre-autorizados, sin la persona mirando. Ese modo Exige cadenas de credenciales
+pre-autorizados, sin la persona mirando. Ese modo exige cadenas de credenciales
 más fuertes que el modo con persona presente.
 
-Junto con la donación, Google y Mastercard liberaron **Verifiable Intent**, un
-estándar compatible que Registra de forma inalterable las acciones que el
+Junto con la donación, Google y Mastercard liberaron **Verifiable intent**, un
+estándar compatible que registra de forma inalterable las acciones que el
 usuario autorizó al agente.
 
 Hay SDK de ejemplo en Python y Android, y la estandarización sigue en grupos de
@@ -56,7 +56,7 @@ trabajo de FIDO.
 ## UCP, la capa de arriba
 
 **Universal Commerce Protocol**, de Google con Shopify. Cubre el viaje completo
-—descubrir, negociar el checkout, comprar, posventa— y Delega el pago en AP2.
+—descubrir, negociar el checkout, comprar, posventa— y delega el pago en AP2.
 La división es deliberada: UCP orquesta, AP2 firma.
 
 ## ACP, la apuesta de OpenAI y Stripe
@@ -66,17 +66,17 @@ token de pago compartido, en vez de separarlos como UCP y AP2. No son
 excluyentes: un agente puede llevar un mandato AP2 dentro de un checkout ACP, y
 la tienda recibe la pre-autorización firmada más un token acotado.
 
-La **Agentic Commerce Suite de Stripe**, lanzada el 11 de diciembre de 2025,
-Trajo como socios de plataforma a WooCommerce, commercetools y BigCommerce.
+La **Agentic Commerce suite de Stripe**, lanzada el 11 de diciembre de 2025,
+trajo como socios de plataforma a WooCommerce, commercetools y BigCommerce.
 
 ## MCP, que no es de comercio pero es el que ya está
 
-MCP no fue diseñado para vender: Expone herramientas a un modelo. Pero las
+MCP no fue diseñado para vender: expone herramientas a un modelo. Pero las
 plataformas de e-commerce lo adoptaron primero porque es lo más barato de
-implementar, y por eso es el único que Muchi puede usar hoy sin pedirle permiso
+implementar, y por eso es el único que MUCHI puede usar hoy sin pedirle permiso
 a nadie.
 
-## Qué alcanza a las tiendas de Muchi
+## Qué alcanza a las tiendas de MUCHI
 
 Esta es la parte que importa, y la respuesta es menos entusiasta de lo que el
 ruido sugiere.
@@ -99,11 +99,11 @@ funcionando —ver la sección correspondiente en la propuesta.
 ## Qué proponemos hacer con esto
 
 1. **No esperar AP2.** Es la respuesta correcta al problema y no está al
-   alcance de Muchi ni de las tiendas en el plazo del piloto.
+   alcance de MUCHI ni de las tiendas en el plazo del piloto.
 2. **Usar el MCP de Jumpseller donde exista**, tanto para leer catálogo como
    para preparar el carrito, y seguir su hoja de ruta de checkout.
 3. **Conversar con Jumpseller.** Es chileno, ya tiene la infraestructura, y su
-   checkout agéntico definiría si Muchi puede comprar sin navegador.
+   checkout agéntico definiría si MUCHI puede comprar sin navegador.
 4. **Reservar el agente de navegador** para las tiendas sin ninguna vía
    estructurada, que es donde su costo se justifica.
 

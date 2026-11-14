@@ -1,6 +1,6 @@
 # Cart and Reservation Data Model
 
-**English** | [Español](cart-and-reservation-data-model.es.md)
+**English** · [Español](cart-and-reservation-data-model.es.md)
 
 This document describes the offer lookup added to the API and the proposed
 Firestore shape for carts and stock reservations. The offer lookup is
@@ -55,7 +55,7 @@ replacement to the buyer.
 
 ## Proposed Stock and Reservation Shape
 
-An inventory source records stock owned or controlled by Muchi. Each document
+An inventory source records stock owned or controlled by MUCHI. Each document
 represents one offer at one final source; its stable ID can hash the offer ID
 and source identity. One offer may have stock at multiple final sources:
 

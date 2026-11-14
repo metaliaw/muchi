@@ -1,19 +1,19 @@
-[English](README.md) · [Español](README.es.md)
-
 # Integración con la API
 
-Este repositorio consume la API de Muchi mediante un cliente del lado servidor.
-El Navegador llama al BFF; las credenciales y las peticiones externas se quedan
+[English](README.md) · **Español**
+
+Este repositorio consume la API de MUCHI mediante un cliente del lado servidor.
+El navegador llama al BFF; las credenciales y las peticiones externas se quedan
 en el servidor.
 
-## Dónde Leer
+## Dónde leer
 
 | Tema | Documento o código |
 | --- | --- |
-| Implementación de la API: Fuentes, Workers y Tiendas | [`backend/`](../../backend/) |
+| Implementación de la API: fuentes, workers y tiendas | [`backend/`](../../backend/) |
 | Cliente de API, configuración y formas de respuesta | [`bff/muchi/api/`](../../bff/muchi/api/) |
-| Rutas públicas del Navegador y su frontera | [Entrypoints del BFF](../bff/README.es.md) |
-| Recorrido, seguridad y despliegue | [Arquitectura de Muchi](../architecture.es.md) |
+| Rutas públicas del navegador y su frontera | [Entrypoints del BFF](../bff/README.es.md) |
+| Recorrido, seguridad y despliegue | [Arquitectura de MUCHI](../architecture.es.md) |
 | Presentación y lectura de respuestas | [`bff/server/presenter.py`](../../bff/server/presenter.py) |
 | URL y token de ejecución | [`bff/.env.example`](../../bff/.env.example) |
 

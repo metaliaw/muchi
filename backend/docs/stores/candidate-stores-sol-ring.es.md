@@ -1,21 +1,21 @@
-# Tiendas Candidatas desde Sol Ring
+# Tiendas candidatas desde Sol Ring
 
-[English](candidate-stores-sol-ring.md) | **Español**
+[English](candidate-stores-sol-ring.md) · **Español**
 
 Verificación: 7 de septiembre de 2026. Búsqueda real en GCP: `search_1bad0a3b9c8aacc035c23576`.
 La búsqueda terminó `completed`, con una carta encontrada y cero errores. Devolvió **208 ofertas**: 198 de scry.cl, 4 directas de La Cripta y 6 de Moxfield.
 
 API: https://muchi-serve-api-c2ce6c7oga-rj.a.run.app. Salud: HTTP 200. Worker sin autenticación: HTTP 403. El flujo con Cloud Tasks terminó correctamente en 2,71 segundos usando la caché de la consulta directa anterior.
 
-**OnPlay, las tres Tiendas Shopify y las cuatro Tiendas Jumpseller están habilitadas en `config/stores.yaml`.** Las cinco restantes requieren trabajo adicional. La Cripta y El Wombat Rabioso ya están configurados.
+**OnPlay, las tres tiendas Shopify y las cuatro tiendas Jumpseller están habilitadas en `config/stores.yaml`.** Las cinco restantes requieren trabajo adicional. La Cripta y El Wombat Rabioso ya están configurados.
 
 Los conteos siguientes corresponden a ofertas presentes en esta búsqueda de Scry, no al tamaño total de cada catálogo ni a un stock confirmado.
 
-| Tienda | Dominio | Ofertas | Plataforma | Próximo Paso |
+| Tienda | Dominio | Ofertas | Plataforma | Próximo paso |
 | --- | --- | ---: | --- | --- |
 | OnPlay Singles | [onplay.cl](https://onplay.cl) | 8 | WooCommerce | Agregada a stores.yaml |
-| Rhystic Bazaar | [rhysticbazaar.cl](https://rhysticbazaar.cl) | 17 | WooCommerce | Ajustar Coincidencia de Nombres |
-| CardNexus | [cardnexus.cl](https://cardnexus.cl) | 26 | WooCommerce | Resolver Acceso del Lector |
+| Rhystic Bazaar | [rhysticbazaar.cl](https://rhysticbazaar.cl) | 17 | WooCommerce | Ajustar coincidencia de nombres |
+| CardNexus | [cardnexus.cl](https://cardnexus.cl) | 26 | WooCommerce | Resolver acceso del lector |
 | Game of Magic Singles | [gameofmagicsingles.cl](https://gameofmagicsingles.cl) | 14 | Shopify | Agregada a stores.yaml |
 | Collector Center | [singles.collectorcenter.cl](https://singles.collectorcenter.cl) | 16 | Shopify | Agregada a stores.yaml |
 | CardSouls | [www.cardsouls.cl](https://www.cardsouls.cl) | 16 | Shopify | Agregada a stores.yaml |
@@ -25,9 +25,9 @@ Los conteos siguientes corresponden a ofertas presentes en esta búsqueda de Scr
 | Magic4Ever | [www.magic4ever.cl](https://www.magic4ever.cl) | 3 | Jumpseller | Agregada a stores.yaml |
 | CatLotus | [catlotus.cl](https://catlotus.cl) | 39 | Sin API Compatible Verificada | Investigar Catálogo |
 | Dominio Arcano | [dominioarcano.cl](https://dominioarcano.cl) | 2 | Sin API Compatible Verificada | Investigar Catálogo |
-| HunterCard TCG | [www.huntercardtcg.com](https://www.huntercardtcg.com) | 1 | Sin API Compatible Verificada | Revisar URL y Catálogo |
+| HunterCard TCG | [www.huntercardtcg.com](https://www.huntercardtcg.com) | 1 | Sin API Compatible Verificada | Revisar URL y catálogo |
 
-## Evidencia por Tienda
+## Evidencia por tienda
 
 - **OnPlay Singles**: El lector real completó la consulta: 8 ofertas en CLP, las 8 con disponibilidad reportada por el catálogo. [Producto observado](https://onplay.cl/product/sol-ring-5/).
   [Catálogo consultado](https://onplay.cl/wp-json/wc/store/v1/products?search=Sol%20Ring&per_page=100).
@@ -49,7 +49,7 @@ Los conteos siguientes corresponden a ofertas presentes en esta búsqueda de Scr
 - **Dominio Arcano**: Página de producto accesible. La ruta probada devuelve 200, pero no el JSON de productos WooCommerce esperado. [Producto observado](https://dominioarcano.cl/mtg/single/sol-ring-c20-252).
 - **HunterCard TCG**: La URL de producto entregada por Scry devuelve 404. La ruta probada no devuelve un catálogo WooCommerce compatible. [Producto observado](https://www.huntercardtcg.com/producto/sol-ring-showcase-promo-316-ingles/).
 
-## Entrada Agregada para OnPlay
+## Entrada agregada para OnPlay
 
 Entrada habilitada bajo `stores:` en `config/stores.yaml`.
 
@@ -116,13 +116,13 @@ Los temas de estas cuatro tiendas publican `product-form-json` y `product-json` 
 
 Las consultas se serializan dentro de cada proceso y se espacian cuatro segundos y mantienen los reintentos y la coordinación de fuentes existentes. Los errores, incluidos HTTP 429, se propagan para evitar guardar una búsqueda incompleta como resultado definitivo. Las búsquedas grandes pueden tardar varios minutos.
 
-Contrato de referencia: [Liquid de Jumpseller](https://jumpseller.com/support/liquid/) y [Búsqueda de Productos](https://jumpseller.com/support/search/). La API pública requiere los encabezados del escaparate (`X-Requested-With` y `Referer`). Las consultas sin ellos respondieron HTTP 403. La búsqueda usa esta API y la lectura de precios y stock usa los datos JSON publicados en las páginas de producto.
+Contrato de referencia: [Liquid de Jumpseller](https://jumpseller.com/support/liquid/) y [Búsqueda de productos](https://jumpseller.com/support/search/). La API pública requiere los encabezados del escaparate (`X-Requested-With` y `Referer`). Las consultas sin ellos respondieron HTTP 403. La búsqueda usa esta API y la lectura de precios y stock usa los datos JSON publicados en las páginas de producto.
 
 Prueba optativa: `MUCHI_TEST_JUMPSELLER_LIVE=1 go test ./internal/stores/jumpseller -run TestLiveSolRing -v -timeout 90m`. Los fixtures de las cuatro tiendas conservan fragmentos públicos relevantes para comprobar precios y stock sin red. Cambios pendientes de despliegue en GCP.
 
 El plazo de despliegue y de las tareas HTTP se amplió a 1800 segundos para permitir el recorrido completo con pausas. El flujo local asíncrono evita el límite de escritura HTTP de la API local. [Cloud Tasks admite plazos HTTP de hasta 30 minutos](https://docs.cloud.google.com/tasks/docs/creating-http-target-tasks).
 
-### Estado de la Validación Jumpseller
+### Estado de la validación Jumpseller
 
 Las consultas HTML completas confirmaron 17 ofertas disponibles en Cartas La Fortaleza, 2 en ChronoMagic y 3 en GameQuest, todas en CLP. La versión definitiva con búsqueda AJAX confirmó nuevamente las 2 de ChronoMagic. Magic4Ever superó la página 60 usando IDs de producto, pero respondió HTTP 429 al probar simultáneamente otras tiendas; no quedó validada su búsqueda completa. Las últimas consultas AJAX de Cartas La Fortaleza y GameQuest también recibieron 429.
 

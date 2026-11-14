@@ -1,14 +1,14 @@
-[English](repository-evolution.md) · [Español](repository-evolution.es.md)
-
 # Repository Structure Evolution
 
-Muchi changed how it distributes code and opens it to the public. The history
+**English** · [Español](repository-evolution.es.md)
+
+MUCHI changed how it distributes code and opens it to the public. The history
 has three stages; dates are omitted because the available documentation
 records the decisions, but not when they happened.
 
 ## Two Repositories, One Private
 
-At first, Muchi lived in two separate repositories. One was private to protect
+At first, MUCHI lived in two separate repositories. One was private to protect
 business logic if that ever became necessary. That was the reason for keeping
 it private; we found no list of rules or modules intended to remain private.
 
@@ -18,7 +18,7 @@ Later, both repositories became public. The interface and its BFF lived in
 `metaliaw/muchi`; the API, its workers and persistence lived in the other
 repository. Each side had a visible place for its contracts and
 responsibilities. The API documentation explained opening the code as a way
-to share how Muchi works and build it with the people who use it.
+to share how MUCHI works and build it with the people who use it.
 
 ## One Repository for the Work
 
@@ -48,7 +48,7 @@ historical decision to make the repository private.
 The current structure is documented in:
 
 - [API Integration](api/README.md) — client, settings and boundary.
-- [Muchi Architecture](architecture.md) — request flow, security and deploy.
+- [MUCHI Architecture](architecture.md) — request flow, security and deploy.
 - [Search Findings](search-findings.md) — decisions at the boundary.
 
 ## What Changed

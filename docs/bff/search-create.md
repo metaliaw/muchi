@@ -1,9 +1,9 @@
-[English](search-create.md) · [Español](search-create.es.md)
-
 # Search Creation Turns a List into Idempotent Work
 
+**English** · [Español](search-create.es.md)
+
 `POST /api/searches` parses and validates the entire list, applies the public
-card and quantity limits, and creates the search through the shared Muchi
+card and quantity limits, and creates the search through the shared MUCHI
 domain. The idempotency key means a retry after an uncertain response refers to
 the same intent.
 

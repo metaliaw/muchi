@@ -1,6 +1,6 @@
 # The Purchase Flow in Progress (UNDISTILLED)
 
-Muchi finds offers; now it is learning to buy them.
+MUCHI finds offers; now it is learning to buy them.
 This is the flow as it stands, one step past what the docs promise.
 Distill each part into `docs/checkout/` or the code once the pilot has run.
 
@@ -66,7 +66,7 @@ and a late webhook or a late sweep loses without overwriting.
 
 - **No live order yet.** The manual pilot checklist in
   `docs/checkout/agentless-checkout.md` has never run.
-- **The buyer is Muchi.** Orders check out under one provisional identity;
+- **The buyer is MUCHI.** Orders check out under one provisional identity;
   who the real buyer is, and who pays the transfer, is not decided.
 - **One platform.** Shopify and Jumpseller orders need a browser (level 2).
 

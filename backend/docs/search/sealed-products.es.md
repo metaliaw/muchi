@@ -1,6 +1,6 @@
-# Producto Sellado
+# Producto sellado
 
-[English](sealed-products.md) | **Español**
+[English](sealed-products.md) · **Español**
 
 ## Resumen
 
@@ -17,10 +17,11 @@ tienda que limita por frecuencia, un catálogo de impresiones que no conoce caja
 Cada supuesto equivocado produjo un defecto distinto.
 
 Este documento cubre la API. Los defectos del front viven en
-[`docs/sealed-product.es.md`](../../../docs/sealed-product.es.md) de [`bff/`](../../../bff/) y [`frontend/`](../../../frontend/),
-porque allá está el código que los explica.
+[`docs/sealed-product.es.md`](../../../docs/sealed-product.es.md), de
+[`bff/`](../../../bff/) y [`frontend/`](../../../frontend/), junto al código
+que los explica.
 
-## Qué Identifica una Caja
+## Qué identifica una caja
 
 Una carta suelta se agrupa por su nombre con la impresión soltada: `Winged
 Kuriboh`, `LDS3-EN100 "Winged Kuriboh" Common` y `Winged Kuriboh (PUR)` son la
@@ -41,7 +42,7 @@ marcado como sospechosamente barato frente a un display que no es su par.
 `PriceGroupOf` mete al sellado en la misma rama que `match=includes`: cada título
 compite contra sus pares reales, no contra el nombre que se pidió.
 
-## Qué Fuente Sirve para Qué
+## Qué fuente sirve para qué
 
 Cada juego entra por un agregador distinto, y no todos indexan lo mismo.
 
@@ -59,7 +60,7 @@ Preguntarle igual no es gratis: gasta una petición, espera su timeout completo 
 devuelve nada — y esa espera vuelve marcada como respuesta incompleta, que al
 llamador le parece que la caja podría existir en algún lado donde no se buscó.
 
-### La Propiedad `sealed`
+### La propiedad `sealed`
 
 Por eso un agregador y una tienda pueden declararlo en `config/stores.yaml`:
 
@@ -84,7 +85,7 @@ default. Hoy ninguna tienda la usa: `gameofmagicsingles.cl` y
 `singles.collectorcenter.cl` se delatan en el dominio, pero un nombre no es
 evidencia y apagarlas por corazonada es exactamente lo que este diseño evita.
 
-## El Filtro de Juego
+## El filtro de juego
 
 `Booster Box` no nombra ningún juego. Una tienda que vende varios contesta con
 todos, y una pregunta de Yu-Gi-Oh volvía con cajas de Cardfight!! Vanguard.
@@ -96,7 +97,7 @@ la carta regala gratis en una búsqueda de singles y que acá no regala nadie.
 También falla abierto. Un juego sin lista de sets, o una lista que no cargue,
 contesta lo que las fuentes mandaron.
 
-## La Imagen de una Caja
+## La imagen de una caja
 
 `applyPrintImages` rellena la imagen faltante desde el catálogo de impresiones del
 juego. Para una caja **no debe correr nunca**, y durante un tiempo corrió.
@@ -110,7 +111,7 @@ Una caja lleva la foto que publicó su tienda, o ninguna. Medido: llegan 31 de 3
 en Magic, 3 de 3 en Pokémon, 3 de 6 en Yu-Gi-Oh. Las que faltan son tiendas que
 simplemente no publican imagen, y no hay de dónde sacarla sin inventarla.
 
-## Que Caigan Todas las Fuentes es una Respuesta
+## Que caigan todas las fuentes es una respuesta
 
 Este fue el defecto más caro, y no tenía nada que ver con el sellado.
 
@@ -137,7 +138,7 @@ llama a `collectOffers` directo y usa ese error para marcar el ítem como
 ofertas», una carta que nadie pudo consultar: una mentira persistente, bastante
 peor que un 500.
 
-## HTTP 429: Una Tienda Sana Pidiendo Calma
+## HTTP 429: una tienda sana pidiendo calma
 
 Con los `faults` ya visibles apareció lo que el 500 tapaba:
 
@@ -159,7 +160,7 @@ reportada como caída en `/health/sources`, que es información falsa.
 `source.Throttled` reconoce solo el 429; un 500, un 503 y una conexión muerta
 siguen abriendo el circuito como siempre.
 
-### El Espaciado
+### El espaciado
 
 `reserveTraffic` ya limitaba por dominio con un arriendo en Firestore: 250 ms
 entre dos llamadas al mismo host. Ese piso no se subió, y la decisión es
@@ -174,7 +175,7 @@ no acortan la espera que ganó el primero— y es **por dominio**, así que una 
 lenta no calla a las otras. `PaceSources(pacing, cooldown)` permite tunear ambos
 sin recompilar.
 
-## `sequence` Viaja Aunque Valga Cero
+## `sequence` viaja aunque valga cero
 
 El contrato declara `sequence` obligatorio en `SearchItem`. El struct lo
 serializaba con `omitempty`, y el campo se asigna recién cuando un ítem termina.
@@ -188,7 +189,7 @@ bajó a `0`, documentando que el cero significa «todavía no terminó». Quien 
 resultados usa este campo para los terminados y distingue al resto por su
 `status`, nunca por un campo ausente.
 
-## Qué Queda Abierto
+## Qué queda abierto
 
 - **Cuánto molesta el 429 en uso normal.** Los que medimos los provocamos
   nosotros, disparando consultas seguidas contra los mismos dominios. El techo

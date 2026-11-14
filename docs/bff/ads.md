@@ -1,6 +1,6 @@
-[English](ads.md) · [Español](ads.es.md)
-
 # ads.txt Declares an Active Publisher
+
+**English** · [Español](ads.es.md)
 
 `GET /ads.txt` returns the authorized seller line required by AdSense when a
 valid publisher ID is configured. With no valid ID, the route returns 404 so

@@ -1,6 +1,6 @@
-[English](config.md) · [Español](config.es.md)
-
 # Config Describes the Public Runtime
+
+**English** · [Español](config.es.md)
 
 `GET /api/config` lets the React application learn the current public limits,
 polling interval, exchange rate, feature switches, links and social networks

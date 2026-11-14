@@ -1,6 +1,6 @@
-[English](repository-evolution.md) · [Español](repository-evolution.es.md)
+# Evolución de la estructura de repositorios
 
-# Evolución de la Estructura de Repositorios
+[English](repository-evolution.md) · **Español**
 
 MUCHI cambió la forma de repartir su código y de abrirlo. La historia tiene
 tres etapas; no se fijan fechas porque la documentación disponible registra
@@ -15,15 +15,15 @@ quisieran reservar.
 
 ## Dos repositorios públicos
 
-Después, ambos repositorios quedaron públicos. La Interfaz y su BFF vivían en
-`metaliaw/muchi`; la API, sus Workers y su Persistencia vivían en el otro
+Después, ambos repositorios quedaron públicos. La interfaz y su BFF vivían en
+`metaliaw/muchi`; la API, sus workers y su persistencia vivían en el otro
 repositorio. Cada lado tenía un lugar visible para sus contratos y
 responsabilidades. La documentación de la API explicaba su apertura como una
-forma de compartir cómo funciona Muchi y construirlo junto a quienes lo usan.
+forma de compartir cómo funciona MUCHI y construirlo junto a quienes lo usan.
 
 ## Un repositorio para el trabajo
 
-El código y la documentación de la API ahora viven aquí junto con la Interfaz
+El código y la documentación de la API ahora viven aquí junto con la interfaz
 y el BFF. El antiguo repositorio de la API fue deprecado. La API y el BFF
 pueden desplegarse como servicios separados, pero su código tiene una sola
 fuente en este repositorio.
@@ -36,7 +36,7 @@ fuente en este repositorio.
 - **Compartir y construir en comunidad:** la documentación del proyecto
   registró este motivo para hacer público el código.
 - **Separar responsabilidades:** el diseño anterior asignaba la experiencia y
-  el BFF a este repositorio, y la búsqueda, los Workers y la Persistencia al
+  el BFF a este repositorio, y la búsqueda, los workers y la persistencia al
   repositorio de la API. El código está consolidado aquí; los roles de
   ejecución pueden seguir separados.
 - **Trabajar desde un repositorio:** se deprecó el repositorio separado para
@@ -51,8 +51,8 @@ sensibles, no la decisión histórica de hacer privado el repositorio.
 La estructura actual se documenta en:
 
 - [Integración con la API](api/README.es.md) — cliente, configuración y frontera.
-- [Arquitectura de Muchi](architecture.es.md) — recorrido, seguridad y despliegue.
-- [Hallazgos en los Buscadores](search-findings.es.md) — decisiones en la frontera.
+- [Arquitectura de MUCHI](architecture.es.md) — recorrido, seguridad y despliegue.
+- [Hallazgos en los buscadores](search-findings.es.md) — decisiones en la frontera.
 
 ## Qué cambió
 

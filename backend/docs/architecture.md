@@ -1,18 +1,18 @@
-# Muchi API Architecture
+# MUCHI API Architecture
 
-**English** | [Español](architecture.es.md)
+**English** · [Español](architecture.es.md)
 
-Muchi is free software across two repositories. Search collection, persistence,
+MUCHI is free software throughout, and lives in one repository. Search collection, persistence,
 and processing live here in
 [`backend/`](../../backend/),
 alongside the [OpenAPI contract](../openapi.yaml). The interface, its
 presentation rules, and the BFF that consumes that contract live in
 [`bff/`](../../bff/) and [`frontend/`](../../frontend/); its
-[architecture](../../docs/architecture.es.md)
+[architecture](../../docs/architecture.md)
 is documented there.
 
 This document covers the API side: HTTP entry points, queue, worker, persistence,
-and expiration. Diagrams are not copied between the repositories; a copy grows
+and expiration. Diagrams are not copied from one side to the other; a copy grows
 stale without anyone noticing.
 
 The three executable doors are documented separately in the
@@ -23,7 +23,7 @@ own.
 
 ## Overview
 
-Muchi API separates receiving searches from the slower work of querying sources.
+MUCHI API separates receiving searches from the slower work of querying sources.
 The API persists each request and responds without waiting for results. Cloud
 Tasks wakes private workers that claim one card at a time. A periodic sweeper
 restores execution opportunities when pending work and task wakeups fall out of
@@ -124,9 +124,9 @@ flowchart TB
 
 ## Responsibilities
 
-| Component | Responsibility | Trust Boundary |
+| Component | Responsibility | Trust boundary |
 | --- | --- | --- |
-| `ServeAPI` | Validates the contract, authentication, and idempotency; persists and dispatches. | Public entry; business routes require a Bearer Token. |
+| `ServeAPI` | Validates the contract, authentication, and idempotency; persists and dispatches. | Public entry; business routes require a Bearer token. |
 | Cloud Tasks | Delivers wakeups with rate control and retries. | Invokes the worker through OIDC identity. |
 | `ProcessSearch` | Claims a card, queries offers, checks stock, and saves the result. | Private function; anonymous invocation is not allowed. |
 | `SweepQueue` | Counts ready work and restores lost wakeups up to a limit. | Private function invoked by Cloud Scheduler. |
@@ -273,7 +273,7 @@ health. These types carry no JSON or Firestore tags. `internal/handler` owns
 HTTP wire shapes and their conversions; `internal/db` owns database records
 and stored JSON payloads. `internal/gcp` selects the Firebase-backed adapter
 and passes it to stores through `repositories.Database`. `internal/application`
-receives persistence and dispatch Ports through `Dependencies`. The
+receives persistence and dispatch ports through `Dependencies`. The
 Firebase SDK stays inside `internal/db`. Explicit mappings at each boundary
 preserve the API and persisted field names independently. Search idempotency
 uses its own stable fingerprint.
@@ -284,7 +284,7 @@ aggregators in `Providers` and groups stores in `SourcesByGame` from the games,
 origins, platforms, and enabled states in YAML. It also gathers print and set
 catalogs, plus the product-kind limits. `internal/gcp` opens connections and
 owns their cleanup; `internal/application` assembles the `Runtime` from those
-parts and injected Ports. Provider
+parts and injected ports. Provider
 packages implement the ports, so search rules do not import Firestore, Cloud
 Tasks, or concrete HTTP client types.
 
@@ -301,7 +301,7 @@ printings, and commercial variants.
 
 ### One Flow across Hosts
 
-`BuildOperations` constructs one application surface: HTTP Handler, worker turn,
+`BuildOperations` constructs one application surface: HTTP handler, worker turn,
 work loop, sweep and order release. `function.go` translates GCP entries;
 `cmd/muchi-api` exposes `serve`, `work`, `process`, `sweep` and `release`.
 Both use the same HTTP composition, including stores and webhook signatures.
@@ -312,13 +312,13 @@ context for operations. The CLI drains HTTP before closing connections; GCP
 retains clients for its instance lifetime. Application configuration lives in
 `internal/config`; GCP variables and Cloud Tasks deadlines resolve in
 `internal/gcp`, preserving current environment names. AWS adapters and shared
-Secret coordination remain pending.
+secret coordination remain pending.
 
 ### The Store Boundary
 
 `internal/gcp` composes the current provider and selects database and dispatch.
-`internal/application` depends on Ports and imports neither `internal/db` nor
-`internal/taskqueue`; `Runtime` exposes Ports rather than concrete types.
+`internal/application` depends on ports and imports neither `internal/db` nor
+`internal/taskqueue`; `Runtime` exposes ports rather than concrete types.
 
 - `repositories.Database` is the provider-neutral contract implemented by the
   Firebase adapter: it opens the collections and runs work across them in one
@@ -357,7 +357,7 @@ test this boundary with a second adapter.
 ## Security
 
 - The API function is publicly reachable, but authenticates business routes with
-  a constant-time Bearer Token comparison.
+  a constant-time Bearer token comparison.
 - The basic health endpoint remains public for operations and load balancing.
 - The worker and sweeper require authenticated invocation.
 - Cloud Tasks and Cloud Scheduler use dedicated accounts and OIDC tokens whose

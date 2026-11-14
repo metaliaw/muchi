@@ -1,37 +1,37 @@
-[English](README.md) · [Español](README.es.md)
-
 # 🐱 MUCHI.cl
 
-MUCHI te ayuda a buscar Cartas de Magic y comparar Ofertas de Tiendas.
-Puedes consultar una Carta o pegar una Lista completa y calcular una propuesta
-de Compra en CLP que considere también el costo de los Envíos.
+[English](README.md) · **Español**
 
-La API de MUCHI realiza las Búsquedas y conserva sus Resultados. Este Front,
-construido con React 19, muestra el Avance, las Ofertas y el Carrito.
+MUCHI te ayuda a buscar cartas de Magic y comparar ofertas de tiendas.
+Puedes consultar una carta o pegar una lista completa y calcular una propuesta
+de compra en CLP que considere también el costo de los envíos.
 
-Quienes quieran mirar detrás de la Pantalla pueden recorrer la
-[Arquitectura de MUCHI](docs/architecture.es.md), sus Decisiones públicas y las
+La API de MUCHI realiza las búsquedas y conserva sus resultados. Este front,
+construido con React 19, muestra el avance, las ofertas y el carrito.
+
+Quienes quieran mirar detrás de la pantalla pueden recorrer la
+[Arquitectura de MUCHI](docs/architecture.es.md), sus decisiones públicas y las
 formas de colaborar.
 
-> 📚 **Este Repositorio se lee, no sólo se ejecuta.** Cada Decisión de MUCHI
-> tiene un Documento que la cuenta con sus Motivos, incluidas las que salieron
-> mal. Si llegaste a aprender, parte por la
-> [Diarios de desarrollo](#diarios-de-desarrollo) y vuelve después al Código.
+> 📚 **Este repositorio se lee, no sólo se ejecuta.** Cada decisión de MUCHI
+> tiene un documento que la cuenta con sus motivos, incluidas las que salieron
+> mal. Si llegaste a aprender, parte por los
+> [Diarios de desarrollo](#diarios-de-desarrollo) y vuelve después al código.
 
-## Buscar Cartas
+## Buscar cartas
 
-1. Escribe el Nombre de una Carta o pega una Lista con Cantidades.
-2. Pulsa **Buscar**. Las Ofertas aparecen mientras avanza la Búsqueda.
-3. Revisa los Resultados y abre el **Carrito en CLP** para comparar la Compra.
+1. Escribe el nombre de una carta o pega una lista con cantidades.
+2. Pulsa **Buscar**. Las ofertas aparecen mientras avanza la búsqueda.
+3. Revisa los resultados y abre el **Carrito en CLP** para comparar la compra.
 
-El Carrito todavía no Compra: reparte tu Lista entre Tiendas y te deja los
-Enlaces. Por eso avisa arriba que la Compra sigue en Obra y enlaza el
-Repositorio para que nos cuentes qué viste. `MUCHI_CART_READY=1` retira ese
-Aviso el Día que la Compra esté, que es una Línea en el Entorno y no un Deploy
-de la Interfaz.
+El carrito todavía no compra: reparte tu lista entre tiendas y te deja los
+enlaces. Por eso avisa arriba que la compra sigue en obra y enlaza el
+repositorio para que nos cuentes qué viste. `MUCHI_CART_READY=1` retira ese
+aviso el día que la compra esté, que es una línea en el entorno y no un deploy
+de la interfaz.
 
-Cada Búsqueda admite entre 1 y 100 Entradas, con 1 a 99 copias por Entrada.
-Son los Topes de un Mazo de Commander, no una Preferencia configurable:
+Cada búsqueda admite entre 1 y 100 entradas, con 1 a 99 copias por entrada.
+Son los topes de un mazo de Commander, no una preferencia configurable:
 
 ```text
 1 Sol Ring
@@ -39,192 +39,197 @@ Son los Topes de un Mazo de Commander, no una Preferencia configurable:
 2 Counterspell
 ```
 
-Puedes cancelar una Búsqueda en curso o retomarla con su enlace o Identificador.
+Puedes cancelar una búsqueda en curso o retomarla con su enlace o identificador.
+**Búsquedas Recientes** abre las búsquedas visitadas en la sesión sin volver a
+enviarlas, y guarda sus enlaces para recuperarlas en otra sesión mientras la
+API conserve esos resultados.
 
-La Columna **Tratamiento** resume el Acabado, el Idioma y el Estado de cada
-Oferta. La API entrega esos Campos casi siempre nulos, así que se leen también
-del Texto de la Variante y del Título de la Tienda. Una Oferta sin ninguna
-Pista queda con la Columna vacía; ninguna Etiqueta se inventa.
+Los agentes también pueden iniciar búsquedas y leer ofertas por MCP. Consulta
+[MCP para agentes](docs/mcp.es.md) para conectar un cliente compatible.
 
-La Columna **Stock** dice `No confirmado` cuando la Fuente no publica
-Inventario: los Agregadores indexan Precios, no Stock. No significa Agotado, y
-esas Ofertas siguen entrando al Carrito.
+### Leer la tabla
 
-La Tabla abre ordenada por Precio, de la más barata a la más cara, mezclando
-todas las Cartas de la Lista. Cada Moneda se ordena en su propio Bloque. Desde
-ahí puedes reordenar por cualquier Columna con un clic en su Encabezado. El
-Precio se escribe a la Chilena, `1.791`, y solo muestra Decimales si alguna
-Oferta los trae.
+La tabla abre ordenada por precio, de la más barata a la más cara, mezclando
+todas las cartas de la lista. Cada moneda se ordena en su propio bloque. Desde
+ahí puedes reordenar por cualquier columna con un clic en su encabezado. El
+precio se escribe a la chilena, `1.791`, y solo muestra decimales si alguna
+oferta los trae.
 
-La Columna **Sospechoso** dice por qué MUCHI desconfía de un Precio, en
-Palabras y no en el Código que entrega la API. Vacía cuando no hay Alerta. El
-Carrito descarta esas Ofertas.
+La columna **Tratamiento** resume el acabado, el idioma y el estado de cada
+oferta. La API entrega esos campos casi siempre nulos, así que se leen también
+del texto de la variante y del título de la tienda. Una oferta sin ninguna
+pista queda con la columna vacía; ninguna etiqueta se inventa.
 
-**Búsquedas Recientes** permite abrir las Búsquedas visitadas en la Sesión sin
-volver a enviarlas. Guarda sus Enlaces para recuperarlas al abrir otra Sesión;
-la API debe conservar todavía esos Resultados.
+La columna **Stock** dice `No confirmado` cuando la fuente no publica
+inventario: los agregadores indexan precios, no stock. No significa agotado, y
+esas ofertas siguen entrando al carrito.
 
-Los Agentes también pueden iniciar Búsquedas y leer Ofertas por MCP. Consulta
-[MCP para Agentes](docs/mcp.es.md) para conectar un Cliente compatible.
+La columna **Sospechoso** dice por qué MUCHI desconfía de un precio, en
+palabras y no en el código que entrega la API. Queda vacía cuando no hay
+alerta. El carrito descarta esas ofertas.
 
-El Estado y las Ofertas se consultan cada **3 segundos** mientras la Búsqueda
-está pendiente, y cada Consulta espera a lo más **10 segundos** antes de darse
-por perdida. Los dos Números viven en
+El carrito también deja fuera las ofertas agotadas y convierte a pesos cuando
+hace falta. Un stock desconocido no equivale a disponibilidad confirmada;
+revisa la oferta en la tienda antes de comprar.
+
+### Mientras la búsqueda avanza
+
+El estado y las ofertas se consultan cada **3 segundos** mientras la búsqueda
+está pendiente, y cada consulta espera a lo más **10 segundos** antes de darse
+por perdida. Los dos números viven en
 [`bff/config/api.defaults.yaml`](bff/config/api.defaults.yaml) y se ajustan con
-`MUCHI_API_POLL_SECONDS` y `MUCHI_API_TIMEOUT_SECONDS`. El Front no los adivina:
-los lee de `/api/config` al arrancar, así que el Intervalo que escribe en
-Pantalla es el mismo que usa el Reloj.
-Al recibir los Resultados finales, las Consultas automáticas se detienen.
-Si falla la Consulta de Resultados, se conserva el Estado recibido y se reintenta.
-Una Búsqueda vencida o rechazada detiene los Reintentos y permite crear otra.
+`MUCHI_API_POLL_SECONDS` y `MUCHI_API_TIMEOUT_SECONDS`. El front no los adivina:
+los lee de `/api/config` al arrancar, así que el intervalo que escribe en
+pantalla es el mismo que usa el reloj.
 
-El intervalo de Consulta no limita la duración de la Búsqueda. La API local
-consulta las Tiendas en secuencia y guarda las Ofertas al terminar cada Carta;
-la paginación de una Tienda puede mantener el Avance en `0 de 1` varios minutos.
-La hora del último Estado recibido permite comprobar que la conexión sigue activa.
-Si falla el Envío, **Reintentar Envío** conserva el Pedido y su clave de
-Idempotencia para evitar crear otra Búsqueda por el mismo intento.
+Al recibir los resultados finales, las consultas automáticas se detienen. Si
+falla la consulta de resultados, se conserva el estado recibido y se
+reintenta. Una búsqueda vencida o rechazada detiene los reintentos y permite
+crear otra.
 
-Las Ofertas muestran su Moneda original y las señales de Stock y Precio
-sospechoso informadas por la API. El Carrito utiliza Ofertas sin alerta de
-Precio ni Stock agotado, convertidas a Pesos cuando hace falta. Un Stock
-desconocido no equivale a disponibilidad confirmada; revisa la Oferta en la
-Tienda antes de comprar.
+El intervalo de consulta no limita la duración de la búsqueda. La API local
+consulta las tiendas en secuencia y guarda las ofertas al terminar cada carta;
+la paginación de una tienda puede mantener el avance en `0 de 1` varios
+minutos. La hora del último estado recibido permite comprobar que la conexión
+sigue activa.
+
+Si falla el envío, **Reintentar Envío** conserva el pedido y su clave de
+idempotencia para evitar crear otra búsqueda por el mismo intento.
 
 ## Aparecer en MUCHI
 
-MUCHI no tiene Formulario de alta. Todo lo que aparece acá entró porque alguien
-lo pidió y alguien del otro lado lo conectó, así que el Camino siempre empieza
-con una Conversación:
+MUCHI no tiene formulario de alta. Todo lo que aparece acá entró porque alguien
+lo pidió y alguien del otro lado lo conectó, así que el camino siempre empieza
+con una conversación:
 
-- 🐙 [Issues del Proyecto](https://github.com/metaliaw/muchi/issues), que es el
-  Canal preferido: queda escrito y cualquiera puede leer el Hilo después.
+- 🐙 [Issues del proyecto](https://github.com/metaliaw/muchi/issues), que es el
+  canal preferido: queda escrito y cualquiera puede leer el hilo después.
 - 📸 [Instagram](https://www.instagram.com/muchi_tgc) o
   🎵 [TikTok](https://www.tiktok.com/@muchi_tgc), si prefieres escribir por ahí.
 
-Nunca mandes Contraseñas ni Tokens en la Solicitud. Si la Integración necesita
-una Credencial, se coordina por un Canal privado y con permisos de sólo
-Lectura sobre el Inventario que quieras compartir.
+Nunca mandes contraseñas ni tokens en la solicitud. Si la integración necesita
+una credencial, se coordina por un canal privado y con permisos de sólo
+lectura sobre el inventario que quieras compartir.
 
-### Si tienes una Tienda
+### Si tienes una tienda
 
-Puedes proponer la incorporación de tu Inventario mediante:
+Puedes proponer la incorporación de tu inventario mediante:
 
-- **Listas de Moxfield:** comparte los enlaces de las Listas, las Cantidades
-  disponibles y el criterio que utilizas para determinar los Precios.
-- **Tu sitio web:** comparte la dirección del Catálogo o de una API de Stock,
-  con los Precios, la disponibilidad y los enlaces de Compra.
+- **Listas de Moxfield:** comparte los enlaces de las listas, las cantidades
+  disponibles y el criterio que utilizas para determinar los precios.
+- **Tu sitio web:** comparte la dirección del catálogo o de una API de stock,
+  con los precios, la disponibilidad y los enlaces de compra.
 
-Consulta [Cómo compartir el Stock de tu Tienda](share-store-stock.es.md) para saber
+Consulta [Cómo compartir el stock de tu tienda](share-store-stock.es.md) para saber
 qué información preparar y cómo solicitar la integración. La conexión se
 realiza en la API de MUCHI; publicar un enlace no incorpora automáticamente
-la Tienda.
+la tienda.
 
-### Si eres una Persona que vende
+### Si eres una persona que vende
 
-No hace falta tener Tienda. Si vendes tus repetidas y las mantienes en una
-Lista pública de Moxfield, esa es la misma **Opción 1** de la Guía de arriba, y
-sirve igual: lo que MUCHI necesita no es un Rol comercial, sino una Lista que
-se pueda leer sin tu Sesión, con Cantidades, Precios y una forma de contactarte
+No hace falta tener tienda. Si vendes tus repetidas y las mantienes en una
+lista pública de Moxfield, esa es la misma **Opción 1** de la guía de arriba, y
+sirve igual: lo que MUCHI necesita no es un rol comercial, sino una lista que
+se pueda leer sin tu sesión, con cantidades, precios y una forma de contactarte
 para comprar.
 
-Lo que sí se te va a pedir es lo mismo que a una Tienda, porque quien busca no
-distingue: decir si las Cantidades son Stock real o sólo una Lista de
-referencia, mantenerla al día y marcar lo agotado. Una Oferta que ya no existe
+Lo que sí se te va a pedir es lo mismo que a una tienda, porque quien busca no
+distingue: decir si las cantidades son stock real o sólo una lista de
+referencia, mantenerla al día y marcar lo agotado. Una oferta que ya no existe
 le cuesta a quien viajó hasta ella. Si vender es algo que haces de vez en
 cuando y no vas a poder actualizar, mejor decirlo antes que aparecer y
 desaparecer.
 
-### Si quieres que MUCHI soporte otro Juego
+### Si quieres que MUCHI soporte otro juego
 
-MUCHI hoy busca Cartas de Magic, pero el Front nunca tuvo esa Lista escrita: la
+MUCHI hoy busca cartas de Magic, pero el front nunca tuvo esa lista escrita: la
 pide con `GET /api/supported-games` y dibuja lo que le respondan. Sumar un
-Juego es Trabajo de la API —las Fuentes que lo conocen, los Nombres, las
-Ediciones—, y la API también vive en este Repositorio.
+juego es trabajo de la API —las fuentes que lo conocen, los nombres, las
+ediciones—, y la API también vive en este repositorio.
 
-Abre un Issue contando **qué Juego** y, sobre todo, **dónde se compra en Chile**:
-las Tiendas o Listas que ya venden esas Cartas. Un Juego sin Fuentes que
-consultar da una Búsqueda vacía, así que esa parte pesa más que la Petición
-misma. Si además vendes ese Juego, dilo en el mismo Issue: un Juego nuevo que
-llega con su primera Fuente adentro parte con algo que mostrar.
+Abre un issue contando **qué juego** y, sobre todo, **dónde se compra en Chile**:
+las tiendas o listas que ya venden esas cartas. Un juego sin fuentes que
+consultar da una búsqueda vacía, así que esa parte pesa más que la petición
+misma. Si además vendes ese juego, dilo en el mismo issue: un juego nuevo que
+llega con su primera fuente adentro parte con algo que mostrar.
 
-## Publicidad y Apoyo
+## Publicidad y apoyo
 
-El Panel de la Búsqueda conserva un solo Espacio publicitario mientras consulta
-y después de terminar. Una de cada cuatro Búsquedas muestra la Tienda
-promocionada; las otras tres muestran una Unidad adaptable de Google AdSense.
-La elección depende del Identificador de la Búsqueda y no cambia durante las
-Consultas automáticas.
+El panel de la búsqueda conserva un solo espacio publicitario mientras consulta
+y después de terminar. Una de cada cuatro búsquedas muestra la tienda
+promocionada; las otras tres muestran una unidad adaptable de Google AdSense.
+La elección depende del identificador de la búsqueda y no cambia durante las
+consultas automáticas.
 
-Configura `MUCHI_ADSENSE_CLIENT` y `MUCHI_ADSENSE_SLOT` con los Identificadores
-públicos entregados por AdSense. Si faltan, MUCHI muestra una Promoción interna
-en vez de solicitar un Anuncio externo. La Tienda promocionada utiliza
+Configura `MUCHI_ADSENSE_CLIENT` y `MUCHI_ADSENSE_SLOT` con los identificadores
+públicos entregados por AdSense. Si faltan, MUCHI muestra una promoción interna
+en vez de solicitar un anuncio externo. La tienda promocionada utiliza
 `MUCHI_SPONSOR_NAME`, `MUCHI_SPONSOR_TEXT` y `MUCHI_SPONSOR_URL`.
 
 ## El MUCHI Dólar
 
-Algunas Tiendas publican su propio Cambio y la API convierte con él antes de
-entregar la Oferta. Cuando una Oferta llega en Dólares sin esa Referencia,
-MUCHI usa el **MUCHI Dólar**, un Valor único, público y a la vista:
+Algunas tiendas publican su propio cambio y la API convierte con él antes de
+entregar la oferta. Cuando una oferta llega en dólares sin esa referencia,
+MUCHI usa el **MUCHI Dólar**, un valor único, público y a la vista:
 
 ```yaml
 # config/rates.defaults.yaml
 muchi_dolar: 1000
 ```
 
-**No es el Dólar del Mercado ni intenta seguirlo.** Es el Cambio que MUCHI
-cobra: cubre el Costo de traer la Carta y el Margen de los Intermediarios que
-harán la Compra cuando MUCHI compre. Por eso se mueve cuando cambian esos
-Costos, no cuando se mueve el Dólar, y por eso está a la Vista: quien compra
-merece saber con qué Número se le convirtió el Precio.
+**No es el dólar del mercado ni intenta seguirlo.** Es el cambio que MUCHI
+cobra: cubre el costo de traer la carta y el margen de los intermediarios que
+harán la compra cuando MUCHI compre. Por eso se mueve cuando cambian esos
+costos, no cuando se mueve el dólar, y por eso está a la vista: quien compra
+merece saber con qué número se le convirtió el precio.
 
-Ya no aparece en la Interfaz del Carrito: se mostraba junto al Envío y al
-Total, y ahí se leía como parte del Envío en vez de una Conversión de
-Moneda, así que la Vista salió hasta que pueda ir junto a un Precio en
-Dólares en vez de junto al Envío. El Cambio se sigue aplicando igual. Se
-ajusta editando ese Archivo o con `MUCHI_RATES_MUCHI_DOLAR`, y la Respuesta
-del Carrito en la API sigue informando el Valor usado, aunque la Interfaz
-no diga nada de él. Las Ofertas en otras Monedas se muestran con su Valor
-original y quedan fuera del Carrito: sin Cambio declarado, MUCHI no
+Ya no aparece en la interfaz del carrito: se mostraba junto al envío y al
+total, y ahí se leía como parte del envío en vez de una conversión de
+moneda, así que la vista salió hasta que pueda ir junto a un precio en
+dólares en vez de junto al envío. El cambio se sigue aplicando igual. Se
+ajusta editando ese archivo o con `MUCHI_RATES_MUCHI_DOLAR`, y la respuesta
+del carrito en la API sigue informando el valor usado, aunque la interfaz
+no diga nada de él. Las ofertas en otras monedas se muestran con su valor
+original y quedan fuera del carrito: sin cambio declarado, MUCHI no
 inventa uno.
 
 > 🚧 **Todavía estamos fijando cómo se usa.** Lo que está cerrado es *qué es*:
-> un Cambio comercial, con Costo y Margen dentro, publicado a la Vista. Lo que
-> sigue abierto es *cómo se opera*: cada cuánto se revisa el Número, quién lo
-> mueve y con qué Señal, si un solo Valor alcanza para todas las Tiendas o si
-> cada una termina pidiendo el suyo, y qué pasa con una Búsqueda guardada
-> cuando el Número cambia después. Hoy es **un Valor, fijo, editado a Mano**:
-> la Opción más simple que funciona mientras decidimos, no la Decisión tomada.
-> Si lees esto para aprender del Patrón, ese es el Estado real, y el Valor
-> usado es siempre el que informa la Respuesta de ese Carrito.
-> Parte de esa Duda depende de otra Cosa que aún no pasa:
-> [Cuando MUCHI Compre](docs/when-muchi-buys.es.md).
+> un cambio comercial, con costo y margen dentro, publicado a la vista. Lo que
+> sigue abierto es *cómo se opera*: cada cuánto se revisa el número, quién lo
+> mueve y con qué señal, si un solo valor alcanza para todas las tiendas o si
+> cada una termina pidiendo el suyo, y qué pasa con una búsqueda guardada
+> cuando el número cambia después. Hoy es **un valor, fijo, editado a mano**:
+> la opción más simple que funciona mientras decidimos, no la decisión tomada.
+> Si lees esto para aprender del patrón, ese es el estado real, y el valor
+> usado es siempre el que informa la respuesta de ese carrito.
+> Parte de esa duda depende de otra cosa que aún no pasa:
+> [Cuando MUCHI compre](docs/when-muchi-buys.es.md).
 
-## Estamos trabajando en poder Comprar
+## Estamos trabajando en poder comprar
 
-Hoy MUCHI te deja en la puerta de la Tienda: comparas, armas el Carrito y la
-Compra la haces tú, una vez por Tienda. **Queremos que MUCHI Compre por ti** —
-elegir el Carrito una vez, pagar una vez, recibir las Cartas juntas.
+Hoy MUCHI te deja en la puerta de la tienda: comparas, armas el carrito y la
+compra la haces tú, una vez por tienda. **Queremos que MUCHI compre por ti** —
+elegir el carrito una vez, pagar una vez, recibir las cartas juntas.
 
-El Plan es automatizar esa Compra con **Agentes** que hagan el Checkout de cada
-Tienda en vez de una Persona repitiéndolo doce veces. Todavía estamos viendo la
-Implementación y los Costos, y eso no es una Frase de Cortesía: no hay Agente
-corriendo ni Fecha que prometer.
+El plan es automatizar esa compra con **Agentes** que hagan el checkout de cada
+tienda en vez de una persona repitiéndolo doce veces. Todavía estamos viendo la
+implementación y los costos, y eso no es una frase de cortesía: no hay agente
+corriendo ni fecha que prometer.
 
-Tiene que ver directo con el [MUCHI Dólar](#el-muchi-dólar). Ese Cambio ya
-incluye el Margen de los Intermediarios que harán la Compra *cuando MUCHI
-compre*; hoy esos Intermediarios son Personas, y son la parte del Costo que un
-Agente podría mover. Si se mueve, falta decidir si el MUCHI Dólar baja o si el
-Costo de comprar sale a la Superficie con su propio Nombre, separado del Cambio.
+Tiene que ver directo con el [MUCHI Dólar](#el-muchi-dólar). Ese cambio ya
+incluye el margen de los intermediarios que harán la compra *cuando MUCHI
+compre*; hoy esos intermediarios son personas, y son la parte del costo que un
+agente podría mover. Si se mueve, falta decidir si el MUCHI Dólar baja o si el
+costo de comprar sale a la superficie con su propio nombre, separado del cambio.
 
-📄 [Cuando MUCHI Compre](docs/when-muchi-buys.es.md) lo cuenta entero: qué falta
-resolver —el Costo por Compra, la Compra a medias, los Pagos, las Tiendas—, cómo
-se arma el Total hoy y qué Parte se le agregaría.
+📄 [Cuando MUCHI compre](docs/when-muchi-buys.es.md) lo cuenta entero: qué falta
+resolver —el costo por compra, la compra a medias, los pagos, las tiendas—, cómo
+se arma el total hoy y qué parte se le agregaría.
 
-## Ejecutar el Proyecto
+## Ejecutar el proyecto
 
 Necesitas Python con `venv` y acceso a una instancia de MUCHI API. Copia
-[.env.example](bff/.env.example) a `bff/.env` y configura estas Variables:
+[.env.example](bff/.env.example) a `bff/.env` y configura estas variables:
 
 ```dotenv
 MUCHI_ENV=development
@@ -232,12 +237,11 @@ MUCHI_API_URL=http://127.0.0.1:8081
 MUCHI_API_TOKEN=tu-codigo-de-seguridad
 ```
 
-`MUCHI_API_URL` acepta la URL base con o sin `/v1`. El Código de Seguridad es
-obligatorio y se envía como `Authorization: Bearer <MUCHI_API_TOKEN>`. El
-cliente local y las formas de respuesta se documentan en la
+`MUCHI_API_URL` acepta la URL base con o sin `/v1`. El código de seguridad es
+obligatorio y se envía como `Authorization: Bearer <MUCHI_API_TOKEN>`. Se
+configura en el servidor del front; no debe publicarse en el repositorio ni en
+enlaces. El cliente local y las formas de respuesta se documentan en la
 [guía de integración con la API](docs/api/README.es.md).
-Se configura en el
-Servidor del Front; no debe publicarse en el Repositorio ni en enlaces.
 
 En Linux o macOS:
 
@@ -245,173 +249,178 @@ En Linux o macOS:
 ./start-web.sh   # BFF en :8000, Front en http://127.0.0.1:5174
 ```
 
-La API usa dos Procesos en un entorno local: `serve` recibe los Pedidos y
-`work` los procesa. Ambos son parte de este repositorio. El Token del Front
-debe coincidir con el de la API. Una Búsqueda que permanece en `queued`
-necesita un Worker disponible. La
+La API usa dos procesos en un entorno local: `serve` recibe los pedidos y
+`work` los procesa. Ambos son parte de este repositorio. El token del front
+debe coincidir con el de la API. Una búsqueda que permanece en `queued`
+necesita un worker disponible. La
 [nota sobre la evolución de los repositorios](docs/repository-evolution.es.md)
 cuenta la historia de este código.
 
-Para Producción, selecciona `MUCHI_ENV=production` y configura la URL y el Token
-en el Entorno de Despliegue.
+Para producción, selecciona `MUCHI_ENV=production` y configura la URL y el token
+en el entorno de despliegue.
 
-### El Token
+### El token
 
-`./get-secret.sh` baja el Token vigente de Secret Manager y lo escribe en tu
-`.env`. Es para el Desarrollo local: en la Nube, Cloud Run lo monta solo.
+`./get-secret.sh` baja el token vigente de Secret Manager y lo escribe en tu
+`.env`. Es para el desarrollo local: en la nube, Cloud Run lo monta solo.
 
 El despliegue de la API es dueño de la creación y el versionado de este
-Secreto. La Rotación alcanza al Worker, la API y este Front; un segundo
-Rotador aquí podría quedar desactualizado. La integración local se describe
+secreto. La rotación alcanza al worker, la API y este front; un segundo
+rotador aquí podría quedar desactualizado. La integración local se describe
 en la [guía de la API](docs/api/README.es.md).
 
-## El Front React
+## El front React
 
-El Front es React 19 y lo sirve un BFF en FastAPI que conserva el Código de
-Seguridad y decide por él.
+El front es React 19 y lo sirve un BFF en FastAPI que conserva el código de
+seguridad y decide por él.
 
-En Producción, Cloud Run sirve el BFF y conserva una copia del Front. Firebase
-Hosting publica los Archivos estáticos y deriva las Rutas dinámicas al mismo
-Servicio. Un solo Script despliega ambos en ese orden:
+En producción, Cloud Run sirve el BFF y conserva una copia del front. Firebase
+Hosting publica los archivos estáticos y deriva las rutas dinámicas al mismo
+servicio. Un solo script despliega ambos en ese orden:
 
 ```bash
 ./deploy.sh
 ```
 
-La [Nota de Migración](docs/web-migration.es.md) explica la Frontera entre
-`frontend` y `bff/server` y las Rutas del BFF.
+La [Nota de migración](docs/web-migration.es.md) explica la frontera entre
+`frontend` y `bff/server` y las rutas del BFF. También deja constancia del
+paso de Vue a React y de por qué se hizo.
 
-## Configuración y Arquitectura
+## Configuración y arquitectura
 
-El Front carga su Configuración en este orden:
+El front carga su configuración en este orden:
 
 1. [Defaults de conexión](bff/config/api.defaults.yaml).
 2. `bff/config/api.development.yaml` o `bff/config/api.production.yaml`, según `MUCHI_ENV`.
 3. `MUCHI_API_TIMEOUT_SECONDS` y `MUCHI_API_POLL_SECONDS`, si están definidas.
 
-Los Tiempos deben ser positivos y finitos; hoy son 3 segundos de Intervalo y 10
-de Espera. Los Topes de una Búsqueda —cien
-Entradas, noventa y nueve copias— no se configuran: salen del Formato, un Mazo
-de Commander de cien Cartas. El Front los lee de `/api/config` y los escribe
-junto al Formulario, así que el Número vive en un solo lugar. Los Archivos de Configuración usan
-YAML; las Credenciales se inyectan por separado. Las Frases de MUCHI están en
-[constants/phrases.yaml](bff/constants/phrases.yaml), incluidos los Saludos y la Ayuda.
-`bff/muchi/mtg/phrases.py` carga ese Contenido y genera las Burbujas y los Corazones;
-`messaging.py` sólo decide la prioridad de los Mensajes.
+Los tiempos deben ser positivos y finitos; hoy son 3 segundos de intervalo y
+10 de espera. Los topes de una búsqueda —cien entradas, noventa y nueve
+copias— no se configuran: salen del formato, un mazo de Commander de cien
+cartas. El front los lee de `/api/config` y los escribe junto al formulario,
+así que el número vive en un solo lugar. Los archivos de configuración usan
+YAML; las credenciales se inyectan por separado.
 
-La API recibe la Lista mediante `POST /v1/searches`. El Front consulta su
-Estado y Resultados, y conserva en la Sesión la Búsqueda visible y las Ofertas
-ya recibidas. La persistencia de las Búsquedas corresponde a la API.
+Las frases de MUCHI, incluidos los saludos y la ayuda, están en
+[constants/phrases.yaml](bff/constants/phrases.yaml). `bff/muchi/mtg/phrases.py`
+carga ese contenido y genera las burbujas y los corazones; `messaging.py` sólo
+decide la prioridad de los mensajes.
 
-El Front ya no utiliza SQLite ni indexa Tiendas directamente. La Especificación
-actual no incluye Historial de Precios, indexación manual, búsqueda de Cartas
-por texto de habilidades ni Recomendaciones de Comandante. Los Adaptadores y
-Defaults heredados que permanecen en el Repositorio no se conectan al flujo
+La API recibe la lista mediante `POST /v1/searches`. El front consulta su
+estado y resultados, y conserva en la sesión la búsqueda visible y las ofertas
+ya recibidas. La persistencia de las búsquedas corresponde a la API.
+
+El front ya no utiliza SQLite ni indexa tiendas directamente. La especificación
+actual no incluye historial de precios, indexación manual, búsqueda de cartas
+por texto de habilidades ni recomendaciones de comandante. Los adaptadores y
+defaults heredados que permanecen en el repositorio no se conectan al flujo
 actual. Los archivos de SQLite existentes no se eliminan ni se importan.
 
 ## Pruebas
 
-Con el Entorno virtual activo:
+Con el entorno virtual activo:
 
 ```bash
 pip install -r bff/requirements-dev.txt
 PYTHONPATH=bff python -m pytest -q bff/tests
 ```
 
-La suite habitual prueba el Cliente HTTP y la Interfaz con Servicios simulados,
-sin conectarse a la API. Para comprobar la Integración real, inicia la API,
+La suite habitual prueba el cliente HTTP y la interfaz con servicios simulados,
+sin conectarse a la API. Para comprobar la integración real, inicia la API,
 configura `bff/.env` y ejecuta:
 
 ```bash
 MUCHI_API_INTEGRATION=1 PYTHONPATH=bff python -m pytest bff/tests/test_muchi_api_integration.py
 ```
 
-Para probar **Sol Ring desde el Front hasta las Ofertas reales**, con el Worker
+Para probar **Sol Ring desde el front hasta las ofertas reales**, con el worker
 levantado (puede tardar varios minutos):
 
 ```bash
 MUCHI_API_INTEGRATION=1 MUCHI_API_SEARCH_INTEGRATION=1 PYTHONPATH=bff python -m pytest -q bff/tests/test_muchi_api_integration.py
 ```
 
-Puedes añadir `MUCHI_API_SEARCH_ID` para verificar una Búsqueda existente.
+Puedes añadir `MUCHI_API_SEARCH_ID` para verificar una búsqueda existente.
 
 ## Diarios de desarrollo
 
-MUCHI se escribe para que alguien más lo lea. Cada Documento cuenta una
-Decisión con sus Motivos y, cuando corresponde, con el Supuesto que se cayó.
-Ese es el Orden sugerido para quien llega a aprender. Este Índice enlaza todos
-los Documentos de `docs/` en español. El Índice equivalente está en
+MUCHI se escribe para que alguien más lo lea. Cada documento cuenta una
+decisión con sus motivos y, cuando corresponde, con el supuesto que se cayó.
+
+Este índice enlaza todos los documentos de `docs/` en español, en el orden
+sugerido para quien llega a aprender. El índice en inglés está en
 [Development Diaries](README.md#development-diaries).
 
 ### Empieza por acá
 
 | Documento | Qué aprendes |
 | --- | --- |
-| 🏛️ [Arquitectura del BFF de MUCHI](docs/architecture.es.md) | Frontera del Front, recorrido de peticiones, seguridad, reglas de presentación y despliegue. |
-| 🧭 [Evolución de los Repositorios](docs/repository-evolution.es.md) | De dos repositorios, uno privado, a una sola fuente de trabajo. |
-| 🪟 [Entrypoints del BFF](docs/bff/README.es.md) | Una explicación y razón de ser para cada ruta pública del BFF. |
-| 🪟 [El Front y su Frontera](docs/web-migration.es.md) | Qué dibuja el Front y cómo se despliega junto al BFF. |
-| 🐱 [Cómo Habla MUCHI](docs/how-muchi-speaks.es.md) | El Catálogo de Frases, quién le gana el turno a la Burbuja, los tres Canales de Aviso, la Hoja de Sprites y qué queda con Movimiento reducido. |
-| 🧩 [Laboratorio de Sprites](docs/muchi-sprite-lab.es.html) | Vista interactiva de los Estados, las Hojas y los ejemplos de Animación. Abre el HTML en un Navegador. |
-| 📦 [Producto Sellado](docs/sealed-product.es.md) | Cómo se elige el Catálogo, los Valores por Defecto medidos contra las Tiendas, por qué la Caja no Tiene a quién pedirle su Foto y por qué decir «No hay Ofertas» puede ser Mentira. |
+| 🏛️ [Arquitectura del BFF de MUCHI](docs/architecture.es.md) | Frontera del front, recorrido de peticiones, seguridad, reglas de presentación y despliegue. |
+| 🧭 [Evolución de los repositorios](docs/repository-evolution.es.md) | De dos repositorios, uno privado, a una sola fuente de trabajo. |
+| 🤖 [MCP para agentes](docs/mcp.es.md) | Cómo conectar un agente para iniciar búsquedas y leer ofertas. |
+| 🚪 [Entrypoints del BFF](docs/bff/README.es.md) | Una explicación y razón de ser para cada ruta pública del BFF. |
+| 🪟 [El front y su frontera](docs/web-migration.es.md) | Qué dibuja el front y cómo se despliega junto al BFF. |
+| 🐱 [Cómo habla MUCHI](docs/how-muchi-speaks.es.md) | El catálogo de frases, quién le gana el turno a la burbuja, los tres canales de aviso, la hoja de sprites y qué queda con movimiento reducido. |
+| 🧩 [Laboratorio de sprites](docs/muchi-sprite-lab.es.html) | Vista interactiva de los estados, las hojas y los ejemplos de animación. Abre el HTML en un navegador. |
+| 📦 [Producto sellado](docs/sealed-product.es.md) | Cómo se elige el catálogo, los valores por defecto medidos contra las tiendas, por qué la caja no tiene a quién pedirle su foto y por qué decir «No hay Ofertas» puede ser mentira. |
 | 📜 [Integración con la API](docs/api/README.es.md) | Cliente, formas de respuesta, configuración de ejecución y frontera de la API. |
 
 ### Decisiones aún abiertas
 
-- 💵 [El MUCHI Dólar](#el-muchi-dólar): qué es ya está cerrado —un Cambio
+- 💵 [El MUCHI Dólar](#el-muchi-dólar): qué es ya está cerrado —un cambio
   comercial, publicado— pero cómo se opera no. Se explica ahí mismo, con las
-  Preguntas que siguen sin Respuesta, porque un Número que convierte Precios
+  preguntas que siguen sin respuesta, porque un número que convierte precios
   ajenos merece contarse incluso a medio decidir.
-- 🛒 [Cuando MUCHI Compre](docs/when-muchi-buys.es.md): el Plan de automatizar la Compra
-  con Agentes, la Implementación y los Costos que seguimos mirando, y cómo eso
-  toca el MUCHI Dólar y el Costeo del Carrito. Un Plan en voz alta, sin Fecha.
-- 🧾 [Compras Informadas](docs/reported-purchases.es.md): lo que hace el Carrito hoy —
-  te lleva al carrito de cada Tienda y anota el número de pedido que traes de vuelta.
+- 🛒 [Cuando MUCHI compre](docs/when-muchi-buys.es.md): el plan de automatizar la compra
+  con agentes, la implementación y los costos que seguimos mirando, y cómo eso
+  toca el MUCHI Dólar y el costeo del carrito. Un plan en voz alta, sin fecha.
+- 🧾 [Compras informadas](docs/reported-purchases.es.md): lo que hace el carrito hoy —
+  te lleva al carrito de cada tienda y anota el número de pedido que traes de vuelta.
 
 ### Decisiones contadas en detalle
 
-- 📦 [El Pedido de Stock](docs/api/stock-order.es.md): cómo se pregunta por Rondas
-  —la Candidata más barata de cada Tipo en una sola Consulta— para que el Costo
-  crezca con la Duda y no con el Largo de la Lista. El BFF conserva la Ruta y el
-  Tope `stock_check_limit` (hoy **3**). El Front la llama al Final, con lo que
-  su Navegador ya pudo Confirmar por su cuenta.
-- ⚖️ [Por qué la Re-verificación de Stock es Opcional](docs/optional-reverification.es.md):
-  la Cadena de Carga que aparece cuando cada Oferta barata pide una segunda
-  Visita a la Tienda, por qué esa Vuelta no puede ser obligatoria, y cómo el
-  Navegador de quien Compra paga una de cada cinco sin que nadie la Note.
-- 🌐 [El Tráfico que no Pagamos](docs/browser-traffic.es.md): quién paga cada
-  Petición que MUCHI hace, cuándo una se mueve al Navegador de quien Compra, y
-  la Raya entre aprovechar una Puerta abierta y usar Visitantes de Flota.
-- 🔍 [Hallazgos en los Buscadores](docs/search-findings.es.md): los Supuestos
-  que se cayeron cuando una Búsqueda empezó a traer Cartas distintas y no
-  Variantes de una, qué los cerró y qué queda abierto a ambos lados del BFF.
-- 📣 [La Publicidad, de Punta a Punta](docs/advertising.es.md): los Identificadores,
-  el Flujo hasta el primer Anuncio, lo que la Revisión de Google mira y qué
+- 📦 [El pedido de stock](docs/api/stock-order.es.md): cómo se pregunta por rondas
+  —la candidata más barata de cada tipo en una sola consulta— para que el costo
+  crezca con la duda y no con el largo de la lista. El BFF conserva la ruta y el
+  tope `stock_check_limit` (hoy **3**). El front la llama al final, con lo que
+  su navegador ya pudo confirmar por su cuenta.
+- ⚖️ [Por qué la re-verificación de stock es opcional](docs/optional-reverification.es.md):
+  la cadena de carga que aparece cuando cada oferta barata pide una segunda
+  visita a la tienda, por qué esa vuelta no puede ser obligatoria, y cómo el
+  navegador de quien compra paga una de cada cinco sin que nadie la note.
+- 🌐 [El tráfico que no pagamos](docs/browser-traffic.es.md): quién paga cada
+  petición que MUCHI hace, cuándo una se mueve al navegador de quien compra, y
+  la raya entre aprovechar una puerta abierta y usar visitantes de flota.
+- 🔍 [Hallazgos en los buscadores](docs/search-findings.es.md): los supuestos
+  que se cayeron cuando una búsqueda empezó a traer cartas distintas y no
+  variantes de una, qué los cerró y qué queda abierto a ambos lados del BFF.
+- 📣 [La publicidad, de punta a punta](docs/advertising.es.md): los identificadores,
+  el flujo hasta el primer anuncio, lo que la revisión de Google mira y qué
   hacer cuando algo no anda.
-- 📍 [La Ubicación que no Sale del Navegador](docs/location-privacy.es.md): cómo
-  «Cerca mío» Ordena las Ofertas con un Punto que solo el Navegador Tiene, qué
-  Garantiza eso y qué no Cubre.
+- 📍 [La ubicación que no sale del navegador](docs/location-privacy.es.md): cómo
+  «Cerca mío» ordena las ofertas con un punto que solo el navegador tiene, qué
+  garantiza eso y qué no cubre.
 
 ### Para quien quiera aparecer en MUCHI
 
-- 🏪 [Compartir el Stock de una Tienda](share-store-stock.es.md): qué información
-  preparar y cómo pedir la integración. Sirve igual si vendes sin Tienda.
-- 🙋 [Aparecer en MUCHI](#aparecer-en-muchi): los tres Caminos —Tienda, Persona
-  o un Juego nuevo— y por dónde se piden.
+- 🏪 [Compartir el stock de una tienda](share-store-stock.es.md): qué información
+  preparar y cómo pedir la integración. Sirve igual si vendes sin tienda.
+- 🙋 [Aparecer en MUCHI](#aparecer-en-muchi): los tres caminos —tienda, persona
+  o un juego nuevo— y por dónde se piden.
 
 ## Licencia
 
-MUCHI es Software Libre bajo la **[GNU Affero General Public License v3.0 o
+MUCHI es software libre bajo la **[GNU Affero General Public License v3.0 o
 posterior](LICENSE)**.
 
 Puedes usarlo, leerlo, modificarlo y redistribuirlo. La Affero agrega una sola
-Condición más que la GPL, y es la que importa acá: **quien opere MUCHI —o una
-Versión modificada— como Servicio en una Red debe ofrecer su Código fuente a
-las Personas que lo usan.** Un Fork mejor es bienvenido; un Fork cerrado y
+condición más que la GPL, y es la que importa acá: **quien opere MUCHI —o una
+versión modificada— como servicio en una red debe ofrecer su código fuente a
+las personas que lo usan.** Un fork mejor es bienvenido; un fork cerrado y
 alojado en otra parte, no.
 
-Por eso MUCHI muestra **Ver el código** en su propia Pantalla: es la Oferta de
-Fuente que pide la Sección 13, y apunta a este Repositorio.
+Por eso MUCHI muestra **Ver el código** en su propia pantalla: es la oferta de
+fuente que pide la sección 13, y apunta a este repositorio.
 
 ```text
 Copyright (C) 2026 MUCHI
@@ -429,11 +438,10 @@ Deberías haber recibido una copia de la GNU Affero General Public License
 junto a este Programa. Si no, mira <https://www.gnu.org/licenses/>.
 ```
 
-Este repositorio usa la GNU Affero General Public License.
+## El harness y el manifiesto
 
-## El Harness y el Manifiesto
-
-Este repositorio usa
-[OneTwoThree](https://github.com/cangrejometralleta/OneTwoThree), mi Harness
-compartido de Desarrollo y Manifiesto, presentado en
-[español](https://github.com/cangrejometralleta/OneTwoThree/blob/main/docs/presentation.es.md).
+Este repositorio se escribe con
+[Dove Canon](https://github.com/cangrejometralleta/dove-canon), mi harness
+compartido de desarrollo y su manifiesto. Su
+[Presentación](https://github.com/cangrejometralleta/dove-canon/blob/main/docs/presentation.es.md)
+cuenta de dónde vienen esas ideas.

@@ -1,6 +1,6 @@
-[English](entrypoints.md) | **Español**
-
 # Entrypoints de la API
+
+[English](entrypoints.md) · **Español**
 
 La API declara cuatro entrypoints de Cloud Functions en [`function.go`](../function.go).
 Cada uno es una puerta operativa distinta hacia la misma aplicación compuesta.
@@ -12,15 +12,15 @@ Cada uno es una puerta operativa distinta hacia la misma aplicación compuesta.
   privado de Cloud Tasks. Existe para sacar el trabajo lento con tiendas de la
   petición HTTP.
 - [`SweepQueue`](queue/sweeper.es.md) repone despertares cuando quedan ítems listos
-  después de que los turnos gastaron sus tareas. Existe para recuperar la Cola
+  después de que los turnos gastaron sus tareas. Existe para recuperar la cola
   de manera acotada.
+- `ReleaseOrders` mueve pedidos internos `pending` vencidos a `released`.
+  Cloud Scheduler lo invoca cada hora, con un tope por ejecución.
 
 Los entrypoints comparten configuración y composición de aplicación, pero
-tienen fronteras de confianza distintas: autenticación pública de API, OIDC de
-tareas y OIDC del Scheduler. Cada página explica su contrato y razón de ser.
-
-- `ReleaseOrders` mueve pedidos internos `pending` vencidos a `released`.
-  Su entrada privada conserva autenticación OIDC del Scheduler.
+tienen fronteras de confianza distintas: autenticación pública de API para
+`ServeAPI`, OIDC de tareas para `ProcessSearch` y OIDC del Scheduler para
+`SweepQueue` y `ReleaseOrders`. Cada página explica su contrato y razón de ser.
 
 La CLI ofrece `serve`, `work`, `process`, `sweep` y `release`. GCP y CLI llaman
 `internal/application.Operations`; `internal/gcp` compone adaptadores y

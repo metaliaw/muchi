@@ -1,8 +1,8 @@
 # Checkout Without Agents
 
-**English** | [Español](agentless-checkout.es.md)
+**English** · [Español](agentless-checkout.es.md)
 
-Exploration · September 25, 2026 · Complements the
+Exploration · September 25, 2026 · complements the
 [web agent purchases proposal](web-agent-purchases-proposal.md).
 
 ## The Idea
@@ -11,16 +11,16 @@ A browser agent is the most expensive and least predictable way to buy. Every
 store platform already exposes deterministic ways to fill a cart and reach
 checkout. If we use them, the agent becomes only a fallback.
 
-Muchi provides the payment method. The question is how much of the path can run
+MUCHI provides the payment method. The question is how much of the path can run
 on plain HTTP or a fixed script, with no model deciding what to do.
 
 ## Three Levels of Automation
 
 | Level | What is automated | Who pays | Tool |
 | --- | --- | --- | --- |
-| 0. Link | Filled cart and open checkout | A person, with one click | URL built by Muchi |
+| 0. Link | Filled cart and open checkout | A person, with one click | URL built by MUCHI |
 | 1. Order | Cart, shipping details, and created order | Later bank transfer | Platform HTTP API |
-| 2. Script | The whole checkout, including payment | Muchi's method | Playwright with fixed steps, no model |
+| 2. Script | The whole checkout, including payment | MUCHI's method | Playwright with fixed steps, no model |
 
 The browser agent remains level 3: unusual stores or steps the script does not
 recognize.
@@ -33,7 +33,7 @@ Jumpseller stores. No PrestaShop store sells Magic.
 ### Shopify: A Direct Link to Checkout
 
 Shopify has **cart permalinks**: `https://store/cart/VARIANT:QTY,VARIANT:QTY`
-creates a new cart and redirects straight to checkout. Muchi already stores the
+creates a new cart and redirects straight to checkout. MUCHI already stores the
 variant ID in `offer.VariantID`, so the link needs no extra work.
 
 - It accepts parameters to prefill email and shipping address, plus `discount`
@@ -61,10 +61,10 @@ With bank transfer (`bacs`), the order stays "pending payment" and the store
 sends its bank details. No browser involved. With Webpay, Flow, or Mercado Pago,
 the response carries `payment_result.redirect_url`, and a payment page begins.
 
-One caveat: some stores disable the Store API or use the classic checkout.
+One caveat: some stores disable the store API or use the classic checkout.
 For a single simple product, `/?add-to-cart=ID&quantity=N` adds it by link —
 `commerce.Shops.CheckoutLink` uses it for a single-line WooCommerce cart, the one case
-it can name without the Store API.
+it can name without the store API.
 
 ### Jumpseller: The MCP Hands Over the Link
 
@@ -75,7 +75,7 @@ also shared across its stores.
 
 ### El Wombat Rabioso: Resolved In-House
 
-El Wombat is an internal store whose stock lives in Moxfield lists. Muchi
+El Wombat is an internal store whose stock lives in Moxfield lists. MUCHI
 handles that purchase itself, so it needs no cart, link, or quote.
 
 ### PrestaShop
@@ -98,7 +98,7 @@ Filling the cart is solved on all three platforms. Paying is the hard part:
   transfer APIs, and whether any can pay a third party without manual
   confirmation. Unverified.
 
-Proposal: **prioritize stores that accept bank transfer**. Muchi creates the
+Proposal: **prioritize stores that accept bank transfer**. MUCHI creates the
 order through an API or script, and payment is grouped into one transfer per
 store. The operator only approves transfers; they never browse.
 
@@ -118,7 +118,7 @@ The container where this was written cannot reach the store domains, so
 **nothing here was tested live**. Before building:
 
 1. Open a cart permalink on two Shopify stores and confirm prefill.
-2. Walk the Store API on onplay.cl and lacripta.cl up to `GET cart`, without
+2. Walk the store API on onplay.cl and lacripta.cl up to `GET cart`, without
    creating an order, and record their `payment_methods`.
 3. Check which stores accept bank transfer.
 4. Read each store's terms on automated purchases.
@@ -137,7 +137,7 @@ falls back to product pages so no buyer lands on an incomplete cart.
 
 When the `/checkout` request carries `shipping` (`country` and `region` by name,
 such as `Chile` and `Región Metropolitana`), each WooCommerce store fills a fresh cart
-through the Store API: it takes a `Cart-Token`, adds the lines, and sets the
+through the store API: it takes a `Cart-Token`, adds the lines, and sets the
 address. It answers `quote` with subtotal, shipping, total, shipping rates, and
 payment methods. A line the store trims for lack of stock shows in `notices`.
 
@@ -176,18 +176,18 @@ Only WooCommerce supports this today (`422 order_not_supported` for every
 other platform). `woocommerce.Client.PlaceOrder`
 (`internal/stores/woocommerce/order.go`) fills the cart, reads the shipping
 rate the cart already selected, and checks out by bank transfer (`bacs`) —
-the one payment method the Store API confirms without a browser or a card.
+the one payment method the store API confirms without a browser or a card.
 The order lands `pending`; nothing here waits for the transfer to arrive.
 
-The Store API checkout needs a buyer identity `QuoteCart` never did (name,
+The store API checkout needs a buyer identity `QuoteCart` never did (name,
 email) — a cart quote only needs to know *where*, an order needs to know
 *who*. Until an operator names a real one, every order would check out as
-Muchi itself: `MUCHI_ORDER_BUYER_NAME` and `MUCHI_ORDER_BUYER_EMAIL` set that
+MUCHI itself: `MUCHI_ORDER_BUYER_NAME` and `MUCHI_ORDER_BUYER_EMAIL` set that
 identity; left unset, the client falls back to a reserved, undeliverable
 placeholder (`orders@muchi.invalid`, RFC 2606) and `PlaceOrder` refuses to run
 rather than check out on a mailbox nobody reads. `config/deploy.env` now sets
 `ORDER_BUYER_EMAIL=cangrejometralleta@gmail.com` as a provisional inbox —
-someone reads every order, not a real Muchi mailbox yet.
+someone reads every order, not a real MUCHI mailbox yet.
 
 `model.Order` carries a `Status` (`pending → confirmed | released`),
 persisted one Firestore document per order (`db.Store.CreateOrder`,
@@ -201,7 +201,7 @@ Nothing yet confirms a `pending` order forward: no webhook reads a bank
 transfer. Release, the other direction, is implemented: `ReleaseOrders`
 (`function.go`, backed by `orders.Releaser` and `db.Store.ReleaseExpiredOrders`)
 is a sibling entry point to `SweepQueue`, not a reuse of `sweep.Sweeper` —
-that Sweeper counts waiting search items and replaces lost worker wake-ups, a
+that sweeper counts waiting search items and replaces lost worker wake-ups, a
 different shape from reading `orders` where `status == "pending"` and
 `updated_at` is past `MUCHI_ORDER_PENDING_TTL_SECONDS` (a day, by default).
 Each release repeats `MoveOrderStatus`'s own from-pending guard, so a confirm
@@ -214,7 +214,7 @@ scheduled by `deploy-order-release.sh`, hourly by default
 `POST /v1/webhooks/woocommerce/{domain}/orders` is where a WooCommerce
 store's own `order.updated` webhook lands, once someone configures it in
 that store's admin. It carries no bearer token — the store calls it, not a
-Muchi client — so it authenticates by `X-WC-Webhook-Signature` instead:
+MUCHI client — so it authenticates by `X-WC-Webhook-Signature` instead:
 HMAC-SHA256 of the raw body, base64-encoded, checked against
 `MUCHI_ORDER_WEBHOOK_SECRET` in constant time
 (`woocommerce.VerifyWebhookSignature`). No secret configured refuses every
@@ -234,9 +234,9 @@ first still wins over a late confirm.
 
 ## Level 0 with Memory: Reported Orders
 
-Most stores cannot take an order from Muchi: every Shopify and Jumpseller
+Most stores cannot take an order from MUCHI: every Shopify and Jumpseller
 store, and every game outside Magic and Yu-Gi-Oh. For them the buyer still
-pays at the store, but Muchi now records the trip and asks what happened.
+pays at the store, but MUCHI now records the trip and asks what happened.
 
 `POST /v1/searches/{search_id}/orders/links` takes one store's lines (the same
 single-store rule and `Idempotency-Key` as `/orders`) and stores an order in
@@ -246,7 +246,7 @@ store showed the buyer and moves `linked → reported` in one transaction
 (`db.Store.ReportOrder`). The same number again answers the same order; a
 different one answers `409`, so a second tap cannot overwrite the first.
 
-`reported` is the buyer's word. No store signal reaches Muchi from a linked
+`reported` is the buyer's word. No store signal reaches MUCHI from a linked
 store, so nothing moves an order to `confirmed` on this path, and
 `ReleaseOrders` does not touch `linked` orders. The front (`bff/` and `frontend/`)
 shows one "Buy at this store" button per store and a field for the order
@@ -255,10 +255,10 @@ page describes that side.
 
 ## Suggested Next Step
 
-Configure the webhook in a pilot WooCommerce store's own admin (Settings →
-Advanced → Webhooks: topic `Order updated`, delivery URL
+Configure the webhook in a pilot WooCommerce store's own admin (settings →
+advanced → webhooks: topic `Order updated`, delivery URL
 `https://.../v1/webhooks/woocommerce/{domain}/orders`, secret matching
-`MUCHI_ORDER_WEBHOOK_SECRET`), then run the Manual Pilot Checklist below end
+`MUCHI_ORDER_WEBHOOK_SECRET`), then run the manual pilot checklist below end
 to end — including marking the order paid in the store's admin and watching
 it move to `confirmed`.
 

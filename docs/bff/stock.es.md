@@ -1,6 +1,6 @@
-[English](stock.md) · **Español**
+# Service stock checks ordena candidatos
 
-# Service Stock Checks Ordena Candidatos
+[English](stock.md) · **Español**
 
 `GET /api/searches/{id}/stock` consulta tiendas configuradas por candidatos
 ordenados de esta búsqueda.

@@ -1,6 +1,6 @@
-[English](ads.md) · **Español**
+# ads.txt declara una cuenta publicitaria activa
 
-# ads.txt Declara una Cuenta Publicitaria Activa
+[English](ads.md) · **Español**
 
 `GET /ads.txt` devuelve la línea de vendedor autorizado que requiere AdSense
 cuando hay un identificador válido configurado. Sin él, la ruta responde 404

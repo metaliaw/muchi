@@ -1,6 +1,6 @@
-**English** | [Español](sweeper.es.md)
-
 # The Sweeper Replaces Spent Queue Wake-ups
+
+**English** · [Español](sweeper.es.md)
 
 The sweeper is a recovery entry point for the API's task queue. Cloud Scheduler
 invokes `SweepQueue` every five minutes. It counts ready items and adds one

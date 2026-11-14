@@ -1,6 +1,6 @@
-# Una Tienda Caída Ocho Días
+# Una tienda caída ocho días
 
-[English](store-down-eight-days.md) | **Español**
+[English](store-down-eight-days.md) · **Español**
 
 Septiembre 2026 · el caso `v3.netdecker.cl`, y lo que enseñó sobre el circuito
 

@@ -1,6 +1,6 @@
-# Paginación por Cursor y Consistencia
+# Paginación por cursor y consistencia
 
-[English](cursor-pagination-consistency.md) | **Español**
+[English](cursor-pagination-consistency.md) · **Español**
 
 ## Resumen
 
@@ -9,11 +9,11 @@ procesar cartas distintas y una fuente lenta puede terminar después de otra car
 ubicada más adelante en la entrada. Paginar por posición original obliga a releer
 ítems pendientes o produce huecos mientras la búsqueda sigue avanzando.
 
-Muchi pagina por `completion_sequence`, una secuencia asignada cuando cada ítem
+MUCHI pagina por `completion_sequence`, una secuencia asignada cuando cada ítem
 alcanza un estado terminal. El cursor representa progreso observado, no una página
 estática ni la posición original de la carta.
 
-## El Problema
+## El problema
 
 La primera implementación conservaba los IDs de todos los ítems en la búsqueda y
 los cargaba uno por uno al listar resultados. Ese modelo tenía tres costos:
@@ -26,7 +26,7 @@ La posición de entrada tampoco resolvía el problema. Si la carta en posición 
 tardaba dos minutos y la posición 2 terminaba primero, esperar el orden original
 ocultaba un resultado ya disponible.
 
-## Secuencia de Finalización
+## Secuencia de finalización
 
 Cuando un worker completa un ítem, la transacción lee su búsqueda padre, asigna
 `completion_sequence = job.processed + 1`, guarda el ítem y sus ofertas, y actualiza
@@ -76,7 +76,7 @@ La respuesta contiene:
 que no había otra página materializada en ese instante. El estado de la búsqueda
 decide si el cliente debe continuar el polling.
 
-## Consulta e Índice
+## Consulta e índice
 
 Firestore ejecuta una consulta por página:
 
@@ -95,7 +95,7 @@ Las ofertas viven en `item_offers`. Después de seleccionar los ítems de la pá
 el Store carga el documento de ofertas correspondiente a cada uno. Los ítems fuera
 de la página no producen lecturas de ofertas.
 
-## Protocolo de Polling
+## Protocolo de polling
 
 ```mermaid
 flowchart TD

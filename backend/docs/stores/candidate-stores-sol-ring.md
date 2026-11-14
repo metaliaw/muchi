@@ -1,6 +1,6 @@
 # Candidate Stores from Sol Ring
 
-**English** | [Español](candidate-stores-sol-ring.es.md)
+**English** · [Español](candidate-stores-sol-ring.es.md)
 
 Verification: September 7, 2026. Live GCP search:
 `search_1bad0a3b9c8aacc035c23576`. It completed with one card found and zero
@@ -18,7 +18,7 @@ and El Wombat Rabioso are already configured.
 The counts below are offers present in this Scry search, not each store's full
 catalog size or confirmed stock.
 
-| Store | Domain | Offers | Platform | Next Step |
+| Store | Domain | Offers | Platform | Next step |
 | --- | --- | ---: | --- | --- |
 | OnPlay Singles | [onplay.cl](https://onplay.cl) | 8 | WooCommerce | Added to stores.yaml |
 | Rhystic Bazaar | [rhysticbazaar.cl](https://rhysticbazaar.cl) | 17 | WooCommerce | Adjust name matching |

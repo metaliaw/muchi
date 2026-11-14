@@ -1,6 +1,6 @@
 # Sealed Products
 
-**English** | [Español](sealed-products.es.md)
+**English** · [Español](sealed-products.es.md)
 
 ## Summary
 
@@ -15,9 +15,10 @@ code assumes about a source versus what the source actually does**. An aggregato
 that indexes singles, a store that rate-limits, a printing catalog that knows
 nothing about boxes. Each wrong assumption produced a different defect.
 
-This document covers the API. Front defects live in [`docs/sealed-product.es.md`](../../../docs/sealed-product.es.md) in
-[`bff/`](../../../bff/) and [`frontend/`](../../../frontend/), where the code they explain
-lives.
+This document covers the API. Front defects live in
+[`docs/sealed-product.md`](../../../docs/sealed-product.md), for
+[`bff/`](../../../bff/) and [`frontend/`](../../../frontend/), beside the code
+they explain.
 
 ## What Identifies a Box
 
@@ -193,7 +194,7 @@ never by a missing field.
 - **No store is marked `sealed: false`.** The property exists; the values await
   evidence.
 - **No autocomplete or metadata for sealed products.** `/cards/autocomplete` and
-  `/cards/metadata` know only about cards, so the Front hides its assisted search
+  `/cards/metadata` know only about cards, so the front hides its assisted search
   when a buyer asks for boxes.
 
 **See also:** [Sealed Products (front side)](../../../docs/sealed-product.md).

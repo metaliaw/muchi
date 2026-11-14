@@ -1,8 +1,8 @@
 # Checkout sin agentes
 
-[English](agentless-checkout.md) | **Español**
+[English](agentless-checkout.md) · **Español**
 
-Exploración · 25 de septiembre de 2026 · Complementa la
+Exploración · 25 de septiembre de 2026 · complementa la
 [propuesta de compras con agentes web](web-agent-purchases-proposal.es.md).
 
 ## La idea
@@ -11,16 +11,16 @@ Un agente con navegador es la herramienta más cara y menos predecible para
 comprar. Cada plataforma de tienda ya expone formas determinísticas de llenar un
 carro y llegar al checkout. Si las usamos, el agente queda solo como respaldo.
 
-El medio de pago lo pone Muchi. La pregunta es cuánto del camino se puede hacer
+El medio de pago lo pone MUCHI. La pregunta es cuánto del camino se puede hacer
 con HTTP puro o con un script fijo, sin un modelo que decida qué hacer.
 
 ## Tres niveles de automatización
 
 | Nivel | Qué se automatiza | Quién paga | Herramienta |
 | --- | --- | --- | --- |
-| 0. Enlace | Carro lleno y checkout abierto | Una persona, con un clic | URL armada por Muchi |
+| 0. Enlace | Carro lleno y checkout abierto | Una persona, con un clic | URL armada por MUCHI |
 | 1. Pedido | Carro, datos de envío y pedido creado | Transferencia posterior | API HTTP de la plataforma |
-| 2. Script | Todo el checkout, incluido el pago | Medio de Muchi | Playwright con pasos fijos, sin modelo |
+| 2. Script | Todo el checkout, incluido el pago | Medio de MUCHI | Playwright con pasos fijos, sin modelo |
 
 El agente con navegador queda como nivel 3: tiendas raras o pasos que el script
 no reconoce.
@@ -33,7 +33,7 @@ Jumpseller pausadas. No hay PrestaShop de Magic.
 ### Shopify: enlace directo al checkout
 
 Shopify tiene **cart permalinks**: `https://tienda/cart/VARIANTE:CANTIDAD,VARIANTE:CANTIDAD`
-crea un carro nuevo y redirige directo al checkout. Muchi ya guarda el ID de
+crea un carro nuevo y redirige directo al checkout. MUCHI ya guarda el ID de
 variante en `offer.VariantID`, así que el enlace sale sin trabajo extra.
 
 - Acepta parámetros para prellenar correo y dirección de envío, además de
@@ -76,7 +76,7 @@ Shopify. El checkout de Jumpseller también es común a todas sus tiendas.
 
 ### El Wombat Rabioso: resuelto en casa
 
-El Wombat es una tienda interna cuyo stock vive en listas de Moxfield. Muchi
+El Wombat es una tienda interna cuyo stock vive en listas de Moxfield. MUCHI
 gestiona esa compra directamente, así que no necesita carro, enlace ni cotización.
 
 ### PrestaShop
@@ -99,7 +99,7 @@ Llenar el carro está resuelto en las tres plataformas. Lo difícil es pagar:
   iniciación de pagos o transferencias por API, y si alguno sirve para pagarle
   a un tercero sin confirmación manual. Sin verificar.
 
-Propuesta: **priorizar tiendas que acepten transferencia**. Muchi crea el pedido
+Propuesta: **priorizar tiendas que acepten transferencia**. MUCHI crea el pedido
 por API o script, y el pago se agrupa en una transferencia por tienda. La
 persona que opera solo aprueba transferencias; no navega.
 
@@ -186,13 +186,13 @@ llegue.
 El checkout de la Store API necesita una identidad de comprador que
 `QuoteCart` nunca necesitó (nombre, correo) — una cotización de carro solo
 necesita saber *dónde*, un pedido necesita saber *quién*. Hasta que alguien de
-operaciones nombre uno real, todo pedido haría checkout como Muchi misma:
+operaciones nombre uno real, todo pedido haría checkout como MUCHI misma:
 `MUCHI_ORDER_BUYER_NAME` y `MUCHI_ORDER_BUYER_EMAIL` fijan esa identidad; sin
 definir, el cliente cae a un placeholder reservado y no entregable
 (`orders@muchi.invalid`, RFC 2606) y `PlaceOrder` se niega a correr en vez de
 hacer checkout en un correo que nadie lee. `config/deploy.env` ya fija
 `ORDER_BUYER_EMAIL=cangrejometralleta@gmail.com` como correo provisorio —
-alguien lo lee, aunque todavía no es un correo propio de Muchi.
+alguien lo lee, aunque todavía no es un correo propio de MUCHI.
 
 `model.Order` lleva un `Status` (`pending → confirmed | released`), persistido
 como un documento de Firestore por pedido (`db.Store.CreateOrder`, `GetOrder`,
@@ -207,7 +207,7 @@ Todavía nada confirma un pedido `pending` hacia adelante: ningún webhook lee
 una transferencia bancaria. Liberar, la otra dirección, ya está implementado:
 `ReleaseOrders` (`function.go`, con `orders.Releaser` y
 `db.Store.ReleaseExpiredOrders` detrás) es un punto de entrada hermano de
-`SweepQueue`, no una reutilización de `sweep.Sweeper` — ese Sweeper cuenta
+`SweepQueue`, no una reutilización de `sweep.Sweeper` — ese sweeper cuenta
 ítems de búsqueda en espera y repone turnos de worker perdidos, una forma
 distinta a leer `orders` donde `status == "pending"` y `updated_at` pasó
 `MUCHI_ORDER_PENDING_TTL_SECONDS` (un día, por defecto). Cada liberación
@@ -221,7 +221,7 @@ defecto (`ORDER_RELEASE_SCHEDULE` en `config/deploy.env`).
 `POST /v1/webhooks/woocommerce/{domain}/orders` es donde llega el webhook
 propio `order.updated` de una tienda WooCommerce, una vez que alguien lo
 configura en el admin de esa tienda. No lleva token bearer — lo llama la
-tienda, no un cliente de Muchi — así que se autentica con
+tienda, no un cliente de MUCHI — así que se autentica con
 `X-WC-Webhook-Signature` en su lugar: HMAC-SHA256 del cuerpo crudo,
 codificado en base64, comparado contra `MUCHI_ORDER_WEBHOOK_SECRET` en tiempo
 constante (`woocommerce.VerifyWebhookSignature`). Sin secreto configurado,
@@ -241,9 +241,9 @@ sobre una confirmación tardía.
 
 ## Nivel 0 con memoria: pedidos informados
 
-La mayoría de las tiendas no puede recibir un pedido de Muchi: todas las
+La mayoría de las tiendas no puede recibir un pedido de MUCHI: todas las
 Shopify y Jumpseller, y todos los juegos fuera de Magic y Yu-Gi-Oh. En ellas
-quien compra sigue pagando en la tienda, pero ahora Muchi anota la salida y
+quien compra sigue pagando en la tienda, pero ahora MUCHI anota la salida y
 pregunta qué pasó.
 
 `POST /v1/searches/{search_id}/orders/links` recibe las líneas de una tienda
@@ -257,26 +257,26 @@ mismo pedido; uno distinto responde `409`, así un segundo toque no pisa el
 primero.
 
 `reported` es la palabra de quien compra. Ninguna señal de una tienda
-enlazada llega a Muchi, así que en este camino nada mueve un pedido a
+enlazada llega a MUCHI, así que en este camino nada mueve un pedido a
 `confirmed`, y `ReleaseOrders` no toca los pedidos `linked`. El front
 (`bff/` y `frontend/`) muestra un botón "Comprar en esta tienda" por tienda y un
 campo para el número de pedido; su página
-[Compras Informadas](../../../docs/reported-purchases.es.md)
+[Compras informadas](../../../docs/reported-purchases.es.md)
 describe ese lado.
 
 ## Siguiente paso sugerido
 
-Configurar el webhook en el admin de una tienda WooCommerce piloto (Ajustes →
-Avanzado → Webhooks: tema `Order updated`, URL de entrega
+Configurar el webhook en el admin de una tienda WooCommerce piloto (ajustes →
+avanzado → webhooks: tema `Order updated`, URL de entrega
 `https://.../v1/webhooks/woocommerce/{domain}/orders`, secreto igual a
-`MUCHI_ORDER_WEBHOOK_SECRET`), y después correr el Checklist para la prueba
+`MUCHI_ORDER_WEBHOOK_SECRET`), y después correr el checklist para la prueba
 piloto manual de punta a punta — incluyendo marcar el pedido como pagado en
 el admin de la tienda y ver que se mueve a `confirmed`.
 
 ### Checklist para la prueba piloto manual
 
 No corre automático — el contenedor donde se edita esta documentación no
-alcanza los dominios de las tiendas, y crear un pedido real compromete Stock
+alcanza los dominios de las tiendas, y crear un pedido real compromete stock
 de verdad. Alguien con acceso de red la corre a mano, sobre un solo ítem de
 bajo riesgo:
 

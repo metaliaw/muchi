@@ -1,14 +1,14 @@
 # Web Agent Purchases 🐈
 
-**English** | [Español](web-agent-purchases-proposal.es.md)
+**English** · [Español](web-agent-purchases-proposal.es.md)
 
-Proposal for discussion · September 20, 2026 · Amounts in USD
+Proposal for discussion · September 20, 2026 · amounts in USD
 
 ## One Cart, More Possibilities
 
-Today Muchi tells you where the cheapest card is and leaves you there. Buyers
+Today MUCHI tells you where the cheapest card is and leaves you there. Buyers
 finish with six tabs open, six half-filled carts, and six separate shipping fees
-to pay. We propose handling that last stretch: the buyer builds a cart in Muchi,
+to pay. We propose handling that last stretch: the buyer builds a cart in MUCHI,
 and we manage the purchase at each store for a small fee per external order.
 
 **We recommend starting with two stores and a supervised pilot.** Feasibility
@@ -17,19 +17,19 @@ intervention.
 
 ### How It Would Work 🐾
 
-Consider a concrete case. Valentina needs four cards for a deck. Muchi finds two
+Consider a concrete case. Valentina needs four cards for a deck. MUCHI finds two
 at a store in Providencia and two at one in Concepción, and shows that buying
 from both is cheaper than using any single store.
 
-1. **Select and quote.** Valentina selects the four cards and asks Muchi to
+1. **Select and quote.** Valentina selects the four cards and asks MUCHI to
    manage the purchase. An agent opens each store, confirms the cards are
-   available and that set and condition match what Muchi showed, then fills both
+   available and that set and condition match what MUCHI showed, then fills both
    carts up to checkout without paying. It returns two real totals, including
    shipping.
-2. **Confirm and purchase.** Valentina sees both totals, Muchi's fee, and the
+2. **Confirm and purchase.** Valentina sees both totals, MUCHI's fee, and the
    final total. She accepts. Only then does the agent return and pay each store
    with a payment method we own.
-3. **Coordinate delivery.** Muchi records both order numbers and tracks shipping.
+3. **Coordinate delivery.** MUCHI records both order numbers and tracks shipping.
    Valentina sees one status even though two stores and two carriers are
    involved.
 
@@ -37,7 +37,7 @@ What Valentina cannot see is what matters: minutes can pass between steps 1 and
 2, and a card may sell during that time. The agent must notice and stop, not buy
 something similar.
 
-The commercial assumption is that the customer pays Muchi and we purchase from
+The commercial assumption is that the customer pays MUCHI and we purchase from
 the source store using our own payment method. Before launch, we must agree who
 is responsible for cancellations, returns, and warranties.
 
@@ -57,7 +57,7 @@ proposed rule is that the agent never retries a payment blindly: first it checks
 the store's order history, and retries only if the order is absent.
 
 **The correct card is hard to identify.** “Sol Ring” refers to dozens of cards:
-different sets, languages, conditions, and foil status. Muchi already deals with
+different sets, languages, conditions, and foil status. MUCHI already deals with
 this when comparing prices, but a mistake there means showing a bad offer. In a
 purchase, it means buying someone a card they did not request with real money.
 The variant is where trust is most easily lost.
@@ -235,7 +235,7 @@ existing data debt to fix.
 The purchase flow touches payment method, name, phone, delivery address, and, at
 some stores, the buyer's account. We propose deciding four things in advance:
 
-- **The agent does not see the buyer's card.** The customer pays Muchi through a
+- **The agent does not see the buyer's card.** The customer pays MUCHI through a
   payment processor; the agent pays with a method we own, ideally a virtual card
   per order, capped at the approved total. A mistake or abuse is bounded to one
   purchase.
@@ -274,7 +274,7 @@ way to start without asking anyone's permission; an integration is how to stay.
 Jumpseller's endpoint shifts this comparison. For those stores, integration no
 longer requires store-specific development: it is a public contract maintained
 by the platform. We propose **speaking with Jumpseller before expanding the
-pilot**, because its agentic checkout could determine whether Muchi buys through
+pilot**, because its agentic checkout could determine whether MUCHI buys through
 an API or browser for much of the Chilean catalog.
 
 The decision we seek is approval for a limited pilot to validate demand and cost

@@ -1,6 +1,6 @@
-# Incidente de Ítems Huérfanos en la Cola
+# Incidente de ítems huérfanos en la cola
 
-[English](orphaned-queue-items.md) | **Español**
+[English](orphaned-queue-items.md) · **Español**
 
 ## Resumen
 
@@ -18,7 +18,7 @@ La solución convierte el descarte de un candidato muerto en parte explícita y
 transaccional del protocolo de reclamo. Un turno elimina ítems huérfanos de
 forma acotada y luego intenta reclamar trabajo válido.
 
-## Síntomas Observados
+## Síntomas observados
 
 - `POST /v1/searches` respondía con una búsqueda válida en `queued`.
 - Cloud Tasks despachaba al ritmo configurado y el worker respondía `204`.
@@ -30,7 +30,7 @@ forma acotada y luego intenta reclamar trabajo válido.
 Una prueba productiva de cinco cartas reprodujo el incidente. Después de la
 corrección terminó con cinco cartas procesadas, cinco encontradas y cero errores.
 
-## Modelo de la Cola
+## Modelo de la cola
 
 La cola usa despertares sin carga útil. Una tarea no identifica una carta:
 solamente pide a un worker que reclame el siguiente ítem disponible.
@@ -53,7 +53,7 @@ despertar procese cualquier ítem pendiente y simplifica los reintentos, pero
 crea un invariante: cada turno debe poder avanzar más allá de candidatos que ya
 no representan trabajo válido.
 
-## Causa Raíz
+## Causa raíz
 
 Firestore elimina documentos TTL de manera eventual e independiente. La
 búsqueda padre y sus ítems compartían una expiración lógica, pero no existía una
@@ -77,17 +77,17 @@ El barredor amplificaba el síntoma. Contaba ítems disponibles sin comprobar qu
 la búsqueda padre siguiera viva, por lo que transformaba huérfanos en nuevos
 despertares que volvían a consumir los mismos huérfanos.
 
-## Patrón Aplicado
+## Patrón aplicado
 
 La resolución combina cuatro patrones de colas de trabajo.
 
-### Consumidores Competidores
+### Consumidores competidores
 
 Varios workers reclaman trabajo mediante una transacción. El cambio de
 `pending` a `running`, el dueño del lease y su vencimiento se escriben juntos.
 Solo un consumidor puede obtener cada ítem.
 
-### Descarte Transaccional de Trabajo Muerto
+### Descarte transaccional de trabajo muerto
 
 Cuando el documento está vencido, mal formado, cancelado o perdió su padre, el
 worker lo elimina dentro de la misma transacción que intentó reclamarlo. Otro
@@ -97,7 +97,7 @@ El descarte no se aplica a fallas transitorias. Un error de conectividad o del
 servicio de Firestore se propaga para que Cloud Tasks reintente; borrar en ese
 caso podría perder trabajo sano.
 
-### Limpieza Acotada
+### Limpieza acotada
 
 Un turno elimina como máximo `maxClaimDiscards` candidatos muertos y realiza un
 reclamo final. El límite impide que una cola muy dañada mantenga una función
@@ -119,7 +119,7 @@ flowchart TD
     final --> process
 ```
 
-### Reconciliación Periódica
+### Reconciliación periódica
 
 El barredor conserva su función de reparar despertares perdidos. No reemplaza
 el reclamo robusto: únicamente garantiza que el trabajo pendiente vuelva a
@@ -127,30 +127,30 @@ tener oportunidades de ejecución. La corrección importante vive en el
 consumidor, donde se puede decidir con la búsqueda padre dentro de una
 transacción.
 
-## Por Qué No Bastaban Otras Soluciones
+## Por qué no bastaban otras soluciones
 
 ### Esperar al TTL
 
 El TTL no promete eliminación inmediata ni orden coordinado entre colecciones.
 Esperar podía recuperar la cola horas después, pero no garantizaba progreso.
 
-### Enviar Más Despertares
+### Enviar más despertares
 
 Más tareas repetían la misma lectura FIFO. Aumentaban invocaciones y logs sin
 cambiar el primer candidato elegible.
 
-### Aumentar el Límite de la Consulta
+### Aumentar el límite de la consulta
 
 Un límite mayor solo desplaza el punto de falla. Una acumulación suficiente de
 huérfanos vuelve a bloquearla y cada turno lee documentos que sabe inválidos.
 
-### Ignorar Cualquier Error del Padre
+### Ignorar cualquier error del padre
 
 Confundir un `NotFound` lógico con una falla transitoria permitiría borrar
 trabajo válido durante una interrupción de Firestore. La implementación separa
 ambos casos antes de descartar.
 
-## Invariantes Después de la Corrección
+## Invariantes después de la corrección
 
 1. Un candidato muerto observado por un worker no vuelve a encabezar la cola.
 2. Un error transitorio no causa eliminación de trabajo.
@@ -176,7 +176,7 @@ FIRESTORE_EMULATOR_HOST=127.0.0.1:8085 \
 go test ./...
 ```
 
-## Aplicación en Otros Sistemas
+## Aplicación en otros sistemas
 
 El patrón es útil cuando una cola transporta señales y el consumidor selecciona
 el trabajo desde otra base de datos. Para replicarlo:

@@ -1,6 +1,6 @@
-[English](health.md) · **Español**
+# Health informa si el BFF está disponible
 
-# Health Informa si el BFF Está Disponible
+[English](health.md) · **Español**
 
 `GET /api/health` responde si este proceso del BFF puede atender peticiones.
 Cloud Run puede consultarlo sin depender de la API de búsquedas ni de tiendas

@@ -1,22 +1,22 @@
-[English](stock-order.md) · [Español](stock-order.es.md)
+# Comprobar el stock antes de coronar
 
-# Comprobar el Stock antes de Coronar
+[English](stock-order.md) · **Español**
 
-Septiembre 2026 · la Conversación entre el BFF y la API
+Septiembre 2026 · la conversación entre el BFF y la API
 
-## Por qué se Pregunta
+## Por qué se pregunta
 
-El Front corona la Oferta más barata de cada Carta. Un Precio barato sobre una
-Carta agotada no es una Recomendación: es una Visita perdida a la Tienda. Antes
-de coronar, Muchi vuelve a preguntar —de la barata a la cara— hasta que una
-Tienda Confirme que sí la Tiene.
+El front corona la oferta más barata de cada carta. Un precio barato sobre una
+carta agotada no es una recomendación: es una visita perdida a la tienda. Antes
+de coronar, MUCHI vuelve a preguntar —de la barata a la cara— hasta que una
+tienda confirme que sí la tiene.
 
-La Consulta a la Tienda vive del lado de la API: el Worker ya sabe hablarle a cada
-Proveedor, con su Adaptador y su Tope de Tiempo. Repetir esa Lógica en el BFF la
-publicaría dos veces y duplicaría el Tráfico que las Tiendas reciben de nosotros.
-Por eso el BFF no visita nada: Decide a quién preguntar y en qué Orden.
+La consulta a la tienda vive del lado de la API: el worker ya sabe hablarle a cada
+proveedor, con su adaptador y su tope de tiempo. Repetir esa lógica en el BFF la
+publicaría dos veces y duplicaría el tráfico que las tiendas reciben de nosotros.
+Por eso el BFF no visita nada: decide a quién preguntar y en qué orden.
 
-## El Contrato
+## El contrato
 
 ```
 POST /v1/searches/{search_id}/stock
@@ -31,71 +31,71 @@ POST /v1/searches/{search_id}/stock
 ]}
 ```
 
-- `id` es el mismo `id` que la Oferta ya trae en `/searches/{id}/results`. Una
-  URL elegida por quien llama se Rechaza con 404: esto no es un Proxy.
+- `id` es el mismo `id` que la oferta ya trae en `/searches/{id}/results`. Una
+  URL elegida por quien llama se rechaza con 404: esto no es un proxy.
 - `stock_quantity` es opcional. **Ausente** significa "la Tienda no lo Declara",
-  y **cero** significa "se Preguntó y no hay". Son Estados distintos y Muchi los
-  muestra distinto. Shopify dice si una Variante se Vende, no cuántas Quedan;
-  Jumpseller sí Cuenta.
-- Una Tienda que no Contesta responde `unknown`, no un Error: quien Pregunta
-  pasa a la siguiente Oferta en vez de perder la Búsqueda entera.
+  y **cero** significa "se Preguntó y no hay". Son estados distintos y MUCHI los
+  muestra distinto. Shopify dice si una variante se vende, no cuántas quedan;
+  Jumpseller sí cuenta.
+- Una tienda que no contesta responde `unknown`, no un error: quien pregunta
+  pasa a la siguiente oferta en vez de perder la búsqueda entera.
 
-## Las tres Respuestas y la Corona
+## Las tres respuestas y la corona
 
-| La Tienda Dice | Muchi Entiende | La Corona |
+| La tienda dice | MUCHI entiende | La corona |
 | --- | --- | --- |
-| `available` | Sí la Tiene | Se la Queda, y la Ronda Termina |
-| `unavailable` o cero Unidades | No la Tiene | Pasa a la siguiente |
-| `unknown` | No lo Declara | Queda de Reserva; se sigue preguntando |
+| `available` | Sí la tiene | Se la queda, y la ronda termina |
+| `unavailable` o cero unidades | No la tiene | Pasa a la siguiente |
+| `unknown` | No lo declara | Queda de reserva; se sigue preguntando |
 
-Una Duda no Cierra la Ronda. Entre una Duda barata y un Sí caro, la Corona es
-del Sí: la Recomendación existe para que alguien Compre, y una Carta que no
-Llega no es una Compra barata. La Duda solo Corona cuando nadie Confirmó, y una
-Carta donde todas Negaron se queda **sin** Corona.
+Una duda no cierra la ronda. Entre una duda barata y un sí caro, la corona es
+del sí: la recomendación existe para que alguien compre, y una carta que no
+llega no es una compra barata. La duda solo corona cuando nadie confirmó, y una
+carta donde todas negaron se queda **sin** corona.
 
-## El Tope
+## El tope
 
-`/api/searches/{id}/stock` pregunta **por Rondas**: la primera Candidata de
-cada Tipo de Carta viaja en una sola Consulta, y solo los Tipos que no
-Confirmaron pasan a la siguiente Ronda. El Costo crece con la Duda, no con el
-Largo de la Lista, y `stock_check_limit` —hoy 3, en
+`/api/searches/{id}/stock` pregunta **por rondas**: la primera candidata de
+cada tipo de carta viaja en una sola consulta, y solo los tipos que no
+confirmaron pasan a la siguiente ronda. El costo crece con la duda, no con el
+largo de la lista, y `stock_check_limit` —hoy 3, en
 [`bff/config/offers.defaults.yaml`](../../bff/config/offers.defaults.yaml)— le pone
-Techo.
+techo.
 
-No se pregunta por una Oferta ya Agotada, ni por una sin Cambio a Pesos —no
-compite por la Corona—, ni por una que la API no Nombró con un `id`. Ni por una
-que el Navegador ya Confirmó: el `POST` de la misma Ruta Recibe
-`{"checks": [{"offer_id": "...", "available": true}]}` y Arranca las Rondas
-desde ahí. Una Tienda que le Contestó al Comprador no Necesita Contestarnos
-también a nosotros. El `GET` es ese mismo Camino sin nada Sabido.
+No se pregunta por una oferta ya agotada, ni por una sin cambio a pesos —no
+compite por la corona—, ni por una que la API no nombró con un `id`. Ni por una
+que el navegador ya confirmó: el `POST` de la misma ruta recibe
+`{"checks": [{"offer_id": "...", "available": true}]}` y arranca las rondas
+desde ahí. Una tienda que le contestó al comprador no necesita contestarnos
+también a nosotros. El `GET` es ese mismo camino sin nada sabido.
 
-**Un Toque Pregunta por una Oferta sola.** Elegir una Oferta en la Lista
-Confirma esa Tienda y nada más. Cuando el Navegador la Alcanza —Shopify, con
-CORS abierto— la Pregunta ni siquiera Llega acá: viaja como `checks` con
-`ask=false`. Cuando no la Alcanza —una Tienda leída de Listas de Moxfield, un
-Catálogo que no Sirve JSON— el mismo `POST` Recibe
-`{"checks": [], "asking": ["<offer_id>"]}` y Preguntamos nosotros, con el `plan`
-Recortado a esa Oferta. Sin ese Recorte el Toque Quedaba sin Respuesta, o
-Costaba la Ronda entera.
+**Un toque pregunta por una oferta sola.** Elegir una oferta en la lista
+confirma esa tienda y nada más. Cuando el navegador la alcanza —Shopify, con
+CORS abierto— la pregunta ni siquiera llega acá: viaja como `checks` con
+`ask=false`. Cuando no la alcanza —una tienda leída de listas de Moxfield, un
+catálogo que no sirve JSON— el mismo `POST` recibe
+`{"checks": [], "asking": ["<offer_id>"]}` y preguntamos nosotros, con el `plan`
+recortado a esa oferta. Sin ese recorte el toque quedaba sin respuesta, o
+costaba la ronda entera.
 
-**El Tope es de la Pregunta, no de la Corona.** Son dos Listas: `ranking` —todas
-las Ofertas en pie de cada Carta, de la barata a la cara— Decide quién Compite,
-y `plan` —sus primeras `stock_check_limit`— Decide a quién Visitamos nosotros.
-Una Oferta que el Navegador Confirmó Compite aunque esté en el Puesto nueve,
-porque Confirmarla no nos Costó una Visita. Confundir las dos Listas Deja la
-Corona en la Duda más barata teniendo un Sí más arriba, que es exactamente lo
-que Pasaba con `cartasmagicsur.cl`.
+**El tope es de la pregunta, no de la corona.** Son dos listas: `ranking` —todas
+las ofertas en pie de cada carta, de la barata a la cara— decide quién compite,
+y `plan` —sus primeras `stock_check_limit`— decide a quién visitamos nosotros.
+Una oferta que el navegador confirmó compite aunque esté en el puesto nueve,
+porque confirmarla no nos costó una visita. Confundir las dos listas deja la
+corona en la duda más barata teniendo un sí más arriba, que es exactamente lo
+que pasaba con `cartasmagicsur.cl`.
 
-## Lo que Queda Fuera de Alcance
+## Lo que queda fuera de alcance
 
-Una Tienda detrás de un Desafío de Bot no se puede Comprobar. `cartasmagicsur.cl`
-responde `429` con `x-vercel-mitigated: challenge` a cualquier Cliente que no sea
-un Navegador con JavaScript, y scry.cl —que la Indexa— no publica su Stock. Esa
-Oferta queda en `unknown` para siempre, y por eso la Regla de arriba existe: sin
-ella, la Duda más barata se quedaría la Corona sin que nadie la haya Confirmado.
+Una tienda detrás de un desafío de bot no se puede comprobar. `cartasmagicsur.cl`
+responde `429` con `x-vercel-mitigated: challenge` a cualquier cliente que no sea
+un navegador con JavaScript, y scry.cl —que la indexa— no publica su stock. Esa
+oferta queda en `unknown` para siempre, y por eso la regla de arriba existe: sin
+ella, la duda más barata se quedaría la corona sin que nadie la haya confirmado.
 
 Esto es distinto de [`verify_stock`](../optional-reverification.es.md), que
-Re-verifica toda Oferta candidata durante la Búsqueda y nace apagada por su
-Carga. Acá se pregunta al Final, de a una, y solo mientras ninguna Confirme.
-Ese mismo Documento Cuenta qué Ofertas Alcanza el Navegador por su cuenta y
-cuánto Dura lo que Confirmó.
+re-verifica toda oferta candidata durante la búsqueda y nace apagada por su
+carga. Acá se pregunta al final, de a una, y solo mientras ninguna confirme.
+Ese mismo documento cuenta qué ofertas alcanza el navegador por su cuenta y
+cuánto dura lo que confirmó.

@@ -1,6 +1,6 @@
 # Plan: probar la frontera del almacén con un segundo adaptador
 
-[English](provider-agnostic-store-plan.md) | **Español**
+[English](provider-agnostic-store-plan.md) · **Español**
 
 Este documento describe trabajo **no realizado**. Es el plan para demostrar que
 la frontera descrita en [Arquitectura](../architecture.es.md#la-frontera-del-almacén)
@@ -10,7 +10,7 @@ que otro pueda.
 
 ## Qué problema resuelve
 
-Muchi API no corre en frío. Levantar el proyecto en una máquina limpia exige un
+MUCHI API no corre en frío. Levantar el proyecto en una máquina limpia exige un
 proyecto de Google Cloud con Firestore y Cloud Tasks, porque los únicos
 adaptadores que existen hablan con esos dos servicios. Eso encarece tres cosas
 distintas:
@@ -65,7 +65,7 @@ debe quedar en el camino por defecto del desarrollo local, no en un rincón.
 
 `internal/gcp` selecciona los adaptadores actuales y los inyecta en
 `BuildRuntime` mediante `Dependencies`. Un nuevo host compone sus propios
-adaptadores; el flujo de aplicación recibe los mismos Ports y no cambia.
+adaptadores; el flujo de aplicación recibe los mismos ports y no cambia.
 
 ## Lo que hay que resolver por el camino
 

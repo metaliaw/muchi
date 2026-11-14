@@ -1,57 +1,56 @@
-[English](sealed-product.md) · [Español](sealed-product.es.md)
+# Producto sellado
 
-# Producto Sellado
+[English](sealed-product.md) · **Español**
 
-Muchi Buscaba Cartas sueltas. Una Caja de Sobres Parecía lo mismo con otro
-Precio, y no lo es: se Nombra distinto, se Agrupa distinto, y su Foto Viene de
-otro Lado.
+MUCHI buscaba cartas sueltas. Una caja de sobres parecía lo mismo con otro
+precio, y no lo es: se nombra distinto, se agrupa distinto, y su foto viene de
+otro lado.
 
-La API Aprendió `kind=sealed`. Este Documento Cuenta qué Cambió de este Lado de
-la Frontera, y sobre todo **qué se Rompió al Probarlo** — porque casi nada de lo
-que se Rompió era del Sellado. Estaba ahí antes, tapado por el Hecho de que una
-Carta suelta Tiene un Catálogo al que Preguntarle y una Caja no.
+La API aprendió `kind=sealed`. Este documento cuenta qué cambió de este lado de
+la frontera, y sobre todo **qué se rompió al probarlo** — porque casi nada de lo
+que se rompió era del sellado. Estaba ahí antes, tapado por el hecho de que una
+carta suelta tiene un catálogo al que preguntarle y una caja no.
 
-Este documento registra los cambios y fallos del lado del Navegador. La
-[guía de integración con la API](api/README.es.md) señala el cliente local y
-las formas de respuesta de las que dependen estas funciones.
+La [guía de integración con la API](api/README.es.md) señala el cliente local
+y las formas de respuesta de las que dependen estas funciones.
 
-## El Catálogo se Elige, no se Deduce
+## El catálogo se elige, no se deduce
 
-El Formulario Lleva un `fieldset` «Qué Buscar» con dos Opciones, hermano del que
-ya Existía para la Coincidencia:
+El formulario lleva un `fieldset` «Qué Buscar» con dos opciones, hermano del que
+ya existía para la coincidencia:
 
 ```
 Juego:  [ Magic ▾ ]
 Qué Buscar:  ( • Cartas sueltas )  ( ○ Producto sellado )
 ```
 
-Una Búsqueda es **entera** de Cartas o **entera** de Cajas. Mezclarlas Obligaría
-a Decidir Línea por Línea qué es cada Cosa, y «Caja de Sobres» contra «Sol Ring»
-no se Distingue por el Texto.
+Una búsqueda es **entera** de cartas o **entera** de cajas. Mezclarlas obligaría
+a decidir línea por línea qué es cada cosa, y «Caja de Sobres» contra «Sol Ring»
+no se distingue por el texto.
 
-El `kind` Viaja en la URL junto al `match` —una Búsqueda de Cajas Retomada por su
-Enlace no Vuelve como una de Cartas— y se Recuerda en `localStorage` junto al
-Juego.
+El `kind` viaja en la URL junto al `match` —una búsqueda de cajas retomada por su
+enlace no vuelve como una de cartas— y se recuerda en `localStorage` junto al
+juego.
 
-### Sellado no Fuerza `includes`
+### Sellado no fuerza `includes`
 
-Parecía obvio que sí: ninguna Tienda Titula una Caja igual que la otra, así que
-la Coincidencia ancha es la única que Sirve.
+Parecía obvio que sí: ninguna tienda titula una caja igual que la otra, así que
+la coincidencia ancha es la única que sirve.
 
-Pero el `wide` de este Formulario no solo Ensancha: **Recorta la Lista a su
-primera Línea**, porque Mirar una Familia de Cartas es de a una. Una Lista de
-Cajas con Cantidades es tan legítima como una de Cartas, y forzarlo habría tirado
-la Línea 2 en adelante.
+Pero el `wide` de este formulario no solo ensancha: **recorta la lista a su
+primera línea**, porque mirar una familia de cartas es de a una. Una lista de
+cajas con cantidades es tan legítima como una de cartas, y forzarlo habría tirado
+la línea 2 en adelante.
 
-Además es innecesario. La API ya Ensancha sola toda Pregunta sellada, y la Agrupa
-por su Llave sin Mirar el Modo. Así que en Sellado el `fieldset` de Coincidencia
-**se Esconde**: Habla de Impresiones y Derivados, dos Cosas que una Caja sin Abrir
-no Tiene.
+Además es innecesario. La API ya ensancha sola toda pregunta sellada, y la agrupa
+por su llave sin mirar el modo. Así que en sellado el `fieldset` de coincidencia
+**se esconde**: Habla de impresiones y derivados, dos cosas que una caja sin abrir
+no tiene.
 
-## El Campo Llega Escrito
+## El campo llega escrito
 
-Cada Combinación de Juego y Catálogo Trae un Valor por Defecto, y los seis están
-**medidos contra las Tiendas**, no Inventados:
+Cada combinación de juego y catálogo trae un valor por defecto, y los seis están
+**medidos contra las tiendas**, no inventados:
 
 | | Cartas | Sellado | Ofertas medidas |
 | --- | --- | --- | --- |
@@ -59,113 +58,113 @@ Cada Combinación de Juego y Catálogo Trae un Valor por Defecto, y los seis est
 | Pokémon | `Pikachu` | `Prismatic Evolutions Booster Bundle` | 3 |
 | Yu-Gi-Oh | `Dark Magician` | `Booster Box` | 6 |
 
-La Lección que Dejaron las Mediciones: **el Nombre corto Encuentra más que el
-largo.** `Maze of Millennia Booster Box` se Pasa del Tiempo de Espera; `Booster
-Box` Trae seis. Las Tiendas chilenas Escriben el Set adelante y a su manera, así
-que el Título que Viene impreso en la Caja de Fábrica no Encuentra nada.
+La lección que dejaron las mediciones: **el nombre corto encuentra más que el
+largo.** `Maze of Millennia Booster Box` se pasa del tiempo de espera; `Booster
+Box` trae seis. Las tiendas chilenas escriben el set adelante y a su manera, así
+que el título que viene impreso en la caja de fábrica no encuentra nada.
 
-El Ejemplo Sigue al Juego y al Catálogo **mientras nadie Haya escrito lo suyo**.
-Un Texto propio Manda: cambiar de Juego no le Borra la Lista a nadie.
+El ejemplo sigue al juego y al catálogo **mientras nadie haya escrito lo suyo**.
+Un texto propio manda: cambiar de juego no le borra la lista a nadie.
 
-## Los Números Sobreviven
+## Los números sobreviven
 
-El Parser de Listas Recorta el Número suelto del final, porque en una Carta es su
-Número de Colección: `1 Sol Ring (LTC) 344 *F*` Pide un Sol Ring.
+El parser de listas recorta el número suelto del final, porque en una carta es su
+número de colección: `1 Sol Ring (LTC) 344 *F*` pide un Sol Ring.
 
-En una Caja ese Número es parte del Nombre.
+En una caja ese número es parte del nombre.
 
 ```
 antes:  'Set de Batalla 2024'  →  Order(1, 'Set de Batalla')
 ```
 
-`strip_decorations` Ahora Parte sus Patrones en dos. Las **Marcas** —foil,
-`#!Commander`, Corchetes— se Sacan siempre. La **Impresión** —la Edición entre
-Paréntesis y el Número— solo en Cartas sueltas.
+`strip_decorations` ahora parte sus patrones en dos. Las **Marcas** —foil,
+`#!Commander`, corchetes— se sacan siempre. La **Impresión** —la edición entre
+paréntesis y el número— solo en cartas sueltas.
 
-## La Caja no Tiene Catálogo
+## La caja no tiene catálogo
 
-`CardArt` le Pide la Imagen al Catálogo del Juego. Para una Caja no Hay a quién
-Preguntarle: `/cards/metadata` Conoce Cartas.
+`CardArt` le pide la imagen al catálogo del juego. Para una caja no hay a quién
+preguntarle: `/cards/metadata` conoce cartas.
 
-En Sellado el Panel **no Consulta nada** y Usa la Foto que Publicó la Tienda.
-Preguntar igual Habría Dejado el Panel en «Buscando la Imagen…» para siempre.
+En sellado el panel **no consulta nada** y usa la foto que publicó la tienda.
+Preguntar igual habría dejado el panel en «Buscando la Imagen…» para siempre.
 
-Por la misma Razón el Buscador Asistido se Esconde: `/cards/autocomplete` tampoco
-Toma `kind`, y un Buscador que nunca Encuentra es peor que ninguno.
+Por la misma razón el buscador asistido se esconde: `/cards/autocomplete` tampoco
+toma `kind`, y un buscador que nunca encuentra es peor que ninguno.
 
-## La Imagen se Perdía en Cuatro Capas
+## La imagen se perdía en cuatro capas
 
-Este es el Hallazgo que más Costó Encontrar, y el que más Enseña.
+Este es el hallazgo que más costó encontrar, y el que más enseña.
 
-La API **sí** Manda la Foto de cada Oferta. Medido: 31 de 32 en Magic, 3 de 3 en
-Pokémon. Pero no Llegaba al Navegador, y se Perdía cuatro veces seguidas:
+La API **sí** manda la foto de cada oferta. Medido: 31 de 32 en Magic, 3 de 3 en
+Pokémon. Pero no llegaba al navegador, y se perdía cuatro veces seguidas:
 
 | Capa | Qué pasaba |
 | --- | --- |
-| `bff/muchi/api/client.py` | `build_offer` Leía veinte Campos del JSON y `image` no era ninguno |
-| `bff/muchi/mtg/search.py` | `SearchOffer` no Tenía dónde Guardarla |
-| `bff/server/presenter.py` | La Fila que Viaja al Navegador tampoco la Llevaba |
-| `frontend/src/components/OfferList.jsx` | Y el Front la Buscaba en `offer.metadata.image` — un Lugar donde la API nunca la Pone |
+| `bff/muchi/api/client.py` | `build_offer` leía veinte campos del JSON y `image` no era ninguno |
+| `bff/muchi/mtg/search.py` | `SearchOffer` no tenía dónde guardarla |
+| `bff/server/presenter.py` | La fila que viaja al navegador tampoco la llevaba |
+| `frontend/src/components/OfferList.jsx` | Y el front la buscaba en `offer.metadata.image` — un lugar donde la API nunca la pone |
 
-Ninguna de las cuatro se Había notado, y la Razón es la misma que Vuelve
-interesante al Sellado entero: **para una Carta suelta nadie Necesita ese Campo.**
-`CardArt` le Pide la Imagen al Catálogo por su Cuenta. El Hueco Existía desde
-siempre y solo se Vio cuando Apareció algo que no Tiene Catálogo.
+Ninguna de las cuatro se había notado, y la razón es la misma que vuelve
+interesante al sellado entero: **para una carta suelta nadie necesita ese campo.**
+`CardArt` le pide la imagen al catálogo por su cuenta. El hueco existía desde
+siempre y solo se vio cuando apareció algo que no tiene catálogo.
 
-`image` Quedó como último Campo de `SearchOffer` a propósito: hay Pruebas que
-Arman Ofertas por Posición.
+`image` quedó como último campo de `SearchOffer` a propósito: hay pruebas que
+arman ofertas por posición.
 
-## Decir «No Hay» es Afirmar lo que no se Sabe
+## Decir «No Hay» es afirmar lo que no se sabe
 
-Una Pantalla Mostraba esto, junto:
+Una pantalla mostraba esto, junto:
 
 ```
 Bloomburrow Play Booster: no se pudo consultar lacripta.cl; faltan sus Ofertas.
 No hay Ofertas para mostrar.
 ```
 
-La primera Línea es un Fallo. La segunda es una Ausencia. Y una Ausencia
-calculada sobre Fuentes que no Contestaron no es una Ausencia: es un Hueco.
+La primera línea es un fallo. La segunda es una ausencia. Y una ausencia
+calculada sobre fuentes que no contestaron no es una ausencia: es un hueco.
 
-El Contrato ya lo Decía —una Lista de `faults` no vacía Significa Respuesta
-incompleta— y la Interfaz lo Mostraba al lado de su Contradicción.
+El contrato ya lo decía —una lista de `faults` no vacía significa respuesta
+incompleta— y la interfaz lo mostraba al lado de su contradicción.
 
-Hoy, cuando Hay Avisos de Nivel `warning`, el Texto Cambia:
+Hoy, cuando hay avisos de nivel `warning`, el texto cambia:
 
-> Ninguna Oferta llegó, y algunas Fuentes no contestaron. Lo que falta puede
+> Ninguna oferta llegó, y algunas fuentes no contestaron. Lo que falta puede
 > existir igual: reintenta en un rato.
 
-Sale de los `notices` que ya Llegaban, sin Tocar el Contrato ni el Proxy.
+Sale de los `notices` que ya llegaban, sin tocar el contrato ni el proxy.
 
-## El Campo que Desaparecía
+## El campo que desaparecía
 
-El Polling Devolvía **502** en cada Ciclo, con «La Respuesta no cumple el Contrato
-de la API» y ninguna Pista de cuál Campo.
+El polling devolvía **502** en cada ciclo, con «la respuesta no cumple el contrato
+de la API» y ninguna pista de cuál campo.
 
-Eran dos Campos que la API Declara obligatorios y Manda ausentes: `sequence`, que
-Lleva `omitempty` y Desaparece cuando Vale cero, y `offers`, que Llega `null` en
-vez de Lista vacía cuando un Item no Encontró nada. Los dos son Estados normales
-de un Item que Corre o que no se Halló.
+Eran dos campos que la API declara obligatorios y manda ausentes: `sequence`, que
+lleva `omitempty` y desaparece cuando vale cero, y `offers`, que llega `null` en
+vez de lista vacía cuando un item no encontró nada. Los dos son estados normales
+de un item que corre o que no se halló.
 
-`build_results` Ahora los Lee con Tolerancia. Y `parse_reply` **Nombra el Campo**:
+`build_results` ahora los lee con tolerancia. Y `parse_reply` **Nombra el campo**:
 
 ```
 La Respuesta no cumple el Contrato de la API: falta el Campo «sequence».
 ```
 
-Eso era lo único que Servía para Arreglarlo, y el Mensaje se lo Callaba.
+Eso era lo único que servía para arreglarlo, y el mensaje se lo callaba.
 
 > La respuesta de la API también se corrigió para conservar estos campos
 > obligatorios. El manejo local del contrato está en la
 > [Integración con la API](api/README.es.md).
 
-## Qué Queda Abierto
+## Qué queda abierto
 
-- **Ninguna Búsqueda sellada Real desde la Interfaz.** Todo lo de acá se Verificó
-  consultando la API directo. Falta Abrir la UI, Lanzar una Lista de Cajas y Ver
-  la Foto en el Panel lateral.
-- **Tres de seis Ofertas de Yu-Gi-Oh Llegan sin Foto.** Esas Tiendas no la
-  Publican, y no Hay de dónde Sacarla sin Inventarla. El Panel ya Maneja el Caso:
-  sin `image`, no Dibuja nada.
-- **El Carrito nunca se Probó con Cajas.** Debería Funcionar igual —las
-  Cantidades son Cantidades— pero es un Supuesto, no una Medición.
+- **Ninguna búsqueda sellada real desde la interfaz.** Todo lo de acá se verificó
+  consultando la API directo. Falta abrir la UI, lanzar una lista de cajas y ver
+  la foto en el panel lateral.
+- **Tres de seis ofertas de Yu-Gi-Oh llegan sin foto.** Esas tiendas no la
+  publican, y no hay de dónde sacarla sin inventarla. El panel ya maneja el caso:
+  sin `image`, no dibuja nada.
+- **El carrito nunca se probó con cajas.** Debería funcionar igual —las
+  cantidades son cantidades— pero es un supuesto, no una medición.

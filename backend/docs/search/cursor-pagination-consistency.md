@@ -1,6 +1,6 @@
 # Cursor Pagination and Consistency
 
-**English** | [Español](cursor-pagination-consistency.es.md)
+**English** · [Español](cursor-pagination-consistency.es.md)
 
 ## Summary
 
@@ -9,7 +9,7 @@ cards, and a slow source may finish after a later card from the input list.
 Paginating by original position forces clients to reread pending items or leaves
 gaps while the search continues.
 
-Muchi paginates by `completion_sequence`, assigned when each item reaches a
+MUCHI paginates by `completion_sequence`, assigned when each item reaches a
 terminal state. The cursor represents observed progress, not a static page or
 the original position of the card.
 
@@ -91,7 +91,7 @@ The extra item is not returned; it only determines `has_more`. The query needs
 the composite index on `search_id` and `completion_sequence` in
 `firestore.indexes.json`.
 
-Offers live in `item_offers`. After selecting the page's items, the Store loads
+Offers live in `item_offers`. After selecting the page's items, the store loads
 each matching offers document. Items outside the page do not trigger offer reads.
 
 ## Polling Protocol

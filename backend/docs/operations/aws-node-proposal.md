@@ -1,32 +1,32 @@
-# AWS Muchi Node Proposal
+# AWS MUCHI Node Proposal
 
-**English** | [Español](aws-node-proposal.es.md)
+**English** · [Español](aws-node-proposal.es.md)
 
-Status: Proposal for review. Date: 2026-10-08.
+Status: proposal for review. Date: 2026-10-08.
 
-Vue and BFF deployment has a [complementary Proposal](aws-front-proposal.md).
+React and BFF deployment has a [complementary proposal](aws-front-proposal.md).
 
 ## Implemented Runtime Status
 
 The refactor separates `internal/gcp` from neutral application composition.
-`BuildRuntime` receives `Dependencies`; `BuildOperations` shares Handler, worker,
+`BuildRuntime` receives `Dependencies`; `BuildOperations` shares handler, worker,
 sweep and release between GCP and CLI. `internal/hosting` controls recoverable
 startup and reuse. GCP configuration lives outside `config.Config`.
 Existing entries and deployment variables are preserved.
 
 Tables describe the AWS target; PostgreSQL storage, SQS dispatch, Lambda entries
-and shared Secret synchronization/Rotation remain pending. The coupling diagnosis
+and shared secret synchronization/rotation remain pending. The coupling diagnosis
 below describes the state before this refactor.
 
 ## Objective and Scope
 
-Create an AWS Node implementing the same Muchi API contract alongside GCP.
-Each Node owns its searches, orders, cache, queue and secrets. Code and
+Create an AWS Node implementing the same MUCHI API contract alongside GCP.
+Each node owns its searches, orders, cache, queue and secrets. Code and
 `config/stores.yaml` are shared; operational data stays separate.
 The [current architecture](../architecture.md) provides the reference.
 
 This proposal interprets “another muchi-node” as an autonomous API instance.
-There is currently no Federation or replication protocol. The frontend and BFF
+There is currently no federation or replication protocol. The frontend and BFF
 live in `bff/` and `frontend/`; connecting them requires changes there. Another
 instance does not automatically recover searches created in GCP.
 
@@ -65,7 +65,7 @@ flowchart TB
 | --- | --- | --- |
 | ServeAPI on Cloud Functions | Fargate service behind ALB | Reuse `serve` and HTTP handlers. |
 | Private ProcessSearch | Fargate service consuming SQS | New consumer calling `Worker.ProcessNext`. |
-| Cloud Tasks | SQS Standard and DLQ | Implement Dispatcher and message acknowledgement. |
+| Cloud Tasks | SQS Standard and DLQ | Implement dispatcher and message acknowledgement. |
 | Firestore | RDS PostgreSQL | Implement `repositories.Database` and collections. |
 | Cloud Scheduler | EventBridge Scheduler | Add `sweep`, `release` and `expire` commands. |
 | Firestore TTL | Bounded scheduled deletion | Preserve logical expiry checks. |
@@ -79,25 +79,25 @@ See [Lambda timeout](https://docs.aws.amazon.com/lambda/latest/dg/configuration-
 
 ## Technology Mapping and Code Responsibilities
 
-Each Replacement maps to a verifiable responsibility. One technology can fulfill
+Each replacement maps to a verifiable responsibility. One technology can fulfill
 several responsibilities, and several technologies can fulfill one. This table
 uses the zero-minimum profile as its main target, retaining HTTP Fargate as an
 alternative. “Proposed” means the boundary is not implemented yet.
 
 | Current GCP | Proposed AWS | Independent responsibility | Code boundary | Status and difference to preserve |
 | --- | --- | --- | --- | --- |
-| Cloud Functions and Functions Framework | Lambda + API Gateway; alternative Fargate server | Receive HTTP and invoke an operation | Common HTTP Handler; `function.go`, Lambda and CLI entry adapters | Partial: Handler exists; unify construction and separate host registration. Gateway and function deadlines differ. |
+| Cloud Functions and Functions Framework | Lambda + API Gateway; alternative Fargate server | Receive HTTP and invoke an operation | Common HTTP handler; `function.go`, Lambda and CLI entry adapters | Partial: handler exists; unify construction and separate host registration. Gateway and function deadlines differ. |
 | ProcessSearch invoked by Cloud Tasks | SQS consumer on zero-minimum Fargate | Execute one search turn | `search.Worker.ProcessNext`; adapter translates message, owner and outcome | Operation exists; SQS reception and acknowledgement proposed. Turns know neither SQS nor GCP headers. |
 | Cloud Tasks: task creation | SQS: message publication | Request execution opportunities | `search.TaskQueue`, `application.Dispatcher` and dispatch adapters | Ports exist; do not copy HTTP task DTOs into the domain contract. |
 | Cloud Tasks: rate and concurrency | Shared limiter + ECS scaling | Control pressure and capacity | Proposed admission policy; per-source `source.TrafficGate`; infrastructure capacity | SQS lacks equivalent dispatch pacing. Separate card admission, source traffic and process count. |
 | Cloud Tasks: HTTP retries | SQS visibility and DLQ | Acknowledge, retry and isolate failed deliveries | Consumer adapter; leases and completion in `ItemStore` | SQS adapter proposed; delivery and business lease guarantees remain distinct. |
-| Cloud Functions: on-demand instances | Lambda; SQS alarm + zero-minimum ECS | Activate compute when work arrives | Host and infrastructure policy; capacity configuration | No business autoscaling Port. Durable state permits suspension; measure activation latency. |
+| Cloud Functions: on-demand instances | Lambda; SQS alarm + zero-minimum ECS | Activate compute when work arrives | Host and infrastructure policy; capacity configuration | No business autoscaling port. Durable state permits suspension; measure activation latency. |
 | Firestore | RDS PostgreSQL | Persist and query transactionally | `repositories.Database`, `Collections`, `Repository[T]`; PostgreSQL adapter | Ports injected into `BuildRuntime`; AWS adapter pending. Preserve atomicity, ordering, errors and retries. |
-| Firestore: leases and transactions | PostgreSQL transactions and locks | Claim work and protect transitions | `ItemStore`, `OrderStore`, `TrafficGate` over Database | Rules exist; never substitute SQS visibility for item ownership. |
-| Firestore TTL | `expire` command and bounded deletion | Reject expired records and remove data | Existing repository checks; proposed cleanup operation/Port | Physical TTL is eventual today; deletion must preserve logical validity and never release external orders. |
+| Firestore: leases and transactions | PostgreSQL transactions and locks | Claim work and protect transitions | `ItemStore`, `OrderStore`, `TrafficGate` over database | Rules exist; never substitute SQS visibility for item ownership. |
+| Firestore TTL | `expire` command and bounded deletion | Reject expired records and remove data | Existing repository checks; proposed cleanup operation/port | Physical TTL is eventual today; deletion must preserve logical validity and never release external orders. |
 | Cloud Scheduler | EventBridge Scheduler | Trigger periodic maintenance | `sweep.Sweeper`, `orders.Releaser`; Lambda/CLI entries | Operations exist; schedules and delivery belong to infrastructure rather than domain. |
-| Secret Manager | AWS Secrets Manager and local source | Publish/resolve Secret versions | Typed runtime configuration; operational secret tooling Ports | Partial: injection exists; common publication and synchronization proposed. References remain provider-specific. |
-| Cloud Run revision and traffic change | Lambda version/alias or ECS definition/tasks | Activate consumers and verify Rotation | Proposed operational coordinator and deployment adapters | Separate from secret storage; publication does not prove activation. Update issuers and validators. |
+| Secret Manager | AWS Secrets Manager and local source | Publish/resolve secret versions | Typed runtime configuration; operational secret tooling ports | Partial: injection exists; common publication and synchronization proposed. References remain provider-specific. |
+| Cloud Run revision and traffic change | Lambda version/alias or ECS definition/tasks | Activate consumers and verify rotation | Proposed operational coordinator and deployment adapters | Separate from secret storage; publication does not prove activation. Update issuers and validators. |
 | Service accounts and OIDC | IAM, execution roles and SQS delivery | Authorize entry and resource access | Entry adapter and deployment policies | Never replace with the shared API Bearer token or require cloud identity in business code. |
 | Cloud Logging and metrics | CloudWatch | Emit operational evidence | `slog`, common metrics and adapter/exporter | JSON logs exist; metric translation and alarms proposed. Keep vendor names outside business events. |
 | Artifact Registry and gcloud scripts | ECR and CI/Terraform | Build, publish and deploy artifacts | Common Dockerfile/build logic; operational adapters | Infrastructure rather than domain service. Record digest, version and environment. |
@@ -122,11 +122,11 @@ Separation means changing hosts without modifying `internal/search`,
 rules, and changing secret publication/activation without editing business
 handlers. This is a design target, not a verified guarantee in current code.
 Future acceptance compares the same contract and failure cases across adapters,
-including expiry, duplicates, cold starts and partial Rotation.
+including expiry, duplicates, cold starts and partial rotation.
 
 ## Storage and Consistency
 
-`BuildRuntime` now receives Ports; `internal/gcp` opens Firestore and Cloud Tasks.
+`BuildRuntime` now receives ports; `internal/gcp` opens Firestore and Cloud Tasks.
 Adding AWS composition with other adapters preserves the domain flow. The PostgreSQL adapter implements
 `Repository[T]`, `Collections` and `Database.Transact`; business rules remain in
 `internal/repositories`.
@@ -135,7 +135,7 @@ Create tables for searches, items, item_offers, requests, orders, offers,
 offer_cache, source_health and traffic; health can use a database query.
 Use JSONB payloads and typed query columns, with indexes for `available_at`,
 search and result sequence, domain and external order, order status and expiry.
-Derive the exact schema from every existing Query before implementation;
+Derive the exact schema from every existing query before implementation;
 never accept arbitrary SQL identifiers from HTTP input.
 
 Transactions preserve exclusive claims, leases and ownership, atomic item
@@ -156,7 +156,7 @@ risky for queue order and progress. See
 
 ## Queue and Recovery
 
-An SQS message retains its current meaning: a Wakeup without an item ID.
+An SQS message retains its current meaning: a wakeup without an item ID.
 Receiving one calls `ProcessNext`; acknowledge after persisting the result.
 A turn with no work acknowledges its signal; transient failure allows redelivery.
 Renew message visibility while processing, alongside the database lease.
@@ -169,7 +169,7 @@ after fixing the cause. See
 
 Start with two consumers processing one card each. Implement a shared limit of
 one start per second; SQS does not provide Cloud Tasks' dispatch rate limiter.
-Retain per-source TrafficGate. These limits apply per Node: two nodes may double
+Retain per-source TrafficGate. These limits apply per node: two nodes may double
 pressure on a shared store.
 
 Run `sweep` every five minutes. SQS counts are approximate: reconcile with a
@@ -181,16 +181,16 @@ Alarm on failed exits and missing successful executions too. See
 
 ## Node Identity and Security
 
-Propose `aws-br-1` as the ID and `sa-east-1` as the initial Region to compare by
+Propose `aws-br-1` as the ID and `sa-east-1` as the initial region to compare by
 latency and cost. Agree the actual domain with its owner. The BFF maintains a
 directory containing ID, URL, credential and contract compatibility. It stores
 `(node_id, search_id)` and routes results, cancellation and orders to their
-origin Node. During outages it may create a new search elsewhere; never
+origin node. During outages it may create a new search elsewhere; never
 automatically repeat a purchase with an uncertain outcome.
 
-Each Node has its own Bearer token and HMAC secret. Tokens stay in the BFF;
+Each node has its own Bearer token and HMAC secret. Tokens stay in the BFF;
 browsers receive no infrastructure credentials. Register store webhooks for
-the Node creating orders. Do not assume a store supports multiple receivers;
+the node creating orders. Do not assume a store supports multiple receivers;
 where necessary agree a receiver routing by external order and domain.
 
 Use a public TLS ALB, private API subnets and nonpublic RDS. Workers need outbound
@@ -207,7 +207,7 @@ ECS supports a zero minimum when an external metric detects demand; CPU from
 nonexistent tasks cannot provide that signal. See
 [ECS scaling](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-auto-scaling.html).
 
-If the Objective includes idle compute until work arrives, the preferred profile
+If the objective includes idle compute until work arrives, the preferred profile
 to evaluate becomes conventional Lambda HTTP API behind API Gateway, SQS and
 Fargate workers with a zero minimum. An absolute backlog alarm awakens consumers
 even without tasks; avoid division by zero in backlog-per-task calculations.
@@ -238,12 +238,12 @@ ownership from `X-CloudTasks-TaskName`. `BuildRuntime` directly opens Firestore 
 Cloud Tasks; `Config` mixes GCP variables with business policies. The `serve|work`
 CLI already runs the domain outside Cloud Functions, but building today's binary
 does not eliminate its GCP connections. Unify HTTP composition too: CLI and
-function currently do not assemble exactly the same Handler fields.
+function currently do not assemble exactly the same handler fields.
 
-Define common operations to construct the Handler, process an item, sweep and
-release orders. Inject persistence, dispatch and source Ports in composition.
+Define common operations to construct the handler, process an item, sweep and
+release orders. Inject persistence, dispatch and source ports in composition.
 Separate application configuration from adapter configuration and execution
-capabilities. Avoid a universal Provider reproducing an entire cloud platform.
+capabilities. Avoid a universal provider reproducing an entire cloud platform.
 
 Entry adapters only translate HTTP/events and outcomes: Functions Framework for
 GCP, Lambda for AWS, HTTP server and commands for containers/local. Invocation
@@ -255,10 +255,10 @@ Initialize with a bounded startup context independent of the first request.
 Current `sync.Once` values retain transient startup failures for the instance's
 lifetime; define recoverable initialization and resource cleanup. Reuse clients
 while hosts stay warm, but never rely on memory for progress, leases or current
-secrets. Read pinned references at startup and renew hosts during Rotation.
+secrets. Read pinned references at startup and renew hosts during rotation.
 Never leave background work after responding on a host that may suspend execution.
 
-Next Step: abstract composition and shared operations with GCP as the first
+Next step: abstract composition and shared operations with GCP as the first
 adapter, then attach AWS storage/dispatch and Lambda/container entries. Verify
 contract equivalence across hosts, cold starts, retry after startup failure and
 worker recovery from zero. Shared composition and recoverable startup are now implemented; AWS adapters
@@ -266,18 +266,18 @@ and their specific checks remain pending.
 
 ## Shared Secret Management
 
-The current Abstraction is incomplete. `internal/config` reads `.env` and
+The current abstraction is incomplete. `internal/config` reads `.env` and
 variables without a vendor dependency, but `get-secret.sh` and `rotate-secret.sh`
 depend on gcloud and duplicate local writes. Both print secret values to stdout.
-`deploy-common.sh` forces `latest`, and the Handler accepts one token and one HMAC
+`deploy-common.sh` forces `latest`, and the handler accepts one token and one HMAC
 secret. There is no coordination across clouds or overlapping versions.
 The [rotation incident](deployment-revisions-secrets.md) already demonstrates
 that publishing a version does not mean a consumer uses it.
 
-Separate three Responsibilities: resolving application startup values, publishing
+Separate three responsibilities: resolving application startup values, publishing
 versions through adapters, and coordinating consumer activation. The domain
 continues receiving typed configuration without secret SDK imports. Operational
-tooling declares Ports for reading/publishing versions and activating/verifying
+tooling declares ports for reading/publishing versions and activating/verifying
 consumers, with local, GCP and AWS adapters. Adapters need not all support
 provider-generated or automatic rotation.
 
@@ -292,15 +292,15 @@ only equal or different.
 
 Propose `secrets plan|sync|rotate|status|resume|rollback` as an operational
 interface to implement. `sync --environment development --source-file <PATH>
---targets gcp,aws` takes the existing local secret as its Source, generating
+--targets gcp,aws` takes the existing local secret as its source, generating
 nothing, and publishes identical bytes to both development destinations.
-Explicitly select logical key, GCP project, AWS account and Region; verify actual
+Explicitly select logical key, GCP project, AWS account and region; verify actual
 identity before writing. Input uses a private file outside the repository or
 stdin, never a value argument. Importing `.env` requires a parser rather than
 shell execution; validate without changing whitespace or newlines.
 
-The same token may be shared by local and both Development nodes. Production
-retains separate per-Node secrets and explicit selection. Synchronize only keys
+The same token may be shared by local and both development nodes. Production
+retains separate per-node secrets and explicit selection. Synchronize only keys
 marked shareable: RDS passwords and IAM credentials do not belong in GCP merely
 because they share an environment. The manifest maps names and consumers;
 it never exports all of `.env`.
@@ -335,7 +335,7 @@ candidate for shared secrets and retain it in a private resumable source.
    according to provider capabilities; destruction follows a later retention
    policy. Keep operational evidence without values.
 
-Overlapping acceptance requires changes to the current Handler and configuration;
+Overlapping acceptance requires changes to the current handler and configuration;
 it does not exist today. For Bearer tokens, validate a bounded set using constant-time
 comparison and a retirement deadline. The BFF emits only the new token
 following cutover. For HMAC, verify with both keys during transition and update
@@ -363,7 +363,7 @@ Additional acceptance cases: repeated `sync` without unnecessary versions,
 recovery between cloud writes, resuming after operator interruption, verification
 of actual consumers and no values in output. Verify rotation with overlapping
 revisions, an outstanding store, rollback and development/production separation.
-These checks belong to future implementation; drafting this Proposal read or
+These checks belong to future implementation; drafting this proposal read or
 synchronized no secret values.
 
 ## Delivery and Acceptance
@@ -373,9 +373,9 @@ synchronized no secret values.
    consumption; add maintenance commands and graceful shutdown. Verify
    transactions, expiry, pagination, leases and duplicate signals.
 2. **Infrastructure:** define Terraform for networking, RDS, ECS, ALB, SQS,
-   Scheduler, secrets and observability; publish an ECR image and deploy a pilot.
+   scheduler, secrets and observability; publish an ECR image and deploy a pilot.
    Verify worker failure, recovery, DLQ and backup restoration.
-3. **Another Node:** register AWS in the BFF, route resources to their origin and
+3. **Another node:** register AWS in the BFF, route resources to their origin and
    exercise real searches with conservative limits. Enable orders after a manual
    WooCommerce pilot and confirmation of webhook routing.
 
@@ -393,12 +393,12 @@ task CPU and memory, RDS and storage, ALB and capacity, NAT and transfer, plus
 SQS, secrets, logs, backups and ECR. Compare a Single-AZ pilot with production
 using RDS Multi-AZ and two API replicas; the pilot promises no high availability.
 
-Do not quote an amount without an agreed Region, traffic and availability.
+Do not quote an amount without an agreed region, traffic and availability.
 Use [Fargate pricing](https://aws.amazon.com/fargate/pricing/),
 [RDS pricing](https://aws.amazon.com/rds/postgresql/pricing/) and AWS Pricing
 Calculator before deployment. Set a budget and alarms from the pilot onward.
 
 Open: owner and AWS account, domain, search volume, budget, RPO/RTO, and whether
-the Node shares stores or serves its own catalog. The next recommended Step is defining the Secrets manifest and synchronization
-and Rotation state machine before implementing adapters or creating infrastructure.
+the node shares stores or serves its own catalog. The next recommended step is defining the secrets manifest and synchronization
+and rotation state machine before implementing adapters or creating infrastructure.
 PostgreSQL schema and transaction guarantees follow.

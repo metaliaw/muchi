@@ -1,12 +1,12 @@
-# Modelo de Datos para Carritos y Reservas
+# Modelo de datos para carritos y reservas
 
-[English](cart-and-reservation-data-model.md) | **Español**
+[English](cart-and-reservation-data-model.md) · **Español**
 
 Este documento describe la consulta de ofertas añadida al API y la forma
 propuesta en Firestore para carritos y reservas de stock. La consulta de ofertas
 está implementada; la persistencia de carritos y las reservas de stock aún no.
 
-## Consulta de Ofertas
+## Consulta de ofertas
 
 `offer_cache/{hash(clave_de_consulta)}` sigue siendo el caché compartido por
 consulta. Al guardar una lista de ofertas no vacía, también se guarda cada
@@ -26,7 +26,7 @@ El ID de oferta es una referencia lógica y el ID del documento Firestore es su
 hash SHA-256. Así, los IDs con puntuación de las fuentes son seguros como rutas
 Firestore. Después de buscar, se comprueba el ID guardado en el payload.
 
-## Forma Propuesta del Carrito
+## Forma propuesta del carrito
 
 El front puede conservar su snapshot del carrito, pero el API gobierna el
 vencimiento y valida el checkout. Si los carritos necesitan persistencia en el
@@ -55,9 +55,9 @@ snapshot. Si no lo encuentra, conserva el snapshot anterior y marca la línea
 checkout rechaza el carrito completo si alguna línea está vencida o sin stock;
 el comprador decide si la elimina o la reemplaza.
 
-## Forma Propuesta del Stock y las Reservas
+## Forma propuesta del stock y las reservas
 
-Una fuente de inventario registra stock que Muchi posee o controla. Cada
+Una fuente de inventario registra stock que MUCHI posee o controla. Cada
 documento representa una oferta en una fuente final; su ID estable puede ser
 el hash del ID de oferta y la identidad de la fuente. Una oferta puede tener
 stock en varias fuentes finales:
@@ -96,7 +96,7 @@ Hasta resolverla, el esquema no debe inventar un vencimiento automático de la
 reserva. Cada tienda externa sigue siendo autoridad de su propio stock y sus
 reservas.
 
-## Colecciones y Vencimiento
+## Colecciones y vencimiento
 
 | Colección | Propósito | Vencimiento |
 | --- | --- | --- |

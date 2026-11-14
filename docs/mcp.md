@@ -1,6 +1,6 @@
-**English** · [Español](mcp.es.md)
-
 # Guide to MUCHI's Public MCP
+
+**English** · [Español](mcp.es.md)
 
 MUCHI exposes its catalog and store offers through the Model Context Protocol
 (MCP). A compatible agent can search for cards from a chatbot; it does not
@@ -150,7 +150,7 @@ each offer to its entry. Use the cursor to request the next page.
 - Any agent that can reach the URL can start searches. The internal API and its
   token stay on the server.
 - The transport accepts the website hosts and local development addresses to
-  reject requests with an unrelated Host header.
+  reject requests with an unrelated host header.
 - Firebase Hosting forwards Cloud Run's service host. If the service URL
   changes, update that allowed host in `MCP_HOSTS` in `bff/server/mcp.py` too.
 

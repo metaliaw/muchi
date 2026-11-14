@@ -1,6 +1,6 @@
-# Despliegue, Revisiones y Rotación de Secretos
+# Despliegue, revisiones y rotación de secretos
 
-[English](deployment-revisions-secrets.md) | **Español**
+[English](deployment-revisions-secrets.md) · **Español**
 
 ## Resumen
 
@@ -11,7 +11,7 @@ otro valor.
 
 El incidente mostró que rotar una credencial compartida no es una escritura
 aislada. Es un despliegue coordinado entre el secreto, las revisiones de Cloud Run
-y todos sus consumidores: Worker, API y Fronts.
+y todos sus consumidores: worker, API y fronts.
 
 ## Síntoma
 
@@ -19,13 +19,13 @@ y todos sus consumidores: Worker, API y Fronts.
 - Los scripts mostraban el token nuevo.
 - La API rechazaba ese token con `401`.
 - Revisiones nuevas aparecían listas, pero recibían `0%` del tráfico.
-- API y Worker continuaban sirviendo desde revisiones antiguas.
+- API y worker continuaban sirviendo desde revisiones antiguas.
 
 La API permaneció en una revisión creada después de la versión 2 del secreto,
 mientras las versiones 3 y 4 y varias revisiones posteriores nunca recibieron
 tráfico.
 
-## Causa Raíz
+## Causa raíz
 
 La rotación terminaba con `update-traffic --to-revisions=REVISION=100`. Esa orden
 convierte el servicio en uno fijado a una revisión concreta. Los despliegues
@@ -37,7 +37,7 @@ inyectarlo. Así quedaban dos decisiones persistentes que podían divergir:
 1. Qué versión del secreto monta una revisión.
 2. Qué revisión recibe el tráfico del servicio.
 
-## Flujo Corregido
+## Flujo corregido
 
 ```mermaid
 flowchart TD
@@ -54,12 +54,12 @@ flowchart TD
     Probe --> Done[Rotación Confirmada]
 ```
 
-El orden sigue el tráfico de adentro hacia afuera. El Worker no atiende clientes
-directos; la API depende de su contrato; los Fronts dependen de la API. Cada
+El orden sigue el tráfico de adentro hacia afuera. El worker no atiende clientes
+directos; la API depende de su contrato; los fronts dependen de la API. Cada
 servicio crea una revisión que monta `MUCHI_API_TOKEN=nombre:latest` y luego mueve
 el tráfico con `--to-latest`.
 
-## Por Qué `latest` no Actualiza una Instancia Viva
+## Por qué `latest` no actualiza una instancia viva
 
 Cloud Run resuelve la referencia de Secret Manager al crear una revisión o una
 instancia según su configuración. Cambiar qué versión significa `latest` no
@@ -69,17 +69,17 @@ nueva para cada consumidor y dirige el tráfico hacia ella.
 La referencia viva evita fijar un número en la plantilla de despliegue, pero no
 elimina la necesidad de reiniciar o actualizar consumidores durante una rotación.
 
-## Operación Reanudable
+## Operación reanudable
 
 Antes de crear una versión, `rotate-secret.sh` verifica:
 
 - Que el secreto exista.
-- Que API y Worker resuelvan a servicios Cloud Run válidos.
+- Que API y worker resuelvan a servicios Cloud Run válidos.
 - Que cada consumidor monte `MUCHI_API_TOKEN` desde Secret Manager.
-- Qué Fronts existen en la región.
-- Que exista al menos un Front desplegado.
+- Qué fronts existen en la región.
+- Que exista al menos un front desplegado.
 
-Un Front configurado pero todavía ausente produce un aviso y se omite. Resolver
+Un front configurado pero todavía ausente produce un aviso y se omite. Resolver
 los consumidores antes de crear el token evita una rotación parcial causada por
 un nombre o una región incorrectos.
 
@@ -94,7 +94,7 @@ no consiste en desplegar una referencia numérica. Se deshabilitan las versiones
 posteriores en Secret Manager hasta que la versión deseada vuelva a ser `latest`,
 y después se actualizan las revisiones consumidoras.
 
-El rollback también debe respetar el orden Worker, API y Fronts. Mezclar tokens
+El rollback también debe respetar el orden worker, API y fronts. Mezclar tokens
 durante la transición produce fallas de autenticación aunque cada componente sea
 sano por separado.
 
@@ -115,16 +115,16 @@ La comprobación valida tres hechos a la vez:
 1. Ningún despliegue fija tráfico permanente con `--to-revisions`.
 2. Todas las plantillas montan `MUCHI_API_TOKEN` desde Secret Manager.
 3. Una rotación enumera todos los consumidores antes de crear la versión.
-4. Worker, API y Fronts se actualizan de adentro hacia afuera.
+4. Worker, API y fronts se actualizan de adentro hacia afuera.
 5. Una falla conserva suficiente estado para reanudar la misma versión.
 6. El éxito requiere una prueba autenticada sobre el servicio activo.
 7. La salida de vista previa no modifica secretos, revisiones ni tráfico.
 
 ## Herramientas
 
-- `deploy.sh` despliega Infraestructura, Worker, Barredor y API en orden.
+- `deploy.sh` despliega infraestructura, worker, barredor y API en orden.
 - `deploy-common.sh` comparte validación, identidad y acceso a `gcloud`.
-- `rotate-secret.sh` coordina la rotación sobre Worker, API y Fronts.
+- `rotate-secret.sh` coordina la rotación sobre worker, API y fronts.
 - `get-secret.sh` sincroniza una versión autorizada con el entorno local.
 - Con `--webhook`, ambos scripts manejan `MUCHI_ORDER_WEBHOOK_SECRET`: solo la
   API lo monta, `deploy-infra.sh` lo crea, y el webhook de cada tienda

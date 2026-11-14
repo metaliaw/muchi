@@ -1,84 +1,84 @@
-[English](share-store-stock.md) · [Español](share-store-stock.es.md)
+# Cómo compartir el stock de tu tienda con MUCHI
 
-# Cómo compartir el Stock de tu Tienda con Muchi
+[English](share-store-stock.md) · **Español**
 
-Si tienes una Tienda de Cartas y quieres que sus Ofertas aparezcan en Muchi,
-puedes compartir tu Inventario mediante Listas de Moxfield o desde tu sitio web.
+Si tienes una tienda de cartas y quieres que sus ofertas aparezcan en MUCHI,
+puedes compartir tu inventario mediante listas de Moxfield o desde tu sitio web.
 Esta guía explica qué información preparar para evaluar la integración.
 
-Las Fuentes se incorporan en la **API de Muchi**. El Front muestra sus Resultados;
-no tiene un formulario de alta de Tiendas ni importa Inventarios directamente.
+Las fuentes se incorporan en la **API de MUCHI**. El front muestra sus resultados;
+no tiene un formulario de alta de tiendas ni importa inventarios directamente.
 La disponibilidad de cada integración debe confirmarse con quienes mantienen
-el Servicio.
+el servicio.
 
-## Opción 1: Listas de Moxfield
+## Opción 1: listas de Moxfield
 
-Prepara los enlaces de las Listas que representan el Inventario que deseas
+Prepara los enlaces de las listas que representan el inventario que deseas
 publicar. Deben poder consultarse sin iniciar sesión con tu cuenta.
 
 Incluye esta información:
 
-- Nombre de la Tienda y enlaces de las Listas.
-- Cantidad disponible de cada Carta y, cuando corresponda, Edición, Idioma,
-  Condición y Acabado.
-- Moneda y criterio de Precio: indica si utilizas un Precio de referencia,
-  una tasa de Conversión u otra regla. Si hay reglas distintas para Cartas
+- Nombre de la tienda y enlaces de las listas.
+- Cantidad disponible de cada carta y, cuando corresponda, edición, idioma,
+  condición y acabado.
+- Moneda y criterio de precio: indica si utilizas un precio de referencia,
+  una tasa de conversión u otra regla. Si hay reglas distintas para cartas
   normales y foil, descríbelas por separado.
-- Enlace de la Tienda o canal donde una persona puede consultar y comprar.
-- Frecuencia con la que actualizas las Listas y cómo registras los Productos
+- Enlace de la tienda o canal donde una persona puede consultar y comprar.
+- Frecuencia con la que actualizas las listas y cómo registras los productos
   agotados.
 
-Aclara si las Cantidades representan Stock disponible o sólo el contenido de
-una Lista de referencia. Una Lista por sí sola no establece el Precio de venta
-ni garantiza que sus Cartas estén disponibles.
+Aclara si las cantidades representan stock disponible o sólo el contenido de
+una lista de referencia. Una lista por sí sola no establece el precio de venta
+ni garantiza que sus cartas estén disponibles.
 
 Comparte esa información al solicitar la integración. El equipo deberá confirmar
-cómo la API leerá las Listas y representará los Precios y enlaces de Compra.
+cómo la API leerá las listas y representará los precios y enlaces de compra.
 
-## Opción 2: Tu sitio web
+## Opción 2: tu sitio web
 
-Comparte la dirección de tu Tienda y algunos enlaces de Productos que permitan
-identificar sus variantes. Si tienes un Catálogo o una API de Stock, incluye
-su documentación y un ejemplo de Respuesta sin Credenciales.
+Comparte la dirección de tu tienda y algunos enlaces de productos que permitan
+identificar sus variantes. Si tienes un catálogo o una API de stock, incluye
+su documentación y un ejemplo de respuesta sin credenciales.
 
-La información útil para cada Oferta es:
+La información útil para cada oferta es:
 
 | Dato | Qué debe representar |
 | --- | --- |
-| Carta | Nombre y, si está disponible, un Identificador estable. |
-| Variante | Edición, Acabado, Condición e Idioma. |
-| Precio | Importe de venta y Moneda. |
-| Stock | Cantidad disponible o Estado de disponibilidad de esa variante. |
-| Enlace | Página donde se puede consultar o comprar la Oferta. |
+| Carta | Nombre y, si está disponible, un identificador estable. |
+| Variante | Edición, acabado, condición e idioma. |
+| Precio | Importe de venta y moneda. |
+| Stock | Cantidad disponible o estado de disponibilidad de esa variante. |
+| Enlace | Página donde se puede consultar o comprar la oferta. |
 
-Si tu sitio expone una API, indica cómo buscar una Carta, recorrer las páginas
-del Catálogo y reconocer un Producto agotado. Incluye los límites de Consulta
-y cualquier requisito de Autenticación.
+Si tu sitio expone una API, indica cómo buscar una carta, recorrer las páginas
+del catálogo y reconocer un producto agotado. Incluye los límites de consulta
+y cualquier requisito de autenticación.
 
-Si sólo dispones de páginas de Productos, comparte ejemplos con y sin Stock.
-El equipo evaluará si el sitio permite una Consulta fiable y qué Adaptador
+Si sólo dispones de páginas de productos, comparte ejemplos con y sin stock.
+El equipo evaluará si el sitio permite una consulta fiable y qué adaptador
 necesita la API. No se presupone compatibilidad con todas las plataformas.
 
 ## Solicitar la integración
 
-Abre una solicitud en los [Issues del Proyecto](https://github.com/metaliaw/muchi/issues)
-con el Nombre de tu Tienda, la opción elegida y la información anterior.
-Si no tienes acceso al Repositorio, utiliza el canal de contacto por el que
-te compartieron Muchi para coordinar la incorporación.
+Abre una solicitud en los [Issues del proyecto](https://github.com/metaliaw/muchi/issues)
+con el nombre de tu tienda, la opción elegida y la información anterior.
+Si no tienes acceso al repositorio, utiliza el canal de contacto por el que
+te compartieron MUCHI para coordinar la incorporación.
 
-No incluyas Contraseñas ni Tokens en la solicitud. Si la integración requiere
-una Credencial, coordina su entrega por un canal privado y limita sus permisos
-a la lectura del Inventario que deseas compartir.
+No incluyas contraseñas ni tokens en la solicitud. Si la integración requiere
+una credencial, coordina su entrega por un canal privado y limita sus permisos
+a la lectura del inventario que deseas compartir.
 
-Antes de dar la integración por lista, comprueba con el equipo que los Precios,
+Antes de dar la integración por lista, comprueba con el equipo que los precios,
 las variantes, la disponibilidad y los enlaces correspondan a lo que muestra
-tu Tienda. Acuerda también cómo comunicar cambios en tus Listas o en tu sitio.
+tu tienda. Acuerda también cómo comunicar cambios en tus listas o en tu sitio.
 
-## Qué verá quien busque tus Cartas
+## Qué verá quien busque tus cartas
 
-Muchi muestra las Ofertas recibidas de la API, con su Tienda, Precio, Moneda,
-Estado de Stock y enlace. La Compra se completa fuera de Muchi, mediante el
-enlace de la Oferta. Mantener el Inventario actualizado ayuda a evitar que
-aparezcan Cartas agotadas o Precios desactualizados.
+MUCHI muestra las ofertas recibidas de la API, con su tienda, precio, moneda,
+estado de stock y enlace. La compra se completa fuera de MUCHI, mediante el
+enlace de la oferta. Mantener el inventario actualizado ayuda a evitar que
+aparezcan cartas agotadas o precios desactualizados.
 
 [Volver al README](README.es.md).

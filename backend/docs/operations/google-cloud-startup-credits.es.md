@@ -1,19 +1,19 @@
 # Créditos de Google Cloud para startups
 
-[English](google-cloud-startup-credits.md) | **Español**
+[English](google-cloud-startup-credits.md) · **Español**
 
-Este documento Registra lo averiguado el 20 de septiembre de 2026 sobre el
-Google for Startups Cloud Program, y por qué Muchi todavía no puede postular.
+Este documento registra lo averiguado el 20 de septiembre de 2026 sobre el
+Google for Startups Cloud Program, y por qué MUCHI todavía no puede postular.
 No describe trabajo realizado ni comprometido: es una nota para decidir cuándo
 volver sobre el tema.
 
 ## Por qué surgió
 
-La pregunta original fue si Muchi podía Aprovechar la colaboración entre
+La pregunta original fue si MUCHI podía aprovechar la colaboración entre
 Midnight y Google Cloud ([anuncio](https://midnight.network/blog/google-cloud-midnight-ecosystem-collaboration)).
 La respuesta es no. Midnight es una cadena de privacidad con pruebas de
 conocimiento cero, pensada para instituciones financieras, gobiernos y sistemas
-sanitarios que necesitan compartir datos sensibles sin revelarlos. Muchi compara
+sanitarios que necesitan compartir datos sensibles sin revelarlos. MUCHI compara
 precios públicos de tiendas públicas: no hay dato privado que proteger, ni
 contraparte que exija confidencialidad, ni pago en cadena.
 
@@ -33,19 +33,19 @@ Fuentes: [elegibilidad y beneficios](https://cloud.google.com/startup/benefits) 
 [etapa temprana con financiamiento](https://cloud.google.com/startup/early-stage).
 Conviene verificar los montos antes de postular; cambian.
 
-## Qué aplica a Muchi
+## Qué aplica a MUCHI
 
-**Hoy, nada.** El programa Exige una empresa, y Muchi todavía no está
+**Hoy, nada.** El programa exige una empresa, y MUCHI todavía no está
 constituida. Ese es el bloqueo real, no los requisitos de crédito ni de
 financiamiento.
 
 Una vez constituida, el tier que corresponde es **Start**: US$2.000. Suena poco
-frente a las cifras del Scale, pero el gasto de Muchi es acotado. La
+frente a las cifras del Scale, pero el gasto de MUCHI es acotado. La
 infraestructura actual es Firestore, Cloud Functions, Cloud Tasks, Cloud
 Scheduler, Secret Manager, Artifact Registry y Storage. A la escala de hoy,
-US$2.000 puede Cubrir un año entero.
+US$2.000 puede cubrir un año entero.
 
-Hay un detalle que Puede descalificar: el requisito pide no haber recibido
+Hay un detalle que puede descalificar: el requisito pide no haber recibido
 créditos previos más allá del free trial. Los US$300 de prueba no estorban;
 créditos tomados de otro programa de Google, sí.
 
@@ -58,7 +58,7 @@ Si alguna vez se levanta una ronda, la carta para Scale AI no es el comparador
 de precios —eso no es una startup de IA— sino la
 [propuesta de compras con agentes web](../checkout/web-agent-purchases-proposal.es.md).
 Compras ejecutadas por agentes autónomos sí calzan con el perfil que el programa
-busca. Vale la pena Recordarlo si la propuesta avanza y el financiamiento
+busca. Vale la pena recordarlo si la propuesta avanza y el financiamiento
 también.
 
 ## Cómo se postula

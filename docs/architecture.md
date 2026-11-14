@@ -1,8 +1,8 @@
-[English](architecture.md) · [Español](architecture.es.md)
+# MUCHI BFF Architecture
 
-# Muchi BFF Architecture
+**English** · [Español](architecture.es.md)
 
-Muchi's React experience, FastAPI Backend-for-Frontend (BFF), and API
+MUCHI's React experience, FastAPI backend-for-frontend (BFF), and API
 implementation live in this repository. The API can run as a separate service
 for search collection, queueing, workers, persistence, expiration and recovery.
 This page describes the browser-facing boundary and service flow.
@@ -25,7 +25,7 @@ flowchart LR
         bff --> presenter
     end
 
-    api["Muchi API<br/>searches and results"]
+    api["MUCHI API<br/>searches and results"]
     contract["OpenAPI contract"]
     secret["Secret Manager<br/>API bearer token"]
 
@@ -39,10 +39,10 @@ flowchart LR
 
 Cloud DNS resolves the public name. Firebase Hosting serves the compiled
 interface and sends `/api/*` requests to the BFF. The BFF validates public
-inputs, calls the Muchi domain, and uses the server-side API credential for
+inputs, calls the MUCHI domain, and uses the server-side API credential for
 requests across the repository boundary. React never receives that credential.
-The same service exposes MCP at `/mcp/` for agents. Its tools create Searches
-and read their Results through the Muchi domain, using the same token and API
+The same service exposes MCP at `/mcp/` for agents. Its tools create searches
+and read their results through the MUCHI domain, using the same token and API
 as the website.
 
 ## Why the BFF Exists
@@ -55,7 +55,7 @@ These rules are visible in [`bff/server/main.py`](../bff/server/main.py) and
 compiled client bundle.
 
 The BFF is not the search engine. It delegates search, stock and result
-operations to the Muchi domain, which calls the API service. Queue dispatch,
+operations to the MUCHI domain, which calls the API service. Queue dispatch,
 workers, persistence, TTL and queue recovery sit behind that service boundary
 in this codebase. The [API integration guide](api/README.md) documents the
 client, service roles and response shapes.
@@ -67,8 +67,8 @@ sequenceDiagram
     actor Person
     participant Web as React
     participant BFF as FastAPI BFF
-    participant Domain as Muchi domain
-    participant API as Muchi API
+    participant Domain as MUCHI domain
+    participant API as MUCHI API
 
     Person->>Web: Submit a list
     Web->>BFF: POST /api/searches + idempotency key
@@ -114,7 +114,7 @@ belong to the API's operational guide.
 ## Deployment Boundary
 
 The deployment script builds and deploys the BFF before publishing the new
-static Frontend. This order lets a new interface call routes the live BFF
+static frontend. This order lets a new interface call routes the live BFF
 already understands. The API service may deploy separately; its compatibility
 with the local client is described in the
 [API integration guide](api/README.md).

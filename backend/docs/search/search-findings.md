@@ -1,22 +1,22 @@
 # Search Findings
 
-**English** | [Español](search-findings.es.md)
+**English** · [Español](search-findings.es.md)
 
 ## Summary
 
 A simple query exposed the rest: searching for `Kuriboh` returned `Winged
 Kuriboh`, `Kuribon`, and `Token: Kuriboh`. The immediate cause was a source that
 did not compare names, but fixing it revealed eleven more issues in the API and
-five in the Front.
+five in the front.
 
 Almost all sit at the same seam: **what the store writes versus what the code
 thinks it wrote**. A store publishes a free-form title; the system infers the
 card, set, image, and comparable price group from that text. Each wrong inference
 creates a different defect, and several defects hid one another.
 
-This document covers the API. Front findings live in their own repository,
-because that is where the code they explain lives, and copying them here would
-make them stale: see [`docs/search-findings.es.md`](../../../docs/search-findings.es.md) in
+This document covers the API. Front findings live in their own document,
+beside the code they explain, because a copy here would grow stale: see
+[`docs/search-findings.md`](../../../docs/search-findings.md), for
 [`bff/`](../../../bff/) and [`frontend/`](../../../frontend/). All five came from an API
 change—`match=includes` returns different cards, not variants of one card—and
 that section lists them.
@@ -71,7 +71,7 @@ sources that did not pass through `MatchesCard`.
 
 Searching `Kuriboh` returned 34 offers, of which 4 were Kuriboh. The rest
 included `Winged Kuriboh`, `Kuribon`, `Kuribohrn`, `Sphere Kuriboh`, `Token:
-Kuriboh`, `The Flute of Summoning Kuriboh`, and `Performapal Kuribohble`.
+Kuriboh`, `the Flute of Summoning Kuriboh`, and `Performapal Kuribohble`.
 
 ### B2. Hyphens Also Appear Inside Names
 
@@ -219,7 +219,7 @@ every claim and lives in the Firestore record. Search options need to travel.
 `stores_only` was also read by nobody: it was only declared, assigned, and
 persisted, even though the contract required it. It was removed from `Options`,
 `Item`, Firestore, `openapi.yaml`, and the Bruno collection. **Order mattered:**
-the Front stopped sending it and was deployed first because `decodeJSON` uses
+the front stopped sending it and was deployed first because `decodeJSON` uses
 `DisallowUnknownFields`; removing it before that would have returned `400` for
 every search.
 

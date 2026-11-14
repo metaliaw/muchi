@@ -1,6 +1,6 @@
-[English](process-search.md) | **Español**
+# ProcessSearch convierte un despertar en una unidad reclamada
 
-# ProcessSearch Convierte un Despertar en una Unidad Reclamada
+[English](process-search.md) · **Español**
 
 `ProcessSearch` es el destino HTTP privado de Cloud Tasks. Cada invocación pide
 al worker reclamar el siguiente ítem disponible, consultar sus fuentes

@@ -1,10 +1,10 @@
 # Source Pacing
 
-**English** | [Español](source-pacing.es.md)
+**English** · [Español](source-pacing.es.md)
 
 ## Summary
 
-Muchi depends on sources it does not control. One store goes down, another is
+MUCHI depends on sources it does not control. One store goes down, another is
 slow, another asks for a pause, and another says it has nothing. Each response
 forces a decision: ask again, wait, stop asking for a while, or tell the user.
 
@@ -29,7 +29,7 @@ it keeps failing.
 
 ### 1. Nothing — Throttling
 
-A store returns **429**. Muchi gives it the thirty seconds it requested and does
+A store returns **429**. MUCHI gives it the thirty seconds it requested and does
 not record a strike.
 
 A 429 does not mean a store is sick; it means the store is alert enough to say
@@ -44,7 +44,7 @@ together cannot shorten the wait created by the first.
 A **5xx**, timeout, or dead connection is retried up to three times, with
 increasing delays and some randomness so two searches do not retry at once.
 
-If the source sends `Retry-After`, Muchi respects it up to a **30-second** cap.
+If the source sends `Retry-After`, MUCHI respects it up to a **30-second** cap.
 Longer waits stop looking like a brief pause and start looking like “come back
 later”; users should not have to watch a frozen screen for five minutes because a
 store asked them to.
@@ -69,7 +69,7 @@ eight-day outage: the [store that was down for eight days](../stores/store-down-
 still received five requests per minute, and each request consumed its timeout
 from the search that asked for it.
 
-This is still a mild penalty and the strongest one Muchi applies: only to a
+This is still a mild penalty and the strongest one MUCHI applies: only to a
 source that failed five times in a row, and one successful response erases it
 completely.
 
@@ -88,17 +88,17 @@ There is no probation, half-count, or lingering history. A store that failed
 four times and succeeds on the fifth returns to zero, just like a store that
 never failed.
 
-This is deliberate and worth defending. Muchi's sources are small Chilean
+This is deliberate and worth defending. MUCHI's sources are small Chilean
 stores: a deployment, a full hosting plan, or an overnight maintenance window
 can cause an outage. Punishing a source after it has recovered does not improve
-offers; it only makes Muchi slower to notice that the store is back.
+offers; it only makes MUCHI slower to notice that the store is back.
 
 ## What Is Never Punished
 
 Four responses may look like failures but are not. Confusing them is the most
 expensive mistake a system like this can make because all four are **honest**.
 
-| The source says | Muchi understands | And does not call it |
+| The source says | MUCHI understands | And does not call it |
 | --- | --- | --- |
 | “I do not have that card” | `not_found` | a failure |
 | “I do not know whether it is in stock” | `unknown` | “out of stock” |
@@ -110,14 +110,14 @@ The last case is the subtlest. Source filters—the game-by-set filter and
 not one that cannot help. That is why `sealed` is a `*bool`, not a `bool`: an
 absent value means yes.
 
-That is also why Muchi reports “no offers” only when **every** source answered.
+That is also why MUCHI reports “no offers” only when **every** source answered.
 If one source did not respond, the result is marked incomplete and names the
 missing sources. Saying “none” when someone did not answer claims knowledge we
 do not have.
 
 ## Who Is Actually Penalized
 
-Muchi does make a strict judgment, but not about stores: **it judges offers**.
+MUCHI does make a strict judgment, but not about stores: **it judges offers**.
 
 An offer **30% below the median** of its peers is marked `suspicious`. Peers are
 offers for the same card in the same currency, never another card or currency—a
@@ -126,7 +126,7 @@ dollar and a peso are not comparable just because of their numeric values.
 Two parts of this penalty matter:
 
 - **It is a mark, not a deletion.** The offer remains in the list with its price
-  and link. Muchi warns; the user decides.
+  and link. MUCHI warns; the user decides.
 - **It applies to the offer, not its publisher.** A store is not marked because
   one offer is unusual. The price is judged, not the person who posted it.
 
@@ -153,7 +153,7 @@ All these choices lean in the same direction, and the reason should be clear.
 someone a click and a moment of doubt. Hiding a store that has the card costs a
 purchase—and the caller never learns what they missed.
 
-Muchi is an intermediary between someone searching and stores that do not even
+MUCHI is an intermediary between someone searching and stores that do not even
 know it exists. An intermediary that is wrong by staying silent is worse than
 useless: its mistake is invisible.
 

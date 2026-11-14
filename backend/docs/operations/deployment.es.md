@@ -1,6 +1,6 @@
-# Despliegue con Gatos
+# Despliegue con gatos
 
-[English](deployment.md) | **Español**
+[English](deployment.md) · **Español**
 
 ## Resumen
 
@@ -20,7 +20,7 @@ deploy.cmd
 No hay despliegue automático desde GitHub. Cada despliegue sale de una máquina,
 con la sesión y los [permisos](#permisos) de quien lo ejecuta.
 
-## Los Cuatro Componentes
+## Los cuatro componentes
 
 En Unix también puedes desplegar cada componente por separado. `deploy.sh` los
 orquesta en este mismo orden:
@@ -38,7 +38,7 @@ desplegado: requieren que exista, pero no vuelven a desplegarlo.
 Un cambio de código sólo necesita los tres últimos. La infraestructura casi nunca
 cambia, y separarla también reduce los permisos del despliegue diario.
 
-## Qué Hace cada Script
+## Qué hace cada script
 
 `deploy-infra.sh` habilita los servicios, reutiliza o crea cuentas, Firestore y
 la cola, y solicita los TTL de las cinco colecciones. Un Firestore existente
@@ -106,7 +106,7 @@ proyecto, región o referencia de Secret Manager:
 
 Agrega `--dry-run` para revisar los comandos sin cambios en GCP.
 
-## El Token
+## El token
 
 Ambos servicios reciben la referencia viva `muchi-api-token:latest`: cada
 instancia nueva lee la última versión habilitada, así que rotar el secreto no
@@ -127,7 +127,7 @@ Rotar el secreto no basta por sí solo: el
 explica por qué una rotación correcta también debe mover tráfico y actualizar a
 todos los consumidores.
 
-## Lo que Viaja y sus Límites
+## Lo que viaja y sus límites
 
 Se incluyen las tiendas de `config/stores.yaml` en el código desplegado; el
 runtime Go las lee desde `serverless_function_source_code/config/stores.yaml`.
@@ -138,7 +138,7 @@ concurrentes. Las tareas HTTP tienen un plazo de 1800 segundos
 (`MUCHI_TASK_DEADLINE_SECONDS`), para completar búsquedas Jumpseller con
 paginación extensa. En local, usa el flujo asíncrono para estas búsquedas.
 
-## La Salida
+## La salida
 
 Incluye gatos y estados, junto con el progreso y los errores nativos de gcloud.
 Un error detiene el script; los recursos ya creados se conservan para reintentar.

@@ -1,14 +1,14 @@
+# Arquitectura del BFF de MUCHI
+
 [English](architecture.md) · **Español**
 
-# Arquitectura del BFF de Muchi
-
-La experiencia React de Muchi, el Backend-for-Frontend (BFF) en FastAPI y la
+La experiencia React de MUCHI, el backend-for-frontend (BFF) en FastAPI y la
 implementación de la API viven en este repositorio. La API puede correr como
-un servicio separado para recibir búsquedas, procesar la Cola con Workers,
+un servicio separado para recibir búsquedas, procesar la cola con workers,
 persistir resultados, aplicar caducidad y recuperarse de fallos. Esta página
-describe la frontera con el Navegador y el recorrido entre servicios.
+describe la frontera con el navegador y el recorrido entre servicios.
 
-## El Recorrido Público
+## El recorrido público
 
 ```mermaid
 flowchart LR
@@ -26,7 +26,7 @@ flowchart LR
         bff --> presenter
     end
 
-    api["API de Muchi<br/>búsquedas y resultados"]
+    api["API de MUCHI<br/>búsquedas y resultados"]
     contract["Contrato OpenAPI"]
     secret["Secret Manager<br/>token Bearer de API"]
 
@@ -38,19 +38,19 @@ flowchart LR
     secret -.-> bff
 ```
 
-Cloud DNS resuelve el nombre público. Firebase Hosting sirve la Interfaz
+Cloud DNS resuelve el nombre público. Firebase Hosting sirve la interfaz
 compilada y envía las peticiones `/api/*` al BFF. El BFF valida entradas
-públicas, llama al dominio Muchi y usa la credencial de API del lado servidor
+públicas, llama al dominio MUCHI y usa la credencial de API del lado servidor
 para cruzar la frontera entre repositorios. React nunca recibe esa credencial.
 
-El mismo Servicio expone MCP en `/mcp/` para Agentes. Sus herramientas crean
-Búsquedas y leen sus Resultados a través del Dominio Muchi; usan el mismo
-Token y la misma API que el Sitio.
+El mismo servicio expone MCP en `/mcp/` para agentes. Sus herramientas crean
+búsquedas y leen sus resultados a través del dominio MUCHI; usan el mismo
+token y la misma API que el sitio.
 
-## Para Qué Existe el BFF
+## Para qué existe el BFF
 
-El BFF mantiene la autenticación de API fuera del Navegador y da a React
-respuestas adaptadas a la Interfaz. También posee los límites públicos y las
+El BFF mantiene la autenticación de API fuera del navegador y da a React
+respuestas adaptadas a la interfaz. También posee los límites públicos y las
 decisiones de presentación sobre orden de ofertas, etiquetas de stock y
 contenido del carrito. Estas reglas se pueden leer en
 [`bff/server/main.py`](../bff/server/main.py) y
@@ -58,21 +58,21 @@ contenido del carrito. Estas reglas se pueden leer en
 paquete compilado del cliente.
 
 El BFF no es el buscador. Delega las operaciones de búsqueda, stock y
-resultados al dominio Muchi, que llama al servicio de API. La Cola, los
-Workers, la Persistencia, el TTL y la recuperación quedan detrás de esa
+resultados al dominio MUCHI, que llama al servicio de API. La cola, los
+workers, la persistencia, el TTL y la recuperación quedan detrás de esa
 frontera de servicio en este código. La
 [guía de integración con la API](api/README.es.md) documenta el cliente, los
 roles de servicio y las formas de respuesta.
 
-## Una Búsqueda a Través del BFF
+## Una búsqueda a través del BFF
 
 ```mermaid
 sequenceDiagram
     actor Person as Persona
     participant Web as React
     participant BFF as BFF FastAPI
-    participant Domain as Dominio Muchi
-    participant API as API de Muchi
+    participant Domain as Dominio MUCHI
+    participant API as API de MUCHI
 
     Person->>Web: Envía una lista
     Web->>BFF: POST /api/searches + clave de idempotencia
@@ -93,7 +93,7 @@ sequenceDiagram
 La API persiste el trabajo lento antes de responder. El BFF devuelve un estado
 inicial y luego combina estado y páginas de resultados durante el sondeo. La
 clave de idempotencia permite reintentar una creación incierta; la API posee
-la idempotencia de los Workers y el comportamiento de la Cola.
+la idempotencia de los workers y el comportamiento de la cola.
 
 ## Entrypoints del BFF
 
@@ -102,28 +102,28 @@ en la [guía de entrypoints del BFF](bff/README.es.md). El índice se organiza
 por las tareas que habilita cada ruta, desde servir React hasta crear y presentar
 búsquedas.
 
-## Seguridad y Operación
+## Seguridad y operación
 
-El Navegador llama al BFF desde el mismo origen público que la Aplicación. El
+El navegador llama al BFF desde el mismo origen público que la aplicación. El
 BFF valida las formas de entrada y conserva el token Bearer en su entorno de
-servidor. La API autentica las llamadas protegidas. Las identidades de Workers
+servidor. La API autentica las llamadas protegidas. Las identidades de workers
 y del Scheduler están fuera de esta frontera y se explican en la arquitectura
 de la API.
 
 Cloud Run puede escalar el BFF a cero, a cambio de un arranque frío en la
 primera petición. Se monitorean latencia, errores, fallos de la API, acceso al
-Secreto y salud del BFF. Las métricas de Cola, Workers y fuentes externas
+secreto y salud del BFF. Las métricas de cola, workers y fuentes externas
 pertenecen a la operación de la API.
 
-## Frontera de Despliegue
+## Frontera de despliegue
 
-El script compila y despliega el BFF antes de publicar el Front estático nuevo.
-Ese orden permite que la nueva Interfaz llame rutas que el BFF activo ya
+El script compila y despliega el BFF antes de publicar el front estático nuevo.
+Ese orden permite que la nueva interfaz llame rutas que el BFF activo ya
 conoce. El servicio de API puede desplegarse por separado; la
 [guía de integración con la API](api/README.es.md) describe su compatibilidad
 con el cliente local.
 
 Consulta [`deploy.sh`](../deploy.sh), [`cloudbuild.yaml`](../cloudbuild.yaml)
-y [El Front y su frontera](web-migration.es.md) para los detalles de despliegue
+y [El front y su frontera](web-migration.es.md) para los detalles de despliegue
 de este repositorio. La [guía MCP](mcp.es.md) describe las herramientas y su
-Forma de Conexión.
+forma de conexión.

@@ -1,31 +1,31 @@
-[English](reported-purchases.md) · [Español](reported-purchases.es.md)
+# Compras informadas
 
-# Compras Informadas
+[English](reported-purchases.md) · **Español**
 
 Septiembre 2026 · lo que hace el carrito hoy, un paso más allá de una lista de enlaces
 
-Muchi todavía no compra por ti. Lo que cambió es que ahora recuerda a dónde
+MUCHI todavía no compra por ti. Lo que cambió es que ahora recuerda a dónde
 fuiste a comprar, y te pregunta qué pasó cuando vuelves.
 
-## Por Qué el Front No Puede Saberlo Solo
+## Por qué el front no puede saberlo solo
 
-Cuando sigues el enlace al carrito de una tienda, sales de Muchi. El pago
+Cuando sigues el enlace al carrito de una tienda, sales de MUCHI. El pago
 ocurre en el dominio de la tienda, y el navegador no deja que un sitio lea a
-otro. Una tienda Shopify tampoco devuelve a nadie a Muchi después de pagar,
+otro. Una tienda Shopify tampoco devuelve a nadie a MUCHI después de pagar,
 salvo que su dueño instale algo para eso. Así que el front no puede ver si
 compraste ni qué número te dio la tienda.
 
-La única persona que lo sabe eres tú. Muchi pregunta, y anota tu respuesta
+La única persona que lo sabe eres tú. MUCHI pregunta, y anota tu respuesta
 como exactamente eso: tu respuesta.
 
-## El Flujo
+## El flujo
 
 ```mermaid
 sequenceDiagram
     participant P as Persona
     participant W as Carrito (React)
     participant B as BFF
-    participant A as API de Muchi
+    participant A as API de MUCHI
     participant S as Tienda
 
     P->>W: Comprar en Tienda X
@@ -50,7 +50,7 @@ stateDiagram-v2
     reported --> [*]
 ```
 
-1. **Comprar en Tienda X.** Un botón por tienda en el carrito. Manda solo las
+1. **Comprar en tienda X.** Un botón por tienda en el carrito. Manda solo las
    líneas de esa tienda, con una clave de idempotencia nueva, y la API anota
    un pedido `linked`. El enlace es el carrito de la tienda cuando lo tiene;
    si no, la página del primer producto, y el resto de las líneas siguen en
@@ -59,7 +59,7 @@ stateDiagram-v2
    ventana abierta después de esperar a un servidor. El carrito abre primero
    una pestaña vacía y la manda a la tienda cuando la API responde; si la API
    falla, la pestaña se cierra y el error aparece bajo la tienda.
-3. **De vuelta en Muchi.** La tienda ahora pregunta "¿Terminaste la compra?
+3. **De vuelta en MUCHI.** La tienda ahora pregunta "¿terminaste la compra?
    Número de pedido", con un enlace para volver a la tienda si se cerró la
    pestaña.
 4. **Ya compré.** El número va a la API, que mueve el pedido a `reported`.
@@ -68,7 +68,7 @@ stateDiagram-v2
 5. **Listo.** La tienda muestra "Compra informada · pedido #1042". Dice
    *informada*, nunca *confirmada*: nadie lo comprobó con la tienda.
 
-## Qué Vive Dónde
+## Qué vive dónde
 
 | Pieza | Lugar | Contiene |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ stateDiagram-v2
 tienda. El pedido vive en el servicio de API; el token nunca llega al
 navegador.
 
-## Qué No Hace
+## Qué no hace
 
 - **No compra.** El pago, la dirección y la tarjeta quedan entre tú y la
   tienda.
@@ -94,11 +94,11 @@ navegador.
   confirma con el webhook de la propia tienda. Este flujo es para todas las
   demás.
 
-## Por Qué Esto Primero
+## Por qué esto primero
 
 Funciona hoy en todas las tiendas y para todos los juegos, sin automatizar
 navegadores, sin pelear con protecciones anti-bots y sin que pase dinero por
-Muchi. También le da a [Cuando Muchi Compre](when-muchi-buys.es.md) su primer
+MUCHI. También le da a [Cuando MUCHI compre](when-muchi-buys.es.md) su primer
 número real: cuánta gente llega al carrito de una tienda, y cuántos vuelven
 diciendo que compraron.
 
