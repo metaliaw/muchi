@@ -4,7 +4,8 @@ import '../styles/CommunityPanel.css'
 
 // Quienes escriben MUCHI. Las Redes de MUCHI viven en el Pie; estas son Personas.
 const AUTHORS = [
-  { name: 'metaliaw', url: 'https://github.com/metaliaw' },
+  // Firma con el nombre de su perfil; la dirección lleva el de la cuenta.
+  { name: 'Murky', url: 'https://github.com/metaliaw' },
   { name: 'cangrejometralleta', url: 'https://github.com/cangrejometralleta' },
 ]
 
