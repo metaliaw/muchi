@@ -7,6 +7,7 @@ import {
 } from '@shared/search.js'
 import { askLocation, distanceKm, sortByDistance } from '@shared/nearby.js'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/OfferList.css'
 
 const variantOf = (offer) => {
@@ -32,6 +33,7 @@ export default function OfferList({
   advertiseGroups = false, staleOfferIds = [], units = {}, onUnitsChange,
   onLook, onConfirm, onCheap, onDetail, renderAdvertisement,
 }) {
+  const { t } = useWords()
   // El Reparto y los Selectores Leen las Copias vigentes, no las del Render.
   const liveUnits = useRef(units)
   liveUnits.current = units
@@ -76,15 +78,14 @@ export default function OfferList({
   const [origin, setOrigin] = useState(null)
   const [nearby, setNearby] = useState(true)
   const [locating, setLocating] = useState(false)
-  const [nearbyNotice, setNearbyNotice] = useState('')
+  const [nearbyDenied, setNearbyDenied] = useState(false)
   async function locate() {
     setLocating(true)
     const found = await askLocation()
     setOrigin(found)
     setLocating(false)
     setNearby(Boolean(found))
-    setNearbyNotice(found ? ''
-      : 'No pude saber dónde estás: el permiso se negó o el navegador no lo ofrece. Queda el orden por precio.')
+    setNearbyDenied(!found)
   }
   function toggleNearby() {
     if (!origin) return locate()
@@ -149,7 +150,7 @@ export default function OfferList({
   }
 
   const lookable = (card, title) => ({
-    className: 'mu-mirable', tabIndex: 0, role: 'button', title: `Mira ${title}`,
+    className: 'mu-mirable', tabIndex: 0, role: 'button', title: t('offers.look', { name: title }),
     onMouseEnter: () => onLook?.(card), onFocus: () => onLook?.(card),
     onClick: () => onLook?.(card),
     onKeyDown: (event) => { if (event.key === 'Enter') onLook?.(card) },
@@ -160,13 +161,13 @@ export default function OfferList({
       <section>
         {items.length > 0 && (
           <div className="mu-panel mu-lista">
-            <h2>Cartas de la lista</h2>
+            <h2>{t('offers.list.title')}</h2>
             {items.map((item) => (
               <p key={item.position} className="mu-lista-fila">
                 <span {...lookable({ name: item.name }, item.name)}>
                   <strong>{item.quantity}×</strong> {item.name}
                 </span>
-                <span className="mu-caption">{item.offers} ofertas</span>
+                <span className="mu-caption">{t('offers.count', { count: item.offers })}</span>
               </p>
             ))}
           </div>
@@ -177,11 +178,11 @@ export default function OfferList({
         {offers.length > 0 && (
           <div className="mu-filtros">
             <label className="mu-filtro">
-              <span>Repartir por</span>
+              <span>{t('offers.spread')}</span>
               <select value={criterion} onChange={(event) => setCriterion(event.target.value)}>
-                <option value={BY_PRICE}>La más barata</option>
-                {editions.length > 1 && <option value={BY_EDITION}>Una sola edición</option>}
-                <option value={BY_STORE}>Concentrar en una tienda</option>
+                <option value={BY_PRICE}>{t('offers.by.price')}</option>
+                {editions.length > 1 && <option value={BY_EDITION}>{t('offers.by.edition')}</option>}
+                <option value={BY_STORE}>{t('offers.by.store')}</option>
               </select>
             </label>
           </div>
@@ -191,27 +192,27 @@ export default function OfferList({
             <button type="button" className="mu-cerca" disabled={locating} aria-pressed={sortedNearby}
                     onClick={toggleNearby}>
               <span aria-hidden="true">📍</span>{' '}
-              {locating ? 'Buscando…' : sortedNearby ? 'Ordenar por precio' : 'Cerca mío'}
+              {locating ? t('offers.locating') : sortedNearby ? t('offers.sort_price') : t('offers.nearby')}
             </button>
           </div>
         )}
-        {nearbyNotice && <p className="mu-aviso" role="status">{nearbyNotice}</p>}
+        {nearbyDenied && <p className="mu-aviso" role="status">{t('offers.nearby.denied')}</p>}
         {(editions.length > 1 || variants.length > 1) && (
           <div className="mu-filtros">
             {editions.length > 1 && (
               <label className="mu-filtro">
-                <span>Edición</span>
+                <span>{t('offers.edition')}</span>
                 <select value={edition} onChange={(event) => setEdition(event.target.value)}>
-                  <option value="">Todas</option>
+                  <option value="">{t('offers.all')}</option>
                   {editions.map((value) => <option key={value} value={value}>{value}</option>)}
                 </select>
               </label>
             )}
             {variants.length > 1 && (
               <label className="mu-filtro">
-                <span>Variante</span>
+                <span>{t('offers.variant')}</span>
                 <select value={variant} onChange={(event) => setVariant(event.target.value)}>
-                  <option value="">Todas</option>
+                  <option value="">{t('offers.all')}</option>
                   {variants.map((value) => <option key={value} value={value}>{variantNames[value]}</option>)}
                 </select>
               </label>
@@ -221,19 +222,19 @@ export default function OfferList({
         {offers.length > 0 && (
           <div className="mu-fichas">
             <div className="mu-panel mu-ficha">
-              <span className="mu-caption">Menor observado</span>
+              <span className="mu-caption">{t('offers.lowest')}</span>
               <strong>{formatClp(summary?.lowest_clp)}</strong>
             </div>
             <div className="mu-panel mu-ficha">
-              <span className="mu-caption">Ofertas</span><strong>{summary?.offers}</strong>
+              <span className="mu-caption">{t('offers.offers')}</span><strong>{summary?.offers}</strong>
             </div>
             {grouped && (
               <div className="mu-panel mu-ficha">
-                <span className="mu-caption">Cartas</span><strong>{groups.length}</strong>
+                <span className="mu-caption">{t('offers.cards')}</span><strong>{groups.length}</strong>
               </div>
             )}
             <div className="mu-panel mu-ficha">
-              <span className="mu-caption">Tiendas</span><strong>{summary?.stores}</strong>
+              <span className="mu-caption">{t('offers.stores')}</span><strong>{summary?.stores}</strong>
             </div>
           </div>
         )}
@@ -241,7 +242,7 @@ export default function OfferList({
           <Fragment key={group.card}>
             {(grouped || advertiseGroups) && (
               <h2 className="mu-grupo">{group.name}{' '}
-                <span className="mu-caption">{group.rows.length} ofertas</span>
+                <span className="mu-caption">{t('offers.count', { count: group.rows.length })}</span>
               </h2>
             )}
             {advertiseGroups && renderAdvertisement?.(group)}
@@ -260,37 +261,37 @@ export default function OfferList({
                          onMouseEnter={() => cheerCheap(offer)}>
                   {canBuy ? (
                     <input type="checkbox" className="mu-elige" checked={count > 0}
-                           aria-label={`Compra ${offer.card_name} en ${offer.store}`}
+                           aria-label={t('offers.buy', { card: offer.card_name, store: offer.store })}
                            onChange={(event) => toggleOffer(group, offer, event.target.checked)} />
                   ) : offer.offer_id ? (
                     <span className="mu-elige mu-elige--fuera" aria-hidden="true"
-                          title={stale ? 'Oferta desactualizada' : 'Agotada: no se puede comprar'}></span>
+                          title={stale ? t('offers.stale_title') : t('offers.soldout_title')}></span>
                   ) : null}
                   {canBuy ? (
                     <div className={`mu-copias${count ? '' : ' vacia'}`}>
                       <button type="button" className="mu-copias__paso" disabled={!count}
-                              aria-label={`Una copia menos en ${offer.store}`}
+                              aria-label={t('offers.less', { store: offer.store })}
                               onClick={() => stepUnits(offer, -1)}>−</button>
                       <label className="mu-copias__cuenta">
                         <input type="number" min="0" max={topFor(offer)} step="1" value={count}
-                               aria-label={`Copias de ${offer.card_name} en ${offer.store}`}
+                               aria-label={t('offers.copies_of', { card: offer.card_name, store: offer.store })}
                                onChange={(event) => countUnits(offer, event.target.value)} />
                         {limitOf(offer) ? (
                           <span className="mu-copias__total"
-                                title={stock ? `${offer.store} declara ${stock}`
-                                             : `${offer.store} no dice cuántas quedan: una hasta que lo diga`}>
+                                title={stock ? t('offers.declares', { store: offer.store, count: stock })
+                                             : t('offers.undeclared', { store: offer.store })}>
                             / {limitOf(offer)}
                           </span>
                         ) : null}
                       </label>
                       <button type="button" className="mu-copias__paso"
-                              aria-label={`Una copia más en ${offer.store}`}
+                              aria-label={t('offers.more', { store: offer.store })}
                               onClick={() => stepUnits(offer, 1)}>+</button>
-                      <span className="mu-copias__rotulo">Copias</span>
+                      <span className="mu-copias__rotulo">{t('offers.copies')}</span>
                     </div>
                   ) : offer.offer_id ? (
                     <span className="mu-copias mu-copias--fuera">
-                      <span className="mu-copias__rotulo">{stale ? 'Desactualizada' : 'Agotada'}</span>
+                      <span className="mu-copias__rotulo">{stale ? t('offers.stale') : t('offers.soldout')}</span>
                     </span>
                   ) : null}
                   <div className="mu-oferta-cuerpo">
@@ -302,24 +303,24 @@ export default function OfferList({
                       {(offer.pills || []).map((pill) => (
                         <span key={pill.text} className={`mu-pill ${pill.kind || ''}`}>{pill.text}</span>
                       ))}
-                      {offer.best && <span className="mu-pill mejor">🐾 el mas barato</span>}
+                      {offer.best && <span className="mu-pill mejor">{t('offers.cheapest')}</span>}
                     </div>
                     {offer.locations?.length === 1 ? (
-                      <p className="mu-retiros"><span aria-hidden="true">📍</span> Retiro: {offer.locations[0]}</p>
+                      <p className="mu-retiros"><span aria-hidden="true">📍</span> {t('offers.pickup', { place: offer.locations[0] })}</p>
                     ) : offer.locations?.length ? (
                       <details className="mu-retiros">
-                        <summary><span aria-hidden="true">📍</span> Retiro: {offer.locations[0]}{' '}
+                        <summary><span aria-hidden="true">📍</span> {t('offers.pickup', { place: offer.locations[0] })}{' '}
                           <span className="mu-retiros__mas">
-                            · +{offer.locations.length - 1} {offer.locations.length === 2 ? 'retiro' : 'retiros'}
+                            · {t('offers.more_pickups', { count: offer.locations.length - 1 })}
                           </span>
                         </summary>
                         <ul>{offer.locations.map((location) => <li key={location}>{location}</li>)}</ul>
                       </details>
                     ) : null}
-                    {kmTo(offer) !== null && <p className="mu-caption">A {kmTo(offer)} km de ti</p>}
+                    {kmTo(offer) !== null && <p className="mu-caption">{t('offers.km', { km: kmTo(offer) })}</p>}
                     {offer.note && <p className="mu-caption">{offer.note}</p>}
                     {hasStoreCatalog(offer) ? (
-                      <button type="button" className="mu-detalle-boton" onClick={() => onDetail?.(offer)}>Ver detalle</button>
+                      <button type="button" className="mu-detalle-boton" onClick={() => onDetail?.(offer)}>{t('offers.detail')}</button>
                     ) : (
                       <a href={offer.url} target="_blank" rel="noopener noreferrer">{offer.action} →</a>
                     )}

@@ -384,6 +384,9 @@ for someone who came to learn. The Spanish index is at
   fixes and remaining questions across the API and BFF boundary.
 - 📣 [Advertising, End to End](docs/advertising.md): identifiers, the path
   to the first ad, Google's review requirements and troubleshooting.
+- 🌍 [Two Languages, the Words Kept Outside](docs/internationalization.md): how the
+  site speaks Spanish and English with its sentences in catalogs outside the
+  code, how the language reaches the server and what is not translated.
 - 📍 [The Location That Never Leaves the Browser](docs/location-privacy.md): how
   "Near me" sorts offers with a point only the browser holds, what that
   guarantees and what it does not cover.

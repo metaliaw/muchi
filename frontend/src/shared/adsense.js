@@ -1,3 +1,4 @@
+import { sayDefault } from './words.js'
 let scriptLoad = null
 
 /** Carga AdSense una sola vez aunque varios Componentes lo soliciten. */
@@ -7,7 +8,7 @@ export function loadAds(client) {
   // Sin Cliente no hay Publicidad: pedirle el Script a Google así es un 400, y
   // cachear ese Fallo dejaría fuera al Cliente real cuando llegue la Config.
   if (!client?.startsWith('ca-pub-')) {
-    return Promise.reject(new Error('AdSense no está configurado.'))
+    return Promise.reject(new Error(sayDefault('ads.missing')))
   }
 
   // El Script del head ya dejó la Cola lista: no hay nada que Cargar.

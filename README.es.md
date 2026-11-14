@@ -397,6 +397,9 @@ sugerido para quien llega a aprender. El índice en inglés está en
 - 📣 [La publicidad, de punta a punta](docs/advertising.es.md): los identificadores,
   el flujo hasta el primer anuncio, lo que la revisión de Google mira y qué
   hacer cuando algo no anda.
+- 🌍 [Dos idiomas, las palabras por fuera](docs/internationalization.es.md): cómo el
+  sitio habla español e inglés con las frases en catálogos fuera del código,
+  cómo viaja el idioma hasta el servidor y qué no se traduce.
 - 📍 [La ubicación que no sale del navegador](docs/location-privacy.es.md): cómo
   «Cerca mío» ordena las ofertas con un punto que solo el navegador tiene, qué
   garantiza eso y qué no cubre.

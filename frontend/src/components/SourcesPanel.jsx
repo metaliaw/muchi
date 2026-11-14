@@ -2,28 +2,24 @@
 import { useState } from 'react'
 import { readSources } from '@shared/api.js'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/SourcesPanel.css'
 
-const SOURCE_LABELS = {
-  ok: 'Disponible', available: 'Disponible', unavailable: 'No disponible',
-  unknown: 'Sin confirmar', failed: 'Falló',
-}
-const COLUMN_LABELS = {
-  source: 'Fuente', status: 'Estado', last_success: 'Último acierto',
-  last_failure: 'Último fallo', consecutive_failures: 'Fallos seguidos',
-  latency_ms: 'Demora', circuit_open_until: 'Descansa hasta',
-}
-const showColumn = (key) => COLUMN_LABELS[key] || key
-function showValue(key, value) {
-  if (key === 'status') return SOURCE_LABELS[value] || 'Estado desconocido'
+const STATUSES = new Set(['ok', 'available', 'unavailable', 'unknown', 'failed'])
+const COLUMNS = new Set(['source', 'status', 'last_success', 'last_failure',
+                         'consecutive_failures', 'latency_ms', 'circuit_open_until'])
+const showColumn = (t, key) => (COLUMNS.has(key) ? t(`sources.column.${key}`) : key)
+function showValue(t, key, value) {
+  if (key === 'status') return t(`sources.status.${STATUSES.has(value) ? value : 'other'}`)
   if (key === 'latency_ms') return value === null ? '—' : `${value} ms`
   if (key.startsWith('last_') || key === 'circuit_open_until') {
-    return value ? new Date(value).toLocaleString('es-CL') : '—'
+    return value ? new Date(value).toLocaleString(t('format.date')) : '—'
   }
   return value === null || value === '' ? '—' : String(value)
 }
 
 export default function SourcesPanel({ onNerd }) {
+  const { t } = useWords()
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
   const [open, setOpen] = useState(false)
@@ -47,15 +43,15 @@ export default function SourcesPanel({ onNerd }) {
     <Scope name="SourcesPanel">
       <section className="mu-panel">
         <button className="mu-ghost" aria-expanded={open} onClick={toggle}>
-          {open ? '▾' : '▸'} Estadísticas para nerds
+          {open ? '▾' : '▸'} {t('sources.toggle')}
         </button>
         {open && error && <p className="mu-aviso error">{error}</p>}
         {open && rows?.length > 0 && (
           <table>
-            <thead><tr>{columns.map((key) => <th key={key}>{showColumn(key)}</th>)}</tr></thead>
+            <thead><tr>{columns.map((key) => <th key={key}>{showColumn(t, key)}</th>)}</tr></thead>
             <tbody>
               {rows.map((row, index) => (
-                <tr key={index}>{columns.map((key) => <td key={key}>{showValue(key, row[key])}</td>)}</tr>
+                <tr key={index}>{columns.map((key) => <td key={key}>{showValue(t, key, row[key])}</td>)}</tr>
               ))}
             </tbody>
           </table>

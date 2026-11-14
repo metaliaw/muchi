@@ -4,12 +4,14 @@ import { formatClp, linkStoreOrder, newKey, readCartWithUnits, reportStoreOrder 
 import { buildLinkItems, cleanStoreOrder, readPurchases, rememberPurchases } from '@shared/purchase.js'
 import { STORE_SHIPPING_GUESS } from '@shared/search.js'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/CartPanel.css'
 
 export default function CartPanel({
   searchId, match = 'exact', units = {}, offers = [], docked = false,
   repositoryUrl = '', ready = false, open = false, onOpenChange, onRemoveOffer, onStaleOffers,
 }) {
+  const { t } = useWords()
   const [plan, setPlan] = useState(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -77,7 +79,7 @@ export default function CartPanel({
     const order = purchases[store]
     const number = cleanStoreOrder(numbers[store])
     if (!order || !number) {
-      flag(setPurchaseError, store, 'Escribe el número de pedido que te mostró la tienda.')
+      flag(setPurchaseError, store, t('cart.report.missing'))
       return
     }
     flag(setBusy, store, true)
@@ -97,9 +99,9 @@ export default function CartPanel({
       <aside className={classes}>
         <button className="mu-carrito__tirador" type="button" aria-expanded={open}
                 onClick={() => onOpenChange?.(!open)}
-                aria-label={open ? 'Cerrar el carrito' : 'Abrir el carrito'}>
+                aria-label={open ? t('cart.close') : t('cart.open')}>
           <span className="mu-carrito__icono" aria-hidden="true">🛒</span>
-          <span className="mu-carrito__dicho">Carrito en CLP</span>
+          <span className="mu-carrito__dicho">{t('cart.title')}</span>
           <span className="mu-carrito__flecha" aria-hidden="true">✕</span>
         </button>
         <div className="mu-carrito__cuerpo">
@@ -108,60 +110,59 @@ export default function CartPanel({
               {!ready && (
                 <p className="mu-aviso mu-obra">
                   <span aria-hidden="true">⚠️</span>
-                  {' '}Todavía no compramos por ti: el carrito reparte tu lista entre
-                  tiendas, te lleva al carrito de cada una y, al volver, anotas el
-                  número de pedido para no perder la cuenta.{' '}
+                  {' '}{t('cart.wip')}{' '}
                   {repositoryUrl
-                    ? <a href={`${repositoryUrl}/issues/new`} target="_blank" rel="noopener noreferrer">Cuéntanos qué te pasó</a>
-                    : <span>Cuéntanos cualquier cosa que veas rara.</span>}
+                    ? <a href={`${repositoryUrl}/issues/new`} target="_blank" rel="noopener noreferrer">{t('cart.tell')}</a>
+                    : <span>{t('cart.tell_plain')}</span>}
                 </p>
               )}
               {error ? <p className="mu-aviso error">{error}</p>
-                : loading ? <p className="mu-caption">Calculando…</p> : null}
+                : loading ? <p className="mu-caption">{t('cart.loading')}</p> : null}
               {staleOffers.length > 0 && (
                 <div className="mu-aviso error">
-                  <p>Hay ofertas que ya no existen. Quítalas del carrito antes de terminar la compra.</p>
+                  <p>{t('cart.stale')}</p>
                   {staleOffers.map((offerId) => (
                     <button key={offerId} className="mu-boton" type="button" onClick={() => onRemoveOffer?.(offerId)}>
-                      Quitar {offerFor(offerId)?.card_name || `oferta ${offerId}`} {offerFor(offerId)?.store || ''}
+                      {t('cart.remove', { name: offerFor(offerId)?.card_name || t('cart.offer', { id: offerId }),
+                                          store: offerFor(offerId)?.store || '' })}
                     </button>
                   ))}
                 </div>
               )}
               {plan && !loading && (
                 <>
-                  <p className="mu-caption">Usa ofertas sin alertas de precio ni stock agotado.</p>
-                  <p className="mu-total">Total de las cartas: {formatClp(plan.cards_cost)}</p>
+                  <p className="mu-caption">{t('cart.uses')}</p>
+                  <p className="mu-total">{t('cart.total', { amount: formatClp(plan.cards_cost) })}</p>
                   {plan.stores.map((store) => {
                     const purchase = purchases[store.store]
                     return (
                       <div key={store.store} className="mu-tienda">
                         <h3>{store.store}</h3>
                         <p className="mu-caption">
-                          {store.cards} cartas · {formatClp(store.subtotal)} · Envío aparte
+                          {t('cart.store_line', { cards: store.cards, subtotal: formatClp(store.subtotal) })}
                         </p>
                         <div className="mu-compra">
                           {!purchase ? (
                             <button className="mu-boton" type="button"
                                     disabled={busy[store.store] || purchaseBlocked} onClick={() => goBuy(store)}>
-                              Comprar en {store.store}
+                              {t('cart.buy', { store: store.store })}
                             </button>
                           ) : purchase.status === 'linked' ? (
                             <form className="mu-compra__informe" onSubmit={(event) => report(event, store.store)}>
                               <label>
-                                ¿Terminaste la compra? Número de pedido
+                                {t('cart.report.label')}
                                 <input value={numbers[store.store] || ''} maxLength={64} autoComplete="off"
                                        placeholder="#1042"
                                        onChange={(event) => flag(setNumbers, store.store, event.target.value)} />
                               </label>
                               <span className="mu-compra__acciones">
-                                <button className="mu-boton" type="submit" disabled={busy[store.store]}>Ya compré</button>
-                                <a href={purchase.url} target="_blank" rel="noopener noreferrer">Volver a la tienda</a>
+                                <button className="mu-boton" type="submit" disabled={busy[store.store]}>{t('cart.report.done')}</button>
+                                <a href={purchase.url} target="_blank" rel="noopener noreferrer">{t('cart.report.back')}</a>
                               </span>
                             </form>
                           ) : (
                             <p className="mu-caption mu-compra__hecha">
-                              ✓ Compra informada · pedido {purchase.store_order}
+                              {t('cart.reported', { order: purchase.store_order })}
                             </p>
                           )}
                           {purchaseError[store.store] && <p className="mu-aviso error">{purchaseError[store.store]}</p>}
@@ -183,12 +184,11 @@ export default function CartPanel({
                     )
                   })}
                   {plan.missing.length > 0 && (
-                    <p className="mu-caption">Sin oferta apta: {plan.missing.join(', ')}</p>
+                    <p className="mu-caption">{t('cart.missing', { cards: plan.missing.join(', ') })}</p>
                   )}
                   {plan.short.map((row) => (
                     <p key={row.card_name} className="mu-aviso">
-                      {row.card_name}: faltan {row.units} {row.units === 1 ? 'copia' : 'copias'} — las
-                      tiendas contadas no tienen tantas.
+                      {t('cart.short', { card: row.card_name, count: row.units })}
                     </p>
                   ))}
                 </>

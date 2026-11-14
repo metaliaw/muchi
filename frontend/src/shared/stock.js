@@ -10,6 +10,7 @@
  * `server/presenter.py`, con lo que el Front Averiguó y lo que el Servicio
  * Tenga que averiguar todavía.
  */
+import { sayDefault } from './words.js'
 
 // Shopify Sirve cada Producto en su misma Dirección con `.js` al final. El
 // Camino `/products/<handle>` es la Firma: otras Plataformas también Llevan
@@ -184,8 +185,7 @@ export function readFreshChecks(searchId, freshSeconds, now = Date.now(),
 }
 
 /** Hace cuánto, dicho como lo diría alguien. */
-export function sayAge(seconds) {
-  if (seconds < 60) return 'recién'
-  const minutes = Math.round(seconds / 60)
-  return minutes === 1 ? 'hace un minuto' : `hace ${minutes} minutos`
+export function sayAge(seconds, say = sayDefault) {
+  if (seconds < 60) return say('age.now')
+  return say('age.minutes', { count: Math.round(seconds / 60) })
 }

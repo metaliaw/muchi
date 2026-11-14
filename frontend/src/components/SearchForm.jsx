@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from 'react'
 import * as api from '@shared/api.js'
 import { completionFor, describeLanguages, lineAround, splitOrder } from '@shared/search.js'
+import { CATALOGS } from '@shared/words.js'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/SearchForm.css'
 
 const GAME_EXAMPLES = {
@@ -38,15 +40,15 @@ const SEALED_EXAMPLES = {
 const DEFAULTS = new Set([
   ...Object.values(GAME_EXAMPLES).map((lines) => lines[0]),
   ...Object.values(SEALED_EXAMPLES).map((lines) => lines[0]),
-  'Nombre de carta', 'Nombre de la caja',
+  ...Object.values(CATALOGS).flatMap((words) => [words['form.example.card'], words['form.example.box']]),
 ])
 
 const HUSH_MS = 700
 const ENOUGH_LETTERS = 3
 
-const examplesFor = (game, kind) => (kind === 'sealed'
-  ? SEALED_EXAMPLES[game] || ['Nombre de la caja', '2 Otra caja']
-  : GAME_EXAMPLES[game] || ['Nombre de carta', '4 Otra carta'])
+const examplesFor = (t, game, kind) => (kind === 'sealed'
+  ? SEALED_EXAMPLES[game] || [t('form.example.box'), t('form.example.other_box')]
+  : GAME_EXAMPLES[game] || [t('form.example.card'), t('form.example.other_card')])
 
 export default function SearchForm({
   games = [], busy = false, pending = false, error = '', limits = {},
@@ -54,6 +56,7 @@ export default function SearchForm({
   onTextChange, onGameChange, onMatchChange, onKindChange, onLanguageChange,
   onSearch, onRetry, onResume, lookup = null,
 }) {
+  const { t } = useWords()
   const [identifier, setIdentifier] = useState('')
   const [hint, setHint] = useState(null)
   const field = useRef(null)
@@ -68,10 +71,10 @@ export default function SearchForm({
   const selectedGame = games.find((item) => item.reference_key === game)
   // Los Idiomas los Declara el Juego en la API: sin Declaración, sin Selector.
   const declaredLanguages = selectedGame?.languages || []
-  const languages = describeLanguages(declaredLanguages)
+  const languages = describeLanguages(declaredLanguages, t('form.or'))
   const sealed = kind === 'sealed'
-  const examples = examplesFor(game, kind)
-  const noun = sealed ? 'cajas' : 'cartas'
+  const examples = examplesFor(t, game, kind)
+  const catalog = sealed ? 'sealed' : 'single'
   const written = text.split('\n').filter((line) => line.trim() && !line.trim().startsWith('#')).length
   const tooMany = Boolean(maxCards) && written > maxCards
   const firstLine = text.split('\n').map((line) => line.trim())
@@ -98,26 +101,26 @@ export default function SearchForm({
   useEffect(() => {
     const typed = live.current.text.trim()
     if (typed && !DEFAULTS.has(typed)) return
-    onTextChange?.(examplesFor(game, kind)[0] || '')
-  }, [game, kind])
+    onTextChange?.(examplesFor(t, game, kind)[0] || '')
+  }, [game, kind, t])
 
   // El Juego recordado puede no Vender el Catálogo elegido: se Cae al primero que sí.
   useEffect(() => {
     if (!playable.length || sells(game, kind)) return
     const fallback = playable[0].reference_key
     onGameChange?.(fallback)
-    onTextChange?.(examplesFor(fallback, kind)[0] || '')
+    onTextChange?.(examplesFor(t, fallback, kind)[0] || '')
   }, [games, kind])
 
   // Elegir otro Juego o Catálogo en el Selector Cambia lo que se Busca, así
   // que el Campo Cambia con él.
   function pickGame(named) {
     onGameChange?.(named)
-    onTextChange?.(examplesFor(named, kind)[0] || '')
+    onTextChange?.(examplesFor(t, named, kind)[0] || '')
   }
   function pickKind(named) {
     onKindChange?.(named)
-    onTextChange?.(examplesFor(game, named)[0] || '')
+    onTextChange?.(examplesFor(t, game, named)[0] || '')
   }
 
   // ------------------------------------------- el Final que MUCHI Ofrece
@@ -186,25 +189,25 @@ export default function SearchForm({
   return (
     <Scope name="SearchForm">
       <section className="mu-panel">
-        <h2>Buscar {selectedGame?.name || 'cartas'}</h2>
+        <h2>{t('form.title', { game: selectedGame?.name || t('form.cards') })}</h2>
         {error && <p className="mu-aviso error">{error}</p>}
         <form onSubmit={(event) => { event.preventDefault(); onSearch?.(asked) }}>
           {/* Qué Buscar Abre el Formulario: primero Cartas o Cajas, después el Juego. */}
           <fieldset className="mu-modo">
-            <legend className="mu-caption">Qué buscar</legend>
+            <legend className="mu-caption">{t('form.kind.legend')}</legend>
             <label className={sellsSingles ? undefined : 'mu-modo--sin'}>
               <input type="radio" value="single" checked={kind === 'single'}
                      disabled={!sellsSingles} onChange={() => pickKind('single')} />
-              Cartas sueltas
+              {t('form.kind.single')}
             </label>
             <label className={sellsSealed ? undefined : 'mu-modo--sin'}>
               <input type="radio" value="sealed" checked={kind === 'sealed'}
                      disabled={!sellsSealed} onChange={() => pickKind('sealed')} />
-              Producto sellado
+              {t('form.kind.sealed')}
             </label>
           </fieldset>
           <label className="mu-juego">
-            Juego
+            {t('form.game')}
             <select value={game} disabled={!playable.length} required
                     onChange={(event) => pickGame(event.target.value)}>
               {playable.map((item) => (
@@ -213,7 +216,7 @@ export default function SearchForm({
             </select>
           </label>
           <textarea ref={field} value={text} rows={5} placeholder={examples.join('\n')}
-                    aria-label={`Una ${sealed ? 'caja' : 'carta'} o tu lista de ${noun}`}
+                    aria-label={t(`form.field.${catalog}`)}
                     onChange={onInput}
                     onKeyDown={(event) => {
                       if (event.key === 'Tab' && hint) { event.preventDefault(); acceptHint() }
@@ -224,79 +227,75 @@ export default function SearchForm({
             <p className="mu-final">
               <button type="button" className="mu-ghost" onMouseDown={(event) => event.preventDefault()}
                       onClick={acceptHint}>{hint.name}</button>
-              <span className="mu-caption">Tab para completar</span>
+              <span className="mu-caption">{t('form.tab')}</span>
             </p>
           )}
           {!sealed && languages && (
             <label className="mu-juego">
-              Idioma de los nombres
+              {t('form.language')}
               <select value={language} onChange={(event) => onLanguageChange?.(event.target.value)}>
-                <option value="">Sin traducir</option>
+                <option value="">{t('form.untranslated')}</option>
                 {declaredLanguages.map((item) => (
                   <option key={item.code} value={item.code}>{item.label}</option>
                 ))}
               </select>
               <span className="mu-caption">
-                Para escribir las cartas en {languages.names} — {languages.examples} —
-                elige el idioma y MUCHI las traduce al buscar.
+                {t('form.language.caption', languages)}
               </span>
             </label>
           )}
           {sealed && (
             <p className="mu-caption">
-              Una caja lleva su set en el nombre — «Bloomburrow» sola trae toda caja
-              de ese set, y un Booster Box no se confunde con un Booster Pack.
+              {t('form.sealed.caption')}
             </p>
           )}
           {!sealed && (
             <fieldset className="mu-modo">
-              <legend className="mu-caption">Qué traer</legend>
+              <legend className="mu-caption">{t('form.match.legend')}</legend>
               <label>
                 <input type="radio" value="exact" checked={match === 'exact'}
                        onChange={() => onMatchChange?.('exact')} />
-                La carta y sus impresiones
+                {t('form.match.exact')}
               </label>
               <label>
                 <input type="radio" value="includes" checked={match === 'includes'}
                        onChange={() => onMatchChange?.('includes')} />
-                Contiene en el nombre
+                {t('form.match.includes')}
               </label>
             </fieldset>
           )}
           {wide && (
             <p className="mu-caption">
-              Trae toda oferta que lleve el nombre — buscar «Kuriboh» encuentra Winged
-              Kuriboh y Linkuriboh. Es para mirar una familia, así que va de a una
-              carta{firstLine && <>: <strong>{firstLine}</strong></>}.
+              {t('form.wide')}{firstLine && <>: <strong>{firstLine}</strong></>}.
             </p>
           )}
-          {extraLines && <p className="mu-aviso">Las otras {written - 1} líneas quedan fuera de esta búsqueda.</p>}
+          {extraLines && <p className="mu-aviso">{t('form.extra', { count: written - 1 })}</p>}
           <div className="mu-fila">
             <button type="submit" disabled={busy || pending || !game || !asked.trim() || (!wide && tooMany)}>
-              Buscar
+              {t('form.submit')}
             </button>
             {maxCards > 0 && !wide && (
               <span className={`mu-caption${tooMany ? ' pasado' : ''}`}>
-                Hasta {maxCards} {noun} por búsqueda, de 1 a {maxQuantity} copias.
-                {written > 0 && <> Llevas {written}.</>}
+                {t(`form.limit.${catalog}`, { cards: maxCards, quantity: maxQuantity })}
+                {written > 0 && <> {t('form.written', { count: written })}</>}
               </span>
             )}
           </div>
         </form>
         {pending && (
           <p className="mu-aviso">
-            El envío está pendiente. Reintentar conserva la misma búsqueda.
-            <button className="mu-ghost" onClick={onRetry}>Reintentar envío</button>
+            {t('form.pending')}
+            <button className="mu-ghost" onClick={onRetry}>{t('form.retry')}</button>
           </p>
         )}
         {lookup}
         <details>
-          <summary>Retomar una búsqueda</summary>
+          <summary>{t('form.resume.title')}</summary>
           <div className="mu-fila">
             <input value={identifier} onChange={(event) => setIdentifier(event.target.value)}
-                   placeholder="Identificador de búsqueda" />
+                   placeholder={t('form.resume.placeholder')} />
             <button className="mu-ghost" disabled={!identifier.trim()}
-                    onClick={() => onResume?.(identifier.trim())}>Retomar</button>
+                    onClick={() => onResume?.(identifier.trim())}>{t('form.resume.action')}</button>
           </div>
         </details>
       </section>

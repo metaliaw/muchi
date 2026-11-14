@@ -1,15 +1,26 @@
 /** Único punto de contacto con el BFF. El Navegador jamás ve el Token. */
 
+import { createSpeaker, DEFAULT_LOCALE } from './words.js'
+
+// El idioma del sitio viaja en cada pedido: el servidor responde en él.
+let spoken = DEFAULT_LOCALE
+let say = createSpeaker(spoken)
+export function setLocale(locale) {
+  if (locale === spoken) return
+  spoken = locale
+  say = createSpeaker(locale)
+}
+
 async function request(path, options = {}) {
   let response
   try {
     response = await fetch(path, {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'Accept-Language': spoken },
       ...options,
     })
   } catch {
     // Sin Respuesta no hay Status: la Red se cortó antes de llegar al BFF.
-    const error = new Error('La consulta no llegó al servicio. Se puede reintentar.')
+    const error = new Error(say('api.unreachable'))
     error.retriable = true
     // Sin Status, la Culpa igual es de este Lado: quien pidió no hizo nada mal.
     error.status = 0
@@ -24,11 +35,11 @@ async function request(path, options = {}) {
   if (!response.ok) {
     const detail = body?.detail
     const validation = Array.isArray(detail)
-      ? detail.map((row) => `${row.loc?.at(-1) || 'campo'}: ${row.msg}`).join('; ')
+      ? detail.map((row) => `${row.loc?.at(-1) || say('api.field')}: ${row.msg}`).join('; ')
       : ''
     const error = new Error(
       (typeof detail === 'string' ? detail : detail?.detail || validation) ||
-        `La consulta falló: HTTP ${response.status}.`
+        say('api.failed', { status: response.status })
     )
     // Un 410 nombra Resultados vencidos; un 502 sí se reintenta.
     error.retriable = body?.retriable ?? response.status >= 500

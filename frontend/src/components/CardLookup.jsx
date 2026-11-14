@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState } from 'react'
 import * as api from '@shared/api.js'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/CardLookup.css'
 
 // Lo que tarda una Duda en volverse Silencio. Menos interrumpe a quien escribe.
 const DOUBT_SECONDS = 4
 
 export default function CardLookup({ game, onFound, onFailed, onSuggest, onLook }) {
+  const { t } = useWords()
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
   const asked = useRef('')
@@ -53,13 +55,13 @@ export default function CardLookup({ game, onFound, onFailed, onSuggest, onLook 
   return (
     <Scope name="CardLookup">
       <details>
-        <summary>Buscar una carta en el catálogo</summary>
-        <p className="mu-caption">Escribe el nombre y MUCHI consulta el juego seleccionado.</p>
+        <summary>{t('lookup.title')}</summary>
+        <p className="mu-caption">{t('lookup.caption')}</p>
         <form className="mu-fila" onSubmit={lookup}>
           <input value={name} onChange={(event) => setName(event.target.value)} disabled={busy}
-                 placeholder="Nombre de la carta" aria-label="Nombre de la carta" />
+                 placeholder={t('lookup.name')} aria-label={t('lookup.name')} />
           <button className="mu-ghost" type="submit" disabled={busy || !name.trim()}>
-            {busy ? 'Buscando…' : 'Buscar'}
+            {busy ? t('lookup.searching') : t('lookup.search')}
           </button>
         </form>
       </details>

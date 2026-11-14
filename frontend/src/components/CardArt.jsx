@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '@shared/api.js'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/CardArt.css'
 
 async function readArt(wanted, game, kind) {
@@ -16,6 +17,7 @@ async function readArt(wanted, game, kind) {
 }
 
 export default function CardArt({ card = null, game = 'magic', kind = 'single' }) {
+  const { t } = useWords()
   const [art, setArt] = useState(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
@@ -33,22 +35,22 @@ export default function CardArt({ card = null, game = 'magic', kind = 'single' }
     return () => { current = false }
   }, [card, game, kind])
 
-  const noun = kind === 'sealed' ? 'caja' : 'carta'
+  const catalog = kind === 'sealed' ? 'sealed' : 'single'
   const Frame = art?.url ? 'a' : 'div'
   const link = art?.url ? { href: art.url, target: '_blank', rel: 'noopener noreferrer' } : {}
   return (
     <Scope name="CardArt">
       <section className="mu-panel">
-        <h2>{kind === 'sealed' ? 'La caja' : 'La carta'}</h2>
-        {!card ? <p className="mu-caption">Pulsa el nombre de una {noun} y MUCHI te la muestra.</p>
-          : busy ? <p className="mu-caption">Buscando la imagen…</p>
+        <h2>{t(`art.title.${catalog}`)}</h2>
+        {!card ? <p className="mu-caption">{t(`art.hint.${catalog}`)}</p>
+          : busy ? <p className="mu-caption">{t('art.loading')}</p>
           : failed ? <p className="mu-caption">{failed}</p>
           : art?.image ? (
             <Frame className="mu-mirada" {...link}>
               <img src={art.image} alt={art.printed_name || art.name} loading="lazy" />
               <div>
                 <span className="mu-caption">{art.printed_name || art.name}</span>
-                {art.edition && <span className="mu-caption">Edición: {art.edition}</span>}
+                {art.edition && <span className="mu-caption">{t('art.edition', { edition: art.edition })}</span>}
               </div>
             </Frame>
           ) : null}

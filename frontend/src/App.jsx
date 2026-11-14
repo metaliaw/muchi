@@ -8,6 +8,8 @@ import {
 } from '@shared/stock.js'
 import { useSearch } from './useSearch.js'
 import { useMuchiSleep } from './useMuchiSleep.js'
+import { useWords } from './useWords.jsx'
+import LocaleToggle from './components/LocaleToggle.jsx'
 import MuchiPanel from './components/MuchiPanel.jsx'
 import CardArt from './components/CardArt.jsx'
 import CommunityPanel from './components/CommunityPanel.jsx'
@@ -60,6 +62,7 @@ function writeSearchUrl(id, match, kind) {
 }
 
 export default function App() {
+  const { t, locale } = useWords()
   // El Ritmo lo manda el Servidor; esto vale hasta que llega la Config.
   const [config, setConfig] = useState({ poll_seconds: 3, stock_fresh_seconds: 600,
                                          browser_check_limit: 5,
@@ -100,7 +103,7 @@ export default function App() {
 
   // Lo vigente, para las Funciones asíncronas que Sobreviven a un Render.
   const live = useRef({})
-  live.current = { config, book, game, match, kind, language, pending, units, lookupText }
+  live.current = { config, book, game, match, kind, language, pending, units, lookupText, t }
   const refreshing = useRef(false)
 
   const busy = Boolean(state && (!state.done || hasMore) && !unavailable)
@@ -116,12 +119,11 @@ export default function App() {
 
   // Una Fuente caída Deja un Hueco, no un Vacío.
   const incomplete = notices.some((notice) => notice.level === 'warning')
-  const placeholder = unavailable ? 'No hay ofertas recibidas para mostrar.'
-    : state?.done && incomplete
-      ? 'Ninguna oferta llegó, y algunas fuentes no contestaron. Lo que falta puede existir igual: reintenta en un rato.'
-    : state?.done ? 'No hay ofertas para mostrar.'
-    : state?.status === 'queued' ? 'Búsqueda en cola. Esperando que el servicio la procese.'
-    : state ? 'Consultando ofertas. Una carta puede tardar varios minutos; los resultados aparecen cuando la API termina de consultarla.'
+  const placeholder = unavailable ? t('app.placeholder.unavailable')
+    : state?.done && incomplete ? t('app.placeholder.incomplete')
+    : state?.done ? t('app.placeholder.done')
+    : state?.status === 'queued' ? t('app.placeholder.queued')
+    : state ? t('app.placeholder.running')
     : ''
 
   const buying = useMemo(() => offers.filter((offer) => units[offer.offer_id] > 0), [offers, units])
@@ -144,7 +146,7 @@ export default function App() {
   function sayFault(failure) {
     const rows = live.current.book?.fault?.[blameFor(failure?.status)]
     const said = rows?.length ? rows[Math.floor(Math.random() * rows.length)] : null
-    if (!said) return say('Miau', ALARM_STATE)
+    if (!said) return say(live.current.t('muchi.meow'), ALARM_STATE)
     say(said.text.replaceAll('{detalle}', failure?.message || '')
                  .replaceAll('{codigo}', failure?.status || ''), said.state)
   }
@@ -254,7 +256,7 @@ export default function App() {
       setPending(null)
       selectSearch(reply.state.id, reply.state, reply.items || [],
                    reply.state.expires_at || reply.expires_at || '')
-      say('¡Miau! Ya salí a buscar', 'happy')
+      say(t('muchi.searching'), 'happy')
     } catch (failure) {
       setError(failure.message)
       // Un Rechazo no se reintenta: el Envío pendiente se descarta.
@@ -291,7 +293,7 @@ export default function App() {
     try {
       const reply = await api.cancelSearch(search.read().id, api.newKey())
       playGame(search.applyState(reply.state))
-      say('Ya paré de buscar', 'idle')
+      say(t('muchi.stopped'), 'idle')
     } catch (failure) {
       setError(failure.message)
       sayFault(failure)
@@ -329,7 +331,7 @@ export default function App() {
         ? await api.confirmStock(id, [check], mode, false)
         : await api.confirmStock(id, [], mode, false, [offer.offer_id])
     } catch {
-      say(`No pude preguntarle a ${offer.store}`, 'idle')
+      say(t('muchi.cannot_ask', { store: offer.store }), 'idle')
       return
     }
     search.applyStock(answer)
@@ -337,14 +339,14 @@ export default function App() {
     const available = said ? said.stock_status !== 'unavailable'
       : check ? check.available : null
     if (available === null) {
-      say(`${offer.store} no dice si queda`, 'idle')
+      say(t('muchi.unknown_left', { store: offer.store }), 'idle')
       return
     }
     const chosen = live.current.units
     if (!available) {
       const { [offer.offer_id]: gone, ...rest } = chosen
       setUnitsNow(rest)
-      say(`En ${offer.store} ya no queda`, 'idle')
+      say(t('muchi.gone', { store: offer.store }), 'idle')
       return
     }
     // Quedan menos de las Elegidas: se Baja al Tope de esa Tienda.
@@ -352,16 +354,16 @@ export default function App() {
     const left = topOf(said || offer)
     if (left && chosen[offer.offer_id] > left) {
       setUnitsNow({ ...chosen, [offer.offer_id]: left })
-      say(counted === null ? `${offer.store} no dice cuántas quedan; te dejo una`
-                           : `En ${offer.store} quedan ${counted}`, 'idle')
+      say(counted === null ? t('muchi.one_left_unknown', { store: offer.store })
+                           : t('muchi.left', { store: offer.store, count: counted }), 'idle')
       return
     }
-    say(`En ${offer.store} sí queda`, 'happy')
+    say(t('muchi.has', { store: offer.store }), 'happy')
   }
 
   async function confirmStock() {
     setConfirming(true)
-    say('Estoy preguntando en las tiendas', 'talk')
+    say(t('muchi.asking'), 'talk')
     try {
       const { offers: rows, id } = search.read()
       const chosen = rows.filter((offer) => live.current.units[offer.offer_id] > 0)
@@ -371,8 +373,8 @@ export default function App() {
       rememberChecks(id, found)
       setConfirmedAge(0)
       const gone = found.filter((check) => !check.available).length
-      say(gone ? `Pregunté, y ${gone} de las baratas ya no están`
-               : 'Pregunté, y las baratas siguen en pie', gone ? 'idle' : 'happy')
+      say(gone ? t('muchi.asked_gone', { count: gone }) : t('muchi.asked_ok'),
+          gone ? 'idle' : 'happy')
     } catch (failure) {
       setError(failure.message)
       sayFault(failure)
@@ -459,6 +461,36 @@ export default function App() {
     return () => { cancelled = true }
   }, [])
 
+  // ------------------------------------------------------------------ idioma
+  // Lo que ya llegó del servidor viene en el idioma anterior: el catálogo de
+  // MUCHI y la búsqueda a la vista se vuelven a pedir en el nuevo.
+  const spoken = useRef(locale)
+  useEffect(() => {
+    if (spoken.current === locale) return
+    spoken.current = locale
+    let current = true
+    ;(async () => {
+      setError('')
+      setMessage(null)
+      try {
+        const next = await api.readMuchi()
+        if (!current) return
+        setBook(next)
+        live.current.book = next
+      } catch {
+        // Sin catálogo nuevo, MUCHI sigue hablando con el que tenía.
+      }
+      // Un sondeo en vuelo traería filas del idioma anterior: se le espera.
+      while (refreshing.current) await new Promise((done) => setTimeout(done, 50))
+      const { id, unavailable: stopped } = search.read()
+      if (!current || !id || stopped) return
+      search.start(id)
+      await refresh()
+      if (search.read().id) await restoreStock()
+    })()
+    return () => { current = false }
+  }, [locale])
+
   // -------------------------------------------------------------- publicidad
   const advertisement = (key) => (showSponsor || !googleReady ? (
     <SponsorSpot key={`promo-${key}`} searching={!state?.done}
@@ -477,8 +509,9 @@ export default function App() {
       <header className="mu-hero">
         <div className="mu-hero__nombre">
           <h1><a href="/">🐱 MUCHI</a></h1>
-          <p>Busca cartas y cotiza tu lista</p>
+          <p>{t('app.tagline')}</p>
         </div>
+        <LocaleToggle />
         <SiteLinks donationUrl={config.donation_url} socials={config.socials || []} />
       </header>
 
@@ -494,7 +527,7 @@ export default function App() {
           <div className={['mu-muelle', dockOpen && 'abierto', message && 'dijo'].filter(Boolean).join(' ')}>
             <button className="mu-muelle__tirador" type="button" aria-expanded={dockOpen}
                     onClick={() => setDockOpen(!dockOpen)}
-                    aria-label={dockOpen ? 'Guardar a MUCHI' : 'Llamar a MUCHI'}>
+                    aria-label={dockOpen ? t('app.dock.close') : t('app.dock.open')}>
               <span className="mu-muelle__gato" aria-hidden="true">{sleeping ? '😴' : '🐱'}</span>
               <span className="mu-muelle__dicho">{muchiMessage?.text || 'MUCHI'}</span>
               <span className="mu-muelle__flecha" aria-hidden="true">{dockOpen ? '▼' : '▲'}</span>
@@ -524,13 +557,13 @@ export default function App() {
           {history.length > 0 && (
             <section className="mu-panel">
               <details>
-                <summary>Búsquedas recientes</summary>
-                <p className="mu-caption">Guarda el enlace para retomarlas después.</p>
+                <summary>{t('app.history.title')}</summary>
+                <p className="mu-caption">{t('app.history.caption')}</p>
                 {history.map((entry) => (
                   <p key={entry.id} className="mu-historia">
-                    <button className="mu-ghost" onClick={() => selectSearch(entry.id)}>Abrir</button>
+                    <button className="mu-ghost" onClick={() => selectSearch(entry.id)}>{t('app.history.open')}</button>
                     <span>{entry.label}</span>
-                    <a href={`?search=${encodeURIComponent(entry.id)}`}>Enlace</a>
+                    <a href={`?search=${encodeURIComponent(entry.id)}`}>{t('app.history.link')}</a>
                   </p>
                 ))}
               </details>
@@ -548,8 +581,7 @@ export default function App() {
           {stocked && (
             <p className="mu-panel mu-confirmar">
               <span className="mu-caption">
-                Stock confirmado {sayAge(confirmedAge)} en las tiendas que lo dicen.
-                Vale por un rato, no por el día.
+                {t('app.stock.confirmed', { age: sayAge(confirmedAge, t) })}
               </span>
             </p>
           )}
@@ -557,12 +589,10 @@ export default function App() {
           {confirmable && (
             <p className="mu-panel mu-confirmar">
               <button className="mu-ghost" disabled={confirming} onClick={confirmStock}>
-                {confirming ? 'Preguntando…' : 'Confirmar stock'}
+                {confirming ? t('app.stock.asking') : t('app.stock.confirm')}
               </button>
               <span className="mu-caption">
-                Tu navegador le pregunta directo a hasta {reachable} tiendas y
-                corta en cuanto una dice que sí. Lo que confirme vale para este
-                minuto, no para mañana.
+                {t('app.stock.caption', { count: reachable })}
               </span>
             </p>
           )}

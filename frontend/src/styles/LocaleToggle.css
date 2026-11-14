@@ -1,0 +1,18 @@
+.mu-scope-LocaleToggle {
+/* Empuja a la derecha todo lo que viene después del nombre. */
+.mu-idioma {
+  display: flex; gap: 2px; margin-left: auto; padding: 4px;
+  border-radius: 999px;
+  background: var(--mu-blanco);
+  border: 2px solid var(--mu-rosa-cl);
+  box-shadow: var(--mu-sombra);
+}
+.mu-idioma button {
+  min-width: 38px; padding: 4px 10px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--mu-tinta); box-shadow: none;
+  font-size: .82rem; font-weight: 700; letter-spacing: .04em; cursor: pointer;
+}
+.mu-idioma button:hover { background: var(--mu-rosa-lav); }
+.mu-idioma button.activo { background: var(--mu-acento); color: #fff; }
+.mu-idioma button:focus-visible { outline: 2px solid var(--mu-peri); outline-offset: 2px; }
+}

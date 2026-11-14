@@ -2,12 +2,14 @@
 import { useEffect, useRef, useState } from 'react'
 import MuchiSprite from './MuchiSprite.jsx'
 import Scope from './Scope.jsx'
+import { useWords } from '../useWords.jsx'
 import '../styles/MuchiPanel.css'
 
 const pick = (rows) => (rows?.length ? rows[Math.floor(Math.random() * rows.length)] : null)
 const HEART_FACES = ['💗', '💖', '💘', '💝', '💕']
 
 export default function MuchiPanel({ book = null, dark = false, message = null, onDarkChange }) {
+  const { t } = useWords()
   const [clicks, setClicks] = useState(0)
   const [jumping, setJumping] = useState(false)
   const [petted, setPetted] = useState(false)
@@ -19,8 +21,13 @@ export default function MuchiPanel({ book = null, dark = false, message = null, 
 
   useEffect(() => { if (message) setSaid(null) }, [message])
 
-  if (!greeting.current && book) greeting.current = pick(book.greetings)
-  const bubble = message || said || greeting.current || { text: 'Miau', state: 'talk' }
+  // Otro catálogo trae otro saludo: el viejo ya no es de este idioma.
+  const greeted = useRef(null)
+  if (book && greeted.current !== book) {
+    greeted.current = book
+    greeting.current = pick(book.greetings)
+  }
+  const bubble = message || said || greeting.current || { text: t('muchi.meow'), state: 'talk' }
 
   // El Estado lo manda la Burbuja, salvo mientras MUCHI festeja una Caricia.
   const state = message?.state === 'sleep' ? 'sleep'
@@ -69,18 +76,18 @@ export default function MuchiPanel({ book = null, dark = false, message = null, 
   return (
     <Scope name="MuchiPanel">
       <aside className="mu-panel mu-muchi">
-        <button className={`mu-sprite${jumping ? ' salta' : ''}`} onClick={pet} title="Apreta a MUCHI">
+        <button className={`mu-sprite${jumping ? ' salta' : ''}`} onClick={pet} title={t('muchi.pet_title')}>
           <MuchiSprite state={state} onRested={() => setPetted(false)} />
         </button>
         {bubble && <p className={`mu-globo mu-globo--${bubble.state}`}>{bubble.text}</p>}
-        {clicks >= 3 && <p className="mu-caption">🐾 Has acariciado a MUCHI {clicks} veces</p>}
+        {clicks >= 3 && <p className="mu-caption">{t('muchi.petted', { count: clicks })}</p>}
         <label className="mu-toggle">
           <input type="checkbox" checked={dark} onChange={toggleDark} />
-          Modo oscuro
+          {t('muchi.dark')}
         </label>
         <div className="mu-pedido">
           <button className="mu-ghost" onClick={askForHelp}>
-            {helping ? 'Gracias MUCHI 💝' : 'MUCHI, ayudame!'}
+            {helping ? t('muchi.thanks') : t('muchi.help')}
           </button>
           <span className="mu-corazones" aria-hidden="true">
             {hearts.map((heart) => (
