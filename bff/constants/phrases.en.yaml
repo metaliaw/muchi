@@ -1,0 +1,79 @@
+# MUCHI's voice in English. Same shape as phrases.yaml, which is the Spanish
+# original and explains the states and the slots.
+every: 10
+phrases:
+  - state: alert
+    phrases:
+      - Seeing two untapped Islands makes me nervous
+      - Two untapped lands... my little paws are shaking
+      - A mulligan to four gives me the shivers
+  - state: happy
+    phrases:
+      - Meow! One more click closer to a Sol Ring
+      - I found exactly the card you wanted, you're welcome
+      - Nya! Your deck looks great
+  - state: angry
+    phrases:
+      - Out of stock again? Grrr, the stores are misbehaving
+      - Shipping cost more than the card, that can't be right
+  - state: idle
+    phrases:
+      - Look, if you let me get petted I fall asleep
+      - Zzz... wake me up when there's a sale
+  - state: talk
+    phrases:
+      - Did you know you can resume a search with its link?
+      - Meow, how about we build a new deck?
+greetings:
+  - text: Meow, how can I help?
+    state: talk
+  - text: Which card are you looking for?
+    state: talk
+  - text: Here I am! What do you need?
+    state: talk
+  - text: Meow, shall we build a deck?
+    state: talk
+help:
+  - title: Price a deck
+    detail: Paste your list with quantities. The cart compares offers in CLP and shipping.
+  - title: Where prices come from
+    detail: MUCHI's service queries its sources. You can see their status under Sources.
+dark:
+  - text: i went darkzz
+    state: happy
+  - text: lights go out and i get all sLeePyyy
+    state: happy
+light:
+  - text: oh no the lights are on, don't look at me i'm chubby
+    state: alert
+  - text: aayy my eyes, warn me before you turn on the light
+    state: alert
+libre:
+  - text: MUCHI is open
+    state: happy
+  - text: as good as free as open as software as sex
+    state: happy
+nerd:
+  - text: HAAAA NERDD!
+    state: happy
+  - text: you were worthy
+    state: happy
+fault:
+  client:
+    - text: "ERROR 400, what did i do wrong? sorry i'm just a cat"
+      state: angry
+  server:
+    - text: "AGHHH A STORE GAVE ME A DIRTY LOOK ERROR 500: {detalle}"
+      state: angry
+    - text: dangzz i couldn't find it
+      state: angry
+bargain:
+  - text: oooh tasty cardboard
+    state: happy
+  - text: fresh little bargain
+    state: happy
+  - text: WHAT A DEAL
+    state: happy
+expired:
+  - text: wow your old search expired
+    state: alert

@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from fastapi.testclient import TestClient
+from muchi.words import say
 
 from muchi.mtg.ports import QueryFailed, SearchExpired, SearchRejected
 from muchi.mtg.search import (SearchItem, SearchOffer, SearchResults, SearchState,
@@ -158,7 +159,7 @@ def test_unverified_offers_show_no_stock_badge(client):
         muchi_dolar=1000, verified=False)
     offer, = rows["offers"]
     assert offer["stock_label"] == ""
-    assert all(pill["text"] not in presenter.STOCK_LABELS.values()
+    assert all(pill["text"] not in [say(key) for key in presenter.STOCK_LABELS.values()]
                for pill in offer["pills"])
 
 

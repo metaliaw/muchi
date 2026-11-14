@@ -27,6 +27,8 @@ from muchi.mtg.ports import QueryFailed, SearchExpired, SearchRejected
 from muchi.mtg.search import StockCheck
 from muchi.mtg.settings import load_offer_settings, load_rate_settings
 from muchi.paths import REPO
+from muchi import words
+from muchi.words import say
 
 from server import links, presenter
 from server.mcp import mcp_app, mcp_lifespan
@@ -70,6 +72,30 @@ def write_index(page: str, client: str) -> str:
 app = FastAPI(title="Muchi Front", docs_url="/api/docs",
               openapi_url="/api/openapi.json", lifespan=mcp_lifespan)
 app.mount("/mcp", mcp_app, name="mcp")
+
+
+class SpeakLocale:
+    """Lee el idioma del pedido una vez; todo lo que responde lo hereda.
+
+    Es ASGI puro y no un `BaseHTTPMiddleware`: la variable de contexto se fija
+    en la misma tarea que atiende el pedido, y de ahí pasa al hilo del handler.
+    """
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+        header = dict(scope["headers"]).get(b"accept-language", b"").decode("latin-1")
+        token = words.set_locale(words.read_locale(header))
+        try:
+            await self.inner(scope, receive, send)
+        finally:
+            words.reset_locale(token)
+
+
+app.add_middleware(SpeakLocale)
 
 
 class SearchRequest(BaseModel):
@@ -161,14 +187,14 @@ def read_ads_txt() -> str:
     """Declara a Google como Vendedor autorizado cuando AdSense está activo."""
     client = read_adsense_client()
     if not client.startswith("ca-pub-"):
-        raise HTTPException(404, "AdSense no está configurado.")
+        raise HTTPException(404, say("error.adsense_missing"))
     return f"google.com, {client.removeprefix('ca-')}, DIRECT, {ADSENSE_AUTHORITY}\n"
 
 
 @app.get("/api/muchi")
 def read_muchi() -> dict:
     """Las Frases del Gato: el Front las dice, el Servidor las conserva."""
-    book = phrases.read_phrases()
+    book = phrases.read_phrases(phrases.path_for(words.current_locale()))
     def rows(items):
         return [{"text": phrase.text, "state": phrase.state} for phrase in items]
     return {
@@ -236,7 +262,7 @@ def read_card(name: str = Query(min_length=1, max_length=200),
     if canonical is None:
         # El Fracaso se Nombra sin Voz: la Frase que Muchi Dice al no encontrar
         # una Carta la Elige el Front con el Catálogo que ya Tiene.
-        raise HTTPException(404, f"No encontramos «{name}».")
+        raise HTTPException(404, say("error.card_missing", name=name))
     return {"name": name, "canonical_name": canonical, "language": language}
 
 
@@ -245,12 +271,12 @@ def create_search(request: SearchRequest) -> dict:
     orders, ignored = decklist.parse_decklist(request.text,
                                               sealed=request.kind == "sealed")
     if ignored:
-        raise HTTPException(422, {"detail": "Revisa estas líneas: " + ", ".join(ignored),
+        raise HTTPException(422, {"detail": say("error.lines", lines=", ".join(ignored)),
                                   "ignored": list(ignored)})
     if not 1 <= len(orders) <= MAX_CARDS or any(
             not 1 <= order.quantity <= MAX_QUANTITY for order in orders):
-        raise HTTPException(422, {"detail": f"Ingresa entre 1 y {MAX_CARDS} cartas, "
-                                            f"con cantidades de 1 a {MAX_QUANTITY}."})
+        raise HTTPException(422, {"detail": say("error.limits", cards=MAX_CARDS,
+                                                 quantity=MAX_QUANTITY)})
     state = build_muchi().searches.create_search(
         orders=orders, verify_stock=VERIFY_STOCK,
         key=request.key, game=request.game, match=request.match,
@@ -509,7 +535,7 @@ def read_all_results(searches, search_id: str):
         if not page.has_more:
             return tuple(items)
         if page.cursor <= cursor:
-            raise QueryFailed("La API no avanzó el cursor de resultados.")
+            raise QueryFailed(say("error.cursor"))
         cursor = page.cursor
 
 

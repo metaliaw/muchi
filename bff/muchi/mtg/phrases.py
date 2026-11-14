@@ -110,7 +110,13 @@ def read_group_texts(group: dict) -> list[str]:
     return texts
 
 
-@lru_cache(maxsize=1)
+def path_for(locale: str) -> Path:
+    """El Catálogo de un idioma. El español conserva el nombre sin código."""
+    named = ROOT / "constants" / f"phrases.{locale}.yaml"
+    return named if named.exists() else PHRASES_PATH
+
+
+@lru_cache(maxsize=4)
 def read_phrases(path: Path = PHRASES_PATH) -> PhraseBook:
     """Lee una vez el Catálogo. Un Archivo ausente desactiva los Mensajes."""
     if not path.exists():

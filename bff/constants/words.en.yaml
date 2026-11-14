@@ -1,0 +1,33 @@
+# What the server says to a person, in English.
+# Every key also exists in words.es.yaml; a test checks it.
+# "{name}" lets a value in. Keys ending in .one and .other are picked by
+# quantity: say("stock.units", count=2) reads stock.units.other.
+stock.available: In stock
+stock.unavailable: Sold out
+stock.unknown: Unconfirmed
+stock.units.one: "{count} unit"
+stock.units.other: "{count} units"
+offer.action: View
+notice.source_error: "{card}: the query could not be completed."
+notice.not_found: "{card}: no offers."
+notice.fallen.one: "{card}: {stores} could not be reached; its offers are missing."
+notice.fallen.other: "{card}: {stores} could not be reached; their offers are missing."
+error.adsense_missing: AdSense is not configured.
+error.card_missing: "We could not find “{name}”."
+error.lines: "Check these lines: {lines}"
+error.limits: "Enter between 1 and {cards} cards, with quantities from 1 to {quantity}."
+error.cursor: The API did not advance the results cursor.
+api.token_rejected: The API rejected the security token.
+api.search_expired: The search has expired.
+api.conflict: The API reported a state or idempotency conflict.
+api.rejected: "The API rejected the request: HTTP {status}."
+api.failed: "The API answered HTTP {status}."
+api.timeout: The API timed out. The query can be retried.
+api.unreachable: Could not connect to the API. Check that the service is up and MUCHI_API_URL is correct.
+api.invalid_reply: Could not get a valid response from the API.
+api.contract: "The response does not meet the API contract: {fault}"
+api.contract_field: "the field “{field}” is missing."
+api.search_size: A search accepts between 1 and 500 cards.
+api.card_size: Each card needs a name and a quantity between 1 and 99.
+api.other_offer: The API returned a different offer for this identifier.
+api.pick_size: Each offer needs an identifier and between 1 and 99 copies.

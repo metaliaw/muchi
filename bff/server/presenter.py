@@ -13,12 +13,14 @@ from decimal import Decimal
 from muchi.mtg import optimizer, treatment
 from muchi.mtg.models import Offer, Order
 from muchi.mtg.search import SearchItem, SearchOffer, SearchState, StockCheck
+from muchi.words import say
 from server import places
 
 # La API marca "unknown" cuando la Fuente no publica Stock: Agregadores como
 # scry.cl indexan Precios, no Inventario. No es Ausencia de Carta.
-STOCK_LABELS = {"available": "En stock", "unavailable": "Agotado",
-                "unknown": "No confirmado"}
+# Las Palabras viven en `constants/words.<idioma>.yaml`; acá solo sus Claves.
+STOCK_LABELS = {"available": "stock.available", "unavailable": "stock.unavailable",
+                "unknown": "stock.unknown"}
 # Los Acabados van en Dorado; el resto del Tratamiento, en Gris.
 FOIL_TAGS = ("Foil", "Etched")
 # Una Tienda que llama "MTG Single" a su Edicion no Nombro una Edicion: Nombro
@@ -80,10 +82,10 @@ def name_stock(status: str, quantity: int | None = None,
     if not verified and quantity is None:
         return ""
     if quantity == 0 or status == "unavailable":
-        return STOCK_LABELS["unavailable"]
+        return say(STOCK_LABELS["unavailable"])
     if quantity is not None:
-        return f"{quantity} {'unidad' if quantity == 1 else 'unidades'}"
-    return STOCK_LABELS.get(status, status)
+        return say("stock.units", count=quantity)
+    return say(STOCK_LABELS[status]) if status in STOCK_LABELS else status
 
 
 def build_offer(offer: SearchOffer, muchi_dolar: int,
@@ -106,7 +108,7 @@ def build_offer(offer: SearchOffer, muchi_dolar: int,
         # El Contrato conserva el Campo mientras la Medición está desactivada.
         "suspicious": False,
         "note": "",
-        "action": "Ver",
+        "action": say("offer.action"),
         "treatment": treatment.build_treatment(offer),
         "pills": build_pills(offer, verified),
         # Lo que hace falta para pedir la Imagen de esta Impresion y no otra.
@@ -320,10 +322,7 @@ def name_fallen_sources(card: str, faults: tuple[str, ...]) -> str:
     Tienda sirve una Pagina de Mantencion. Eso es para el Log; quien Busca solo
     Necesita saber que este Precio se Comparo con una Tienda menos.
     """
-    tiendas = ", ".join(faults)
-    if len(faults) == 1:
-        return f"{card}: no se pudo consultar {tiendas}; faltan sus ofertas."
-    return f"{card}: no se pudieron consultar {tiendas}; faltan sus ofertas."
+    return say("notice.fallen", count=len(faults), card=card, stores=", ".join(faults))
 
 
 def build_state(state: SearchState) -> dict:
@@ -347,11 +346,11 @@ def build_results(items: tuple[SearchItem, ...], muchi_dolar: int,
         if item.status == "source_error":
             notices.append({"level": "warning", "card": item.name,
                             "item_position": item.position,
-                            "text": f"{item.name}: no se pudo completar la consulta."})
+                            "text": say("notice.source_error", card=item.name)})
         elif item.status == "not_found":
             notices.append({"level": "caption", "card": item.name,
                             "item_position": item.position,
-                            "text": f"{item.name}: sin ofertas."})
+                            "text": say("notice.not_found", card=item.name)})
         if item.faults:
             notices.append({"level": "warning", "card": item.name,
                             "item_position": item.position,

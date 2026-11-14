@@ -8,6 +8,7 @@ from urllib.parse import quote
 import requests
 
 from muchi.mtg.models import Order
+from muchi.words import say
 from muchi.mtg.ports import QueryFailed, SearchExpired, SearchRejected
 from muchi.mtg.search import (SearchItem, SearchOffer, SearchResults, SearchState,
                               StockCheck, StoreOrder)
@@ -128,7 +129,7 @@ def name_contract_fault(error: Exception) -> str:
     es lo único que Habría Servido para Arreglarlo.
     """
     if isinstance(error, KeyError):
-        return f"falta el Campo «{error.args[0]}»."
+        return say("api.contract_field", field=error.args[0])
     detail = str(error).strip() or type(error).__name__
     return f"{detail[:120]}."
 
@@ -177,44 +178,43 @@ class SearchProvider:
             )
             with response:
                 if response.status_code in (401, 403):
-                    raise SearchRejected("La API rechazó el Código de Seguridad.")
+                    raise SearchRejected(say("api.token_rejected"))
                 if expired_search and response.status_code in (400, 404, 410):
-                    raise SearchExpired("La Búsqueda ya venció.")
+                    raise SearchExpired(say("api.search_expired"))
                 if response.status_code == 404 and allow_not_found:
                     return None
                 if response.status_code == 409:
-                    raise SearchRejected("La API informó un Conflicto de Estado o Idempotencia.")
+                    raise SearchRejected(say("api.conflict"))
                 if 400 <= response.status_code < 500 and response.status_code not in (408, 429):
-                    raise SearchRejected(f"La API rechazó el Pedido: HTTP {response.status_code}.")
+                    raise SearchRejected(say("api.rejected", status=response.status_code))
                 if not 200 <= response.status_code < 300:
-                    raise QueryFailed(f"La API respondió HTTP {response.status_code}.")
+                    raise QueryFailed(say("api.failed", status=response.status_code))
                 reply = response.json()
                 if not isinstance(reply, dict):
                     raise ValueError("Expected object")
                 return reply
         except requests.Timeout:
-            raise QueryFailed("La API agotó el Tiempo de Espera. Se puede reintentar la Consulta.") from None
+            raise QueryFailed(say("api.timeout")) from None
         except requests.ConnectionError:
-            raise QueryFailed("No se pudo conectar con la API. Comprueba que el Servicio esté levantado y MUCHI_API_URL sea correcta.") from None
+            raise QueryFailed(say("api.unreachable")) from None
         except (requests.RequestException, ValueError):
-            raise QueryFailed("No se pudo obtener una Respuesta válida de la API.") from None
+            raise QueryFailed(say("api.invalid_reply")) from None
 
     def parse_reply(self, parser, reply):
         try:
             return parser(reply)
         except (KeyError, TypeError, ValueError, InvalidOperation) as error:
             raise QueryFailed(
-                "La Respuesta no cumple el Contrato de la API: "
-                f"{name_contract_fault(error)}") from None
+                say("api.contract", fault=name_contract_fault(error))) from None
 
     def create_search(self, orders: list[Order], verify_stock: bool,
                       key: str, game: str = "magic",
                       match: str = "exact",
                       kind: str = "single") -> SearchState:
         if not 1 <= len(orders) <= 500:
-            raise QueryFailed("La Búsqueda admite entre 1 y 500 Cartas.")
+            raise QueryFailed(say("api.search_size"))
         if any(not order.name.strip() or not 1 <= order.quantity <= 99 for order in orders):
-            raise QueryFailed("Cada Carta requiere Nombre y Cantidad entre 1 y 99.")
+            raise QueryFailed(say("api.card_size"))
         payload = {
             "game": game,
             "cards": [{"name": order.name, "quantity": order.quantity} for order in orders],
@@ -233,7 +233,7 @@ class SearchProvider:
             return None
         offer = self.parse_reply(build_offer, reply)
         if offer.offer_id != offer_id:
-            raise QueryFailed("La API devolvió otra Oferta para este Identificador.")
+            raise QueryFailed(say("api.other_offer"))
         return offer
 
     def read_search(self, search_id: str) -> SearchState:
@@ -275,7 +275,7 @@ class SearchProvider:
                    key: str) -> StoreOrder:
         """Anota que la Persona Sale al Carrito de una Tienda con estas Ofertas."""
         if not picks or any(not offer or not 1 <= units <= 99 for offer, units in picks):
-            raise QueryFailed("Cada Oferta requiere Identificador y entre 1 y 99 Copias.")
+            raise QueryFailed(say("api.pick_size"))
         reply = self.request_reply(
             "POST", f"/searches/{quote(search_id, safe='')}/orders/links",
             payload={"items": [{"offer_id": offer, "quantity": units} for offer, units in picks]},

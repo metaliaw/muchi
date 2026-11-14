@@ -1,0 +1,33 @@
+# Lo que el servidor le dice a una persona, en español.
+# Cada clave existe también en words.en.yaml; un test lo comprueba.
+# «{nombre}» deja entrar un valor. Las claves que terminan en .one y .other
+# se eligen por la cantidad: say("stock.units", count=2) lee stock.units.other.
+stock.available: En stock
+stock.unavailable: Agotado
+stock.unknown: No confirmado
+stock.units.one: "{count} unidad"
+stock.units.other: "{count} unidades"
+offer.action: Ver
+notice.source_error: "{card}: no se pudo completar la consulta."
+notice.not_found: "{card}: sin ofertas."
+notice.fallen.one: "{card}: no se pudo consultar {stores}; faltan sus ofertas."
+notice.fallen.other: "{card}: no se pudieron consultar {stores}; faltan sus ofertas."
+error.adsense_missing: AdSense no está configurado.
+error.card_missing: "No encontramos «{name}»."
+error.lines: "Revisa estas líneas: {lines}"
+error.limits: "Ingresa entre 1 y {cards} cartas, con cantidades de 1 a {quantity}."
+error.cursor: La API no avanzó el cursor de resultados.
+api.token_rejected: La API rechazó el Código de Seguridad.
+api.search_expired: La Búsqueda ya venció.
+api.conflict: La API informó un Conflicto de Estado o Idempotencia.
+api.rejected: "La API rechazó el Pedido: HTTP {status}."
+api.failed: "La API respondió HTTP {status}."
+api.timeout: La API agotó el Tiempo de Espera. Se puede reintentar la Consulta.
+api.unreachable: No se pudo conectar con la API. Comprueba que el Servicio esté levantado y MUCHI_API_URL sea correcta.
+api.invalid_reply: No se pudo obtener una Respuesta válida de la API.
+api.contract: "La Respuesta no cumple el Contrato de la API: {fault}"
+api.contract_field: "falta el Campo «{field}»."
+api.search_size: La Búsqueda admite entre 1 y 500 Cartas.
+api.card_size: Cada Carta requiere Nombre y Cantidad entre 1 y 99.
+api.other_offer: La API devolvió otra Oferta para este Identificador.
+api.pick_size: Cada Oferta requiere Identificador y entre 1 y 99 Copias.
