@@ -15,3 +15,32 @@ skills-lock.json
 .firebase/
 firebase-debug*.log
 .handoff.md
+
+# Credenciales y secretos locales (los .env.example sí se versionan)
+.aws/
+.env.*
+!.env.example
+*.pem
+*.key
+service-account*.json
+
+# Dependencias, builds y cobertura (cualquier subcarpeta)
+node_modules/
+dist/
+.vite/
+coverage/
+coverage.out
+.coverage
+htmlcov/
+*.test
+
+# Python
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+
+# Logs, editores y sistema
+*.log
+.idea/
+.vscode/
+Thumbs.db
