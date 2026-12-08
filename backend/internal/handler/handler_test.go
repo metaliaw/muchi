@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -380,10 +381,16 @@ func (s *stockStore) ListResults(context.Context, string, model.ResultPage) (mod
 }
 
 // countingStock Answers Sold Out for the cheap Offer and counts its Visits.
-type countingStock struct{ visits []string }
+// The Service asks for each Offer in its own Goroutine, so the Count is guarded.
+type countingStock struct {
+	mu     sync.Mutex
+	visits []string
+}
 
 func (c *countingStock) CheckStock(_ context.Context, item model.Offer) (model.StockReading, error) {
+	c.mu.Lock()
 	c.visits = append(c.visits, item.ID)
+	c.mu.Unlock()
 	if item.ID == "cheap" {
 		return model.CountStock("unavailable", 0), nil
 	}
@@ -609,10 +616,16 @@ func TestCheckoutLinksRefusesUnknownOffersAndBadQuantities(t *testing.T) {
 }
 
 // fixedQuoter Prices every Store but the Shopify one, which it cannot Ask.
-type fixedQuoter struct{ address model.ShippingAddress }
+// Each Store is Asked in its own Goroutine, so the Address it Saw is guarded.
+type fixedQuoter struct {
+	mu      sync.Mutex
+	address model.ShippingAddress
+}
 
 func (q *fixedQuoter) QuoteCart(_ context.Context, domain string, lines []model.CartLine, address model.ShippingAddress) (model.CartQuote, error) {
+	q.mu.Lock()
 	q.address = address
+	q.mu.Unlock()
 	if domain != "woo.test" {
 		return model.CartQuote{}, model.ErrNoQuote
 	}

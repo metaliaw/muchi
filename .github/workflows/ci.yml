@@ -1,0 +1,198 @@
+# CI de MUCHI: corre las pruebas de las tres capas en cada push y pull request,
+# y publica los resultados en formato JUnit XML para verlos en GitHub.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  checks: write          # para publicar el reporte JUnit como check
+  pull-requests: write   # para comentar el resumen en el PR
+
+jobs:
+  backend-go:
+    name: Backend (Go)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: go vet
+        working-directory: backend
+        run: go vet ./...
+      - name: Pruebas con reporte JUnit
+        working-directory: backend
+        run: |
+          mkdir -p ../reports
+          go run gotest.tools/gotestsum@latest --junitfile ../reports/junit-go.xml --format testname -- -race -coverprofile=../reports/coverage-go.out ./...
+      - name: Cobertura de código
+        if: always()
+        working-directory: backend
+        run: |
+          go run github.com/boumenot/gocover-cobertura@latest < ../reports/coverage-go.out > ../reports/coverage-go.xml
+          echo "Cobertura Go: $(go tool cover -func=../reports/coverage-go.out | tail -1 | awk '{print $NF}')" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-go
+          path: reports/
+
+  bff-python:
+    name: BFF (Python)
+    runs-on: ubuntu-latest
+    env:
+      # Valores falsos: las pruebas nunca llaman a la API real.
+      MUCHI_ENV: development
+      MUCHI_API_URL: http://localhost:8080
+      MUCHI_API_TOKEN: ci-dummy-token
+      PYTHONPATH: bff
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bff/requirements*.txt
+      - run: pip install -r bff/requirements-dev.txt
+      - name: Pruebas con reporte JUnit
+        run: python -m pytest -q bff/tests --junitxml=reports/junit-python.xml --cov=bff --cov-report=term --cov-report=xml:reports/coverage-python.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-python
+          path: reports/
+
+  frontend-react:
+    name: Frontend (React)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - name: Pruebas con reporte JUnit
+        working-directory: frontend
+        run: npm run test -- --reporter=default --reporter=junit --outputFile.junit=../reports/junit-js.xml --coverage --coverage.reporter=text-summary --coverage.reporter=cobertura --coverage.reportsDirectory=../reports/coverage-js
+      - name: Build
+        run: npm --prefix frontend run build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-js
+          path: reports/
+
+  e2e-playwright:
+    name: End-to-end (Playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bff/requirements*.txt
+      - run: pip install -r bff/requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - name: Navegador de Playwright
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Pruebas E2E con reporte JUnit
+        working-directory: frontend
+        env:
+          PYTHON: python
+        run: npm run e2e -- --trace retain-on-failure
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-e2e
+          path: reports/junit-e2e.xml
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: |
+            reports/playwright-report/
+            frontend/test-results/
+
+  load-k6:
+    name: Carga (k6)
+    runs-on: ubuntu-latest
+    env:
+      MUCHI_ENV: development
+      MUCHI_API_URL: http://127.0.0.1:9
+      MUCHI_API_TOKEN: ci-dummy-token
+      PYTHONPATH: bff
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bff/requirements*.txt
+      - run: pip install -r bff/requirements-dev.txt
+      - name: Levantar el BFF con la API falsa
+        run: |
+          python frontend/e2e/fake_bff.py &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/api/config >/dev/null && exit 0; sleep 1; done
+          echo "El BFF no respondió" && exit 1
+      - uses: grafana/setup-k6-action@v1
+      - name: Prueba de carga con umbrales de SLA
+        run: |
+          mkdir -p reports
+          k6 run load/muchi.k6.js | tee reports/k6.txt
+      - name: Resultado en el resumen
+        if: always()
+        run: |
+          echo '## Carga (k6)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/k6.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-k6
+          path: |
+            reports/junit-k6.xml
+            reports/k6-summary.json
+
+  report:
+    name: Reporte de pruebas
+    needs: [backend-go, bff-python, frontend-react, e2e-playwright, load-k6]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: junit-*
+          path: reports
+          merge-multiple: true
+      - name: Publicar resultados JUnit
+        uses: EnricoMi/publish-unit-test-result-action@v2
+        with:
+          files: reports/**/junit-*.xml
+          check_name: Resultados de pruebas MUCHI
+      - name: Análisis de cobertura
+        uses: irongut/CodeCoverageSummary@v1.3.0
+        with:
+          filename: reports/coverage-go.xml,reports/coverage-python.xml,reports/coverage-js/cobertura-coverage.xml
+          format: markdown
+          output: file
+          thresholds: '50 75'
+          hide_complexity: true
+      - name: Cobertura en el resumen
+        run: |
+          echo "## Cobertura de código" >> "$GITHUB_STEP_SUMMARY"
+          cat code-coverage-results.md >> "$GITHUB_STEP_SUMMARY"

@@ -44,3 +44,7 @@ htmlcov/
 .idea/
 .vscode/
 Thumbs.db
+
+# Playwright: resultados y reportes de las pruebas E2E
+frontend/test-results/
+reports/
