@@ -21,24 +21,23 @@
   --mu-sombra-sw:0 3px 12px rgba(110, 90, 104, .12);
 }
 
-/* Medianoche lavanda: azul noche con el rosa de Muchi como acento. */
 html[data-tema='oscuro'] {
-  --mu-rosa-lav: #3A3352;
-  --mu-niebla:   #232440;
-  --mu-rosa:     #4A3358;
-  --mu-rosa-cl:  #4F3A62;
-  --mu-papel:    #14121F;
-  --mu-tinta:    #F1ECFF;
-  --mu-tinta-sw: #B3A9CC;
-  --mu-acento:   #FF8FB8;
-  --mu-peri:     #9FB3FF;
-  --mu-blanco:   #1F1B2E;
+  --mu-rosa-lav: #3B2A3B;
+  --mu-niebla:   #262B3A;
+  --mu-rosa:     #4A2E3F;
+  --mu-rosa-cl:  #4C3547;
+  --mu-papel:    #1D181F;
+  --mu-tinta:    #F3E6EF;
+  --mu-tinta-sw: #B7A4B3;
+  --mu-acento:   #E0729B;
+  --mu-peri:     #93A6DC;
+  --mu-blanco:   #2A2230;
   --mu-foil-bg:  #4A3F1E;
   --mu-foil-fg:  #F0D68B;
-  --mu-cond-bg:  #2A2540;
-  --mu-cond-fg:  #CBC2E0;
-  --mu-edic-bg:  #252F52;
-  --mu-edic-fg:  #B4C3F5;
+  --mu-cond-bg:  #332B36;
+  --mu-cond-fg:  #C9BAC5;
+  --mu-edic-bg:  #29334A;
+  --mu-edic-fg:  #AFC0EC;
   --mu-sombra:   0 6px 20px rgba(0, 0, 0, .45);
   --mu-sombra-sw:0 3px 12px rgba(0, 0, 0, .35);
 }
