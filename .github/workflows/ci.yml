@@ -30,6 +30,12 @@ jobs:
         run: |
           mkdir -p ../reports
           go run gotest.tools/gotestsum@latest --junitfile ../reports/junit-go.xml --format testname -- -race -coverprofile=../reports/coverage-go.out ./...
+      - name: Cobertura de código
+        if: always()
+        working-directory: backend
+        run: |
+          go run github.com/boumenot/gocover-cobertura@latest < ../reports/coverage-go.out > ../reports/coverage-go.xml
+          echo "Cobertura Go: $(go tool cover -func=../reports/coverage-go.out | tail -1 | awk '{print $NF}')" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,7 +60,7 @@ jobs:
           cache-dependency-path: bff/requirements*.txt
       - run: pip install -r bff/requirements-dev.txt
       - name: Pruebas con reporte JUnit
-        run: python -m pytest -q bff/tests --junitxml=reports/junit-python.xml
+        run: python -m pytest -q bff/tests --junitxml=reports/junit-python.xml --cov=bff --cov-report=term --cov-report=xml:reports/coverage-python.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -74,7 +80,7 @@ jobs:
       - run: npm --prefix frontend ci
       - name: Pruebas con reporte JUnit
         working-directory: frontend
-        run: npm run test -- --reporter=default --reporter=junit --outputFile.junit=../reports/junit-js.xml
+        run: npm run test -- --reporter=default --reporter=junit --outputFile.junit=../reports/junit-js.xml --coverage --coverage.reporter=text-summary --coverage.reporter=cobertura --coverage.reportsDirectory=../reports/coverage-js
       - name: Build
         run: npm --prefix frontend run build
       - uses: actions/upload-artifact@v4
@@ -135,5 +141,17 @@ jobs:
       - name: Publicar resultados JUnit
         uses: EnricoMi/publish-unit-test-result-action@v2
         with:
-          files: reports/**/*.xml
+          files: reports/**/junit-*.xml
           check_name: Resultados de pruebas MUCHI
+      - name: Análisis de cobertura
+        uses: irongut/CodeCoverageSummary@v1.3.0
+        with:
+          filename: reports/coverage-go.xml,reports/coverage-python.xml,reports/coverage-js/cobertura-coverage.xml
+          format: markdown
+          output: file
+          thresholds: '50 75'
+          hide_complexity: true
+      - name: Cobertura en el resumen
+        run: |
+          echo "## Cobertura de código" >> "$GITHUB_STEP_SUMMARY"
+          cat code-coverage-results.md >> "$GITHUB_STEP_SUMMARY"
