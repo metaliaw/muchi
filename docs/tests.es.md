@@ -11,6 +11,7 @@ de la pirámide. Esta página dice qué prueba cada grupo y para qué está.
 | Unitarias e integración | BFF (Python) | `pytest` | 243 + 3 opcionales | ~93 % |
 | Unitarias | Frontend (React) | Vitest | 89 | ~61 % |
 | End-to-end | Sitio completo | Playwright | 5 escenarios × 2 dispositivos | — |
+| Rendimiento | BFF | k6 | 1 recorrido en rampa, 8 umbrales de SLA | — |
 
 Las **opcionales** se saltan solas si falta lo que necesitan: un emulador de
 Firestore, una tienda real o credenciales. Así el CI no depende de servicios
@@ -80,11 +81,23 @@ API falsa detrás (detalle en [ci.es.md](ci.es.md)).
 | El idioma cambia con ES / EN | E2E | Los textos cambian en vivo. |
 | El modo oscuro se recuerda | E2E | La preferencia sobrevive a una recarga (solo escritorio). |
 
+## Rendimiento (k6)
+
+Un recorrido de usuario en rampa (10 y luego 25 usuarios virtuales, un minuto)
+contra el BFF con la API falsa. Detalle en [ci.es.md](ci.es.md).
+
+| Umbral | Categoría | Qué asegura |
+| --- | --- | --- |
+| Errores HTTP < 1 % | Rendimiento | El BFF no falla bajo carga. |
+| Chequeos > 99 % | Rendimiento, contrato | Bajo carga, las respuestas siguen siendo correctas, no solo rápidas. |
+| p95 por endpoint (300 y 500 ms) | Rendimiento | Cada ruta cumple su SLA por separado. |
+| p95 y p99 globales | Rendimiento | La cola de latencia no se dispara. |
+
 ## Dónde crecer
 
 - **Front:** la cobertura más baja está en los componentes de React; el flujo
   del carrito no tiene E2E todavía.
 - **Backend:** los conectores de tiendas dependen de pruebas opcionales; un
   servidor de prueba por tienda subiría la cobertura sin tocar tiendas reales.
-- **Carga:** no hay pruebas de rendimiento; k6 contra el BFF con la API falsa
-  sería el siguiente paso.
+- **Carga:** k6 mide el BFF con la API falsa; falta una corrida contra un
+  ambiente con la API de Go real para ver el sistema completo.

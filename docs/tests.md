@@ -10,6 +10,7 @@ MUCHI has about 640 automated tests across the four levels of the pyramid.
 | Unit and integration | BFF (Python) | `pytest` | 243 + 3 optional | ~93% |
 | Unit | Frontend (React) | Vitest | 89 | ~61% |
 | End-to-end | Whole site | Playwright | 5 scenarios × 2 devices | — |
+| Performance | BFF | k6 | 1 ramped journey, 8 SLA thresholds | — |
 
 **Optional** tests skip themselves when what they need is missing: a Firestore
 emulator, a real store or credentials. CI never depends on outside services.
@@ -77,11 +78,23 @@ Desktop Chromium and a Pixel 7, against the real BFF with a fake API behind it
 | Language switches with ES / EN | E2E | Copy changes live. |
 | Dark mode is remembered | E2E | The choice survives a reload (desktop only). |
 
+## Performance (k6)
+
+One ramped user journey (10 then 25 virtual users, one minute) against the BFF
+with the fake API. Details in [ci.md](ci.md).
+
+| Threshold | Category | Ensures |
+| --- | --- | --- |
+| HTTP errors < 1% | Performance | The BFF does not fail under load. |
+| Checks > 99% | Performance, contract | Under load, answers stay correct, not just fast. |
+| p95 per endpoint (300 and 500 ms) | Performance | Each route meets its own SLA. |
+| Global p95 and p99 | Performance | The latency tail does not blow up. |
+
 ## Where to grow
 
 - **Front:** React components have the lowest coverage; the cart flow has no
   E2E yet.
 - **Backend:** store connectors lean on optional tests; a test server per store
   would raise coverage without touching real stores.
-- **Load:** no performance tests yet; k6 against the BFF with the fake API is
-  the next step.
+- **Load:** k6 measures the BFF with the fake API; a run against an
+  environment with the real Go API would cover the whole system.

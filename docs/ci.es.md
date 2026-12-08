@@ -9,7 +9,7 @@ Actions con cada push y pull request, y decide si un cambio está sano. El
 
 ```text
 push / PR ──► GitHub Actions (CI) ──► check en el PR ──► merge a main ──► ./deploy.sh (CD)
-              Go · Python · React · E2E    JUnit XML                       Cloud Build ─► Cloud Run
+              Go · Python · React · E2E · k6    JUnit XML                       Cloud Build ─► Cloud Run
 ```
 
 ## CI: la pirámide de pruebas
@@ -23,6 +23,7 @@ Cada capa de la pirámide es un job, y todos corren en paralelo:
 | BFF (Python) | Unitarias e integración | Servidor web, búsqueda, textos | `pytest` | `junit-python.xml` |
 | Frontend (React) | Unitarias de componentes | Lógica y componentes del sitio, más el build | `vitest` + `vite build` | `junit-js.xml` |
 | End-to-end (Playwright) | E2E | El sitio en un navegador real, de punta a punta | Playwright en Chromium, escritorio y celular | `junit-e2e.xml`, reporte HTML |
+| Carga (k6) | Rendimiento | El BFF bajo una rampa de usuarios, contra su SLA | k6 | `junit-k6.xml`, resumen JSON |
 | Reporte de pruebas | | Junta todo | `publish-unit-test-result-action` | Check y comentario en el PR |
 
 El job de reporte espera a los demás (`needs`) y corre aunque alguno falle
@@ -55,12 +56,46 @@ Si una prueba falla, el CI guarda la captura de pantalla y la traza de
 Playwright como artefacto `playwright-report`, para ver el paso exacto que
 falló.
 
+## Las pruebas de carga
+
+El script vive en [`load/muchi.k6.js`](../load/muchi.k6.js) y golpea el mismo
+BFF con API falsa que usan las E2E. Así mide lo que agrega el servidor
+—validación, presenter, JSON— con números estables entre corridas, sin cargar
+tiendas reales.
+
+Cada usuario virtual hace el recorrido de una persona: abre el sitio (config y
+juegos), busca una lista y consulta los resultados, con chequeos de contenido
+en cada respuesta. La carga sube en **rampa incremental**: 10 usuarios, luego
+25 sostenidos y bajada, en un minuto.
+
+Los **umbrales son el SLA**. Si uno se rompe, k6 termina con error y el CI
+falla:
+
+| Umbral | Valor |
+| --- | --- |
+| Errores HTTP | menos de 1 % |
+| Chequeos de contenido | más de 99 % |
+| p95 de config y juegos | menos de 300 ms |
+| p95 de crear y leer búsqueda | menos de 500 ms |
+| p95 y p99 globales | menos de 500 ms y 1 s |
+
+Cada umbral sale como un caso en `junit-k6.xml`, así un SLA roto aparece en el
+mismo reporte que una prueba unitaria rota. La tabla de latencia por endpoint
+queda en el resumen del job.
+
+Para medir otro ambiente sin tocar el script:
+
+```bash
+BASE_URL=https://otro-bff.test k6 run load/muchi.k6.js
+```
+
 ## Por qué JUnit XML
 
 JUnit nació en Java, pero su formato de resultados es el estándar que leen
 Jenkins, GitLab, GitHub, Azure DevOps y SonarQube. Cada herramienta de MUCHI lo
 emite: Go con `gotestsum`, pytest con `--junitxml`, Vitest y Playwright con su
-reporter `junit`. Un solo formato junta cuatro runners en un mismo tablero.
+reporter `junit`, y k6 con un resumen propio que convierte cada umbral en un
+caso. Un solo formato junta cinco runners en un mismo tablero.
 
 ## CD: el despliegue
 
@@ -101,3 +136,11 @@ npm run e2e
 ```
 
 El reporte HTML queda en `reports/playwright-report/`.
+
+Carga, desde la raíz, con el BFF de prueba levantado en otra terminal
+(`PYTHONPATH=bff python frontend/e2e/fake_bff.py`, con las mismas variables
+falsas del CI):
+
+```bash
+k6 run load/muchi.k6.js
+```

@@ -127,9 +127,50 @@ jobs:
             reports/playwright-report/
             frontend/test-results/
 
+  load-k6:
+    name: Carga (k6)
+    runs-on: ubuntu-latest
+    env:
+      MUCHI_ENV: development
+      MUCHI_API_URL: http://127.0.0.1:9
+      MUCHI_API_TOKEN: ci-dummy-token
+      PYTHONPATH: bff
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: bff/requirements*.txt
+      - run: pip install -r bff/requirements-dev.txt
+      - name: Levantar el BFF con la API falsa
+        run: |
+          python frontend/e2e/fake_bff.py &
+          for i in $(seq 30); do curl -sf http://127.0.0.1:8000/api/config >/dev/null && exit 0; sleep 1; done
+          echo "El BFF no respondió" && exit 1
+      - uses: grafana/setup-k6-action@v1
+      - name: Prueba de carga con umbrales de SLA
+        run: |
+          mkdir -p reports
+          k6 run load/muchi.k6.js | tee reports/k6.txt
+      - name: Resultado en el resumen
+        if: always()
+        run: |
+          echo '## Carga (k6)' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          cat reports/k6.txt >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-k6
+          path: |
+            reports/junit-k6.xml
+            reports/k6-summary.json
+
   report:
     name: Reporte de pruebas
-    needs: [backend-go, bff-python, frontend-react, e2e-playwright]
+    needs: [backend-go, bff-python, frontend-react, e2e-playwright, load-k6]
     if: always()
     runs-on: ubuntu-latest
     steps:
