@@ -1,6 +1,6 @@
 # CI/CD: cómo se prueba y se publica MUCHI
 
-[English](ci.md)
+[English](ci.md) · Qué prueba cada grupo: [tests.es.md](tests.es.md)
 
 MUCHI pasa por dos tramos. La **integración continua (CI)** corre en GitHub
 Actions con cada push y pull request, y decide si un cambio está sano. El

@@ -1,6 +1,6 @@
 # CI/CD: how MUCHI is tested and shipped
 
-[Español](ci.es.md)
+[Español](ci.es.md) · What each group tests: [tests.md](tests.md)
 
 MUCHI goes through two stages. **Continuous integration (CI)** runs on GitHub
 Actions on every push and pull request, and decides whether a change is
