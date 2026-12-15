@@ -117,8 +117,8 @@ catalog and presentation rules stay shared. Abstract DNS, autoscaling, CDN, IAM
 and builds through configuration or operational tooling; avoid Go interfaces
 that the application never consumes.
 
-Separation means changing hosts without modifying `internal/search`,
-`internal/orders` or `internal/sweep`, changing storage without rewriting their
+Separation means changing hosts without modifying `internal/search` or
+`internal/reconcile`, changing storage without rewriting their
 rules, and changing secret publication/activation without editing business
 handlers. This is a design target, not a verified guarantee in current code.
 Future acceptance compares the same contract and failure cases across adapters,

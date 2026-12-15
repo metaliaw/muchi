@@ -208,12 +208,11 @@ pierde ante una liberación que llegó primero, y al revés.
 ```mermaid
 flowchart LR
     function[function.go<br/>Entradas Cloud Functions]
-    transport[internal/handler<br/>Handlers y DTO HTTP]
-    application[internal/application<br/>Composición]
-    catalog[internal/catalog<br/>Construcción de Fuentes]
+    transport[internal/handler<br/>Handlers, DTO HTTP y errores]
+    application[internal/application<br/>Composición y Catálogo]
     domain[internal/search y model<br/>Servicio de Búsqueda]
     orderer[internal/stores/commerce<br/>Shops y clientes de plataforma]
-    releaser[internal/orders<br/>Releaser]
+    releaser[internal/reconcile<br/>Sweeper y Releaser]
     repository[SearchRepository<br/>Interfaz de Persistencia]
     repositories[internal/repositories<br/>Repositorio Genérico y Stores]
     database[internal/db<br/>Adaptador Firebase]
@@ -235,8 +234,7 @@ flowchart LR
     domain --> repository
     repository --> repositories
     repositories -->|Database| database
-    config --> catalog
-    catalog --> application
+    config --> application
     application --> domain
     application --> adapters
     domain -->|OrderPlacer| orderer
@@ -248,7 +246,9 @@ flowchart LR
 `internal/handler.Handler` es el límite de composición HTTP. Sus handlers de
 ruta decodifican las formas HTTP y orquestan `search.Service`; el worker llama
 al mismo servicio sin HTTP. `wire_models.go` contiene los tipos HTTP de entrada
-y salida, mientras `model_dto.go` los convierte a modelos de negocio y viceversa.
+y salida, `model_dto.go` los convierte a modelos de negocio y viceversa, y
+`errors.go` convierte las fallas de negocio controladas en estados HTTP y
+mensajes públicos seguros (las desconocidas siguen siendo errores del servidor).
 El servicio accede a la persistencia mediante `SearchRepository`, implementado
 en `internal/repositories`. Ese paquete tiene una primitiva genérica
 `Repository[T]` (crear, guardar, leer, actualizar, borrar, listar) y los stores
@@ -256,10 +256,6 @@ construidos sobre ella, que llevan la lógica de persistencia. Llegan al
 almacenamiento por el contrato neutral `repositories.Database`; `internal/db`,
 respaldado por Firebase, provee su implementación actual, una `Collection[T]`
 por tipo de registro.
-
-Las fallas de negocio controladas llegan a `internal/errorhandler`, el único
-punto que las convierte en estados HTTP y mensajes públicos seguros. Las fallas
-desconocidas siguen siendo errores del servidor.
 
 `search.Service` reúne cinco servicios, cada uno con solo los puertos y límites
 que sus preguntas necesitan: `SearchService` (crear, leer, listar, cancelar),
@@ -280,12 +276,12 @@ separado los nombres de campos de la API y de los datos persistidos. La
 idempotencia usa su propia representación estable.
 
 El dominio también declara necesidades como `TaskQueue`, `Provider`,
-`OfferSource`, `StockChecker` y `OfferCache`. `internal/catalog`
-construye los agregadores en `Providers` y agrupa las tiendas en `SourcesByGame`
-usando los juegos, orígenes, plataformas y estados del YAML. El paquete también
-reúne los catálogos de impresiones y ediciones, además de los límites por tipo de
-producto. `internal/gcp` abre las conexiones y controla su cierre;
-`internal/application` arma el `Runtime` con esas piezas y los ports inyectados. Los paquetes de proveedores implementan los puertos;
+`OfferSource`, `StockChecker` y `OfferCache`. `internal/application`
+construye los agregadores en `Providers`, agrupa las tiendas en `SourcesByGame`
+usando los juegos, orígenes, plataformas y estados del YAML, reúne los catálogos
+de impresiones y ediciones además de los límites por tipo de producto, y arma
+el `Runtime` con esas piezas y los ports inyectados. `internal/gcp` abre las
+conexiones y controla su cierre. Los paquetes de proveedores implementan los puertos;
 así, las reglas de búsqueda no importan tipos de Firestore, Cloud Tasks ni
 clientes HTTP concretos.
 
@@ -293,8 +289,9 @@ La configuración de las tiendas vive en `internal/stores/directory`, y lo que
 las tiendas pueden hacer (stock, cotizaciones, pedidos, enlaces de pago) vive en
 `internal/stores/commerce`. Los subpaquetes `jumpseller`, `shopify`,
 `prestashop`, `woocommerce` y `moxfield` contienen los clientes de cada
-plataforma. Los agregadores de ofertas viven
-aparte en `internal/aggregators`.
+plataforma. El cliente HTTP compartido, los metadatos de Scryfall y los
+agregadores de ofertas viven bajo `internal/sources` (`fetch`, `scryfall`,
+`scrycl` y `tcgmatch`).
 
 El [flujo de búsqueda por juego](search/game-search-providers.es.md) detalla esa composición.
 La [identidad de cartas](search/card-identity-games-sets.es.md) separa búsqueda,

@@ -4,7 +4,11 @@ import (
 	"context"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
+	"github.com/cangrejometralleta/muchi-api/internal/stores/woocommerce"
 )
+
+// OrderWebhook Decodes incoming WooCommerce Order Webhook Deliveries.
+type OrderWebhook = woocommerce.OrderWebhook
 
 // PlaceOrder Asks a Store's own Checkout to Place a real Order. Unlike
 // QuoteCart, it Never Reads a Store that has not Enabled it: Placing is

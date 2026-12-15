@@ -9,12 +9,12 @@ import (
 	"strconv"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // SessionSender Makes the Calls a Cart Lives in.
 type SessionSender interface {
-	SendSession(context.Context, string, source.SessionRequest) ([]byte, http.Header, error)
+	SendSession(context.Context, string, fetch.SessionRequest) ([]byte, http.Header, error)
 }
 
 // ErrNotQuotable Answers a Line whose Product the Cart cannot Name.
@@ -80,7 +80,7 @@ func (c Client) fillCart(ctx context.Context, lines []model.CartLine, address mo
 	}
 	base := "https://" + c.Domain + "/wp-json/wc/store/v1/cart"
 	// The Cart-Token Names the Cart and Spares the Nonce a Browser would Carry.
-	_, header, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodGet, Target: base})
+	_, header, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodGet, Target: base})
 	if err != nil {
 		return "", cartReply{}, nil, err
 	}
@@ -91,14 +91,14 @@ func (c Client) fillCart(ctx context.Context, lines []model.CartLine, address mo
 	session := http.Header{"Cart-Token": {token}}
 	for index, line := range lines {
 		body, _ := json.Marshal(map[string]int{"id": products[index], "quantity": line.Quantity})
-		if _, _, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodPost, Target: base + "/add-item", Body: body, Header: session}); err != nil {
+		if _, _, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodPost, Target: base + "/add-item", Body: body, Header: session}); err != nil {
 			return "", cartReply{}, nil, fmt.Errorf("add %s: %w", line.Offer.ID, err)
 		}
 	}
 	body, _ := json.Marshal(map[string]any{"shipping_address": map[string]string{
 		"country": address.Country, "state": address.Region, "city": address.City, "postcode": address.Postcode,
 	}})
-	data, _, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodPost, Target: base + "/update-customer", Body: body, Header: session})
+	data, _, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodPost, Target: base + "/update-customer", Body: body, Header: session})
 	if err != nil {
 		return "", cartReply{}, nil, err
 	}

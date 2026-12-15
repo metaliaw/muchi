@@ -11,12 +11,12 @@ import (
 	"strings"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // SessionSender Makes the Calls a Cart Lives in.
 type SessionSender interface {
-	SendSession(context.Context, string, source.SessionRequest) ([]byte, http.Header, error)
+	SendSession(context.Context, string, fetch.SessionRequest) ([]byte, http.Header, error)
 }
 
 type cartReply struct {
@@ -62,12 +62,12 @@ func (c Client) QuoteCart(ctx context.Context, lines []model.CartLine, address m
 	}
 	base := "https://" + c.Domain
 	body, _ := json.Marshal(map[string]any{"items": items})
-	_, header, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodPost, Target: base + "/cart/add.js", Body: body})
+	_, header, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodPost, Target: base + "/cart/add.js", Body: body})
 	if err != nil {
 		return model.CartQuote{}, err
 	}
 	session := http.Header{"Cookie": {readCookies(header)}}
-	data, _, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodGet, Target: base + "/cart.js", Header: session})
+	data, _, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodGet, Target: base + "/cart.js", Header: session})
 	if err != nil {
 		return model.CartQuote{}, err
 	}
@@ -80,7 +80,7 @@ func (c Client) QuoteCart(ctx context.Context, lines []model.CartLine, address m
 		"shipping_address[province]": {address.Region},
 		"shipping_address[zip]":      {address.Postcode},
 	}
-	data, _, err = c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodGet, Target: base + "/cart/shipping_rates.json?" + query.Encode(), Header: session})
+	data, _, err = c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodGet, Target: base + "/cart/shipping_rates.json?" + query.Encode(), Header: session})
 	if err != nil {
 		return model.CartQuote{}, err
 	}

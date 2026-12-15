@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // TestAThrottledSourceIsNotAFallenOne Covers what a 429 Means for Health.
@@ -16,7 +16,7 @@ import (
 // Asked it anything for a Minute — punishing a Store for Being careful.
 func TestAThrottledSourceIsNotAFallenOne(t *testing.T) {
 	record := model.SourceHealth{}
-	throttled := source.StatusError{Code: 429, Body: "slow down"}
+	throttled := fetch.StatusError{Code: 429, Body: "slow down"}
 	for range 6 {
 		updateSource(&record, 10*time.Millisecond, throttled)
 	}

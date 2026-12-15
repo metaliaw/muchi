@@ -4,7 +4,6 @@ import (
 	"context"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
@@ -26,9 +25,25 @@ type OfferSource interface {
 	SourceName() string
 }
 
+// MetadataProvider Resolves presentation Metadata without exposing its external Source.
+type MetadataProvider interface {
+	CardMetadata(context.Context, model.CardMetadataRequest) (model.CardMetadata, error)
+}
+
+// AutocompleteProvider Suggests card Names written in one Language.
+type AutocompleteProvider interface {
+	Autocomplete(context.Context, string, string) ([]string, error)
+}
+
+// NameProvider Reads a Card Name Written in any Language as the Canonical one.
+// A Name the Catalog does not Know Answers model.ErrCardNotFound.
+type NameProvider interface {
+	CanonicalName(ctx context.Context, name, language string) (string, error)
+}
+
 // PrintLibrary Lists the Printings of a Card, each with its Image.
 type PrintLibrary interface {
-	CardPrints(context.Context, string) ([]cardmetadata.Print, error)
+	CardPrints(context.Context, string) ([]model.CardPrint, error)
 }
 
 // SetLibrary Lists the Sets one Game Has Released.

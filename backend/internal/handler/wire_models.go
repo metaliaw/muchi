@@ -233,7 +233,43 @@ type offerQuery struct {
 	Kind  string
 }
 
-type wooCommerceOrderWebhook struct {
-	ID     int    `json:"id"`
-	Status string `json:"status"`
+type cardMetadataDTO struct {
+	Name        string `json:"name"`
+	PrintedName string `json:"printed_name,omitempty"`
+	Edition     string `json:"edition,omitempty"`
+	Image       string `json:"image,omitempty"`
+	URL         string `json:"url,omitempty"`
+}
+
+type gameSupportDTO struct {
+	Key       string        `json:"reference_key"`
+	Name      string        `json:"name"`
+	Singles   bool          `json:"singles"`
+	Sealed    bool          `json:"sealed"`
+	Languages []languageDTO `json:"languages,omitempty"`
+}
+
+type languageDTO struct {
+	Code    string `json:"code"`
+	Label   string `json:"label"`
+	Example string `json:"example"`
+}
+
+type listedLocationDTO struct {
+	Country   string   `json:"country,omitempty"`
+	Region    string   `json:"region,omitempty"`
+	City      string   `json:"city"`
+	District  string   `json:"district,omitempty"`
+	Pickup    string   `json:"pickup,omitempty"`
+	Street    string   `json:"street,omitempty"`
+	Latitude  *float64 `json:"latitude,omitempty"`
+	Longitude *float64 `json:"longitude,omitempty"`
+}
+
+type listedStoreDTO struct {
+	ID        string              `json:"id"`
+	Name      string              `json:"name,omitempty"`
+	Platform  string              `json:"platform"`
+	Games     []string            `json:"games"`
+	Locations []listedLocationDTO `json:"locations"`
 }

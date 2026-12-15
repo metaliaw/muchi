@@ -10,12 +10,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/commerce"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
-	"github.com/cangrejometralleta/muchi-api/internal/stores/moxfield"
 )
 
 type fakeStore struct {
@@ -25,8 +23,8 @@ type fakeStore struct {
 
 type fakeMetadata struct{}
 
-func (fakeMetadata) CardMetadata(_ context.Context, request cardmetadata.Request) (cardmetadata.Metadata, error) {
-	return cardmetadata.Metadata{Name: request.Name, Image: "https://images.example/pikachu.jpg"}, nil
+func (fakeMetadata) CardMetadata(_ context.Context, request model.CardMetadataRequest) (model.CardMetadata, error) {
+	return model.CardMetadata{Name: request.Name, Image: "https://images.example/pikachu.jpg"}, nil
 }
 
 func (fakeMetadata) Autocomplete(_ context.Context, name, _ string) ([]string, error) {
@@ -144,7 +142,7 @@ func TestRequireHeaders(t *testing.T) {
 func gamesHandler() Handler {
 	return Handler{
 		Token: "secret",
-		SupportedGames: []directory.GameSupport{
+		SupportedGames: []model.GameSupport{
 			{Key: "magic", Name: "Magic: The Gathering", Singles: true, Sealed: true},
 			{Key: "mitos-y-leyendas", Name: "Mitos y Leyendas", Singles: true},
 			{Key: "sellado", Name: "Solo Cajas", Sealed: true},
@@ -201,7 +199,7 @@ func TestListSupportedGamesRefusesAnUnknownKind(t *testing.T) {
 func TestGetCardMetadataUsesSelectedGame(t *testing.T) {
 	handler := Handler{
 		Searches: search.Service{CardService: search.CardService{
-			Metadata: map[model.Game]cardmetadata.Provider{model.GamePokemon: fakeMetadata{}},
+			Metadata: map[model.Game]search.MetadataProvider{model.GamePokemon: fakeMetadata{}},
 		}},
 		Token: "secret",
 	}
@@ -219,7 +217,7 @@ func TestGetCardMetadataUsesSelectedGame(t *testing.T) {
 func TestAutocompleteCardsUsesSelectedGame(t *testing.T) {
 	handler := Handler{
 		Searches: search.Service{CardService: search.CardService{
-			Autocomplete: map[model.Game]cardmetadata.AutocompleteProvider{model.GamePokemon: fakeMetadata{}},
+			Autocomplete: map[model.Game]search.AutocompleteProvider{model.GamePokemon: fakeMetadata{}},
 		}},
 		Token: "secret",
 	}
@@ -237,7 +235,7 @@ func TestAutocompleteCardsUsesSelectedGame(t *testing.T) {
 func TestAutocompleteCardsRefusesALanguageTheGameDoesNotDeclare(t *testing.T) {
 	handler := Handler{
 		Searches: search.Service{CardService: search.CardService{
-			Autocomplete: map[model.Game]cardmetadata.AutocompleteProvider{model.GameMagic: fakeMetadata{}},
+			Autocomplete: map[model.Game]search.AutocompleteProvider{model.GameMagic: fakeMetadata{}},
 			Languages:    map[model.Game][]string{model.GameMagic: {"es", "en"}},
 		}},
 		Token: "secret",
@@ -256,9 +254,9 @@ func TestAutocompleteCardsRefusesALanguageTheGameDoesNotDeclare(t *testing.T) {
 func TestSupportedGamesCarryTheirLanguages(t *testing.T) {
 	handler := Handler{
 		Token: "secret",
-		SupportedGames: []directory.GameSupport{{
+		SupportedGames: []model.GameSupport{{
 			Key: "magic", Name: "Magic: The Gathering", Singles: true,
-			Languages: []directory.Language{{Code: "es", Label: "Español", Example: "Anillo solar"}},
+			Languages: []model.Language{{Code: "es", Label: "Español", Example: "Anillo solar"}},
 		}},
 	}
 	request := httptest.NewRequest(http.MethodGet, "/v1/supported-games", nil)
@@ -283,11 +281,11 @@ func (f fakeNames) CanonicalName(_ context.Context, name, _ string) (string, err
 	return "Sol Ring", nil
 }
 
-func askCanonicalName(t *testing.T, names cardmetadata.NameProvider, query string) *httptest.ResponseRecorder {
+func askCanonicalName(t *testing.T, names search.NameProvider, query string) *httptest.ResponseRecorder {
 	t.Helper()
 	handler := Handler{
 		Searches: search.Service{CardService: search.CardService{
-			Names:     map[model.Game]cardmetadata.NameProvider{model.GameMagic: names},
+			Names:     map[model.Game]search.NameProvider{model.GameMagic: names},
 			Languages: map[model.Game][]string{model.GameMagic: {"es", "en"}},
 		}},
 		Token: "secret",
@@ -308,7 +306,7 @@ func TestCanonicalNameAnswersTheNameTheShopsIndex(t *testing.T) {
 }
 
 func TestCanonicalNameAnswersNotFoundForAnUnknownCard(t *testing.T) {
-	response := askCanonicalName(t, fakeNames{cardmetadata.ErrCardNotFound}, "?name=zzzz")
+	response := askCanonicalName(t, fakeNames{model.ErrCardNotFound}, "?name=zzzz")
 
 	if response.Code != http.StatusNotFound || !strings.Contains(response.Body.String(), "Card was not found") {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
@@ -530,7 +528,7 @@ func TestRefreshStoreInventory(t *testing.T) {
 }
 
 func TestRefreshUnknownStoreAnswersNotFound(t *testing.T) {
-	shelf := &fakeShelf{err: moxfield.ErrNoList}
+	shelf := &fakeShelf{err: model.ErrNoList}
 	response := refreshInventory(Handler{Token: "secret", Inventories: shelf}, "/v1/stores/la-cripta/inventory/refresh")
 
 	if response.Code != http.StatusNotFound {
@@ -782,9 +780,9 @@ func TestGetOrderReadsBackOnlyThroughItsOwnSearch(t *testing.T) {
 
 func TestListStoresCarriesStreetAndCoordinates(t *testing.T) {
 	latitude, longitude := -33.4090577, -70.55268
-	handler := Handler{Token: "secret", Stores: []directory.ListedStore{{
+	handler := Handler{Token: "secret", Stores: []model.ListedStore{{
 		ID: "www.paytowin.cl", Name: "Pay to Win", Platform: "shopify", Games: []string{"magic"},
-		Locations: []directory.ListedLocation{{City: "Las Condes", Street: "Av. Apoquindo 7331, Local 111", Latitude: &latitude, Longitude: &longitude}},
+		Locations: []model.ListedLocation{{City: "Las Condes", Street: "Av. Apoquindo 7331, Local 111", Latitude: &latitude, Longitude: &longitude}},
 	}}}
 	request := httptest.NewRequest(http.MethodGet, "/v1/stores", nil)
 	request.Header.Set("Authorization", "Bearer secret")
@@ -802,8 +800,8 @@ func TestListStoresCarriesStreetAndCoordinates(t *testing.T) {
 func TestCardRoutesKeepTheirFailureAnswers(t *testing.T) {
 	handler := Handler{
 		Searches: search.Service{CardService: search.CardService{
-			Metadata:     map[model.Game]cardmetadata.Provider{model.GameMagic: fakeMetadata{}},
-			Autocomplete: map[model.Game]cardmetadata.AutocompleteProvider{model.GameMagic: fakeMetadata{}},
+			Metadata:     map[model.Game]search.MetadataProvider{model.GameMagic: fakeMetadata{}},
+			Autocomplete: map[model.Game]search.AutocompleteProvider{model.GameMagic: fakeMetadata{}},
 		}},
 		Token: "secret",
 	}

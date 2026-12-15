@@ -4,9 +4,9 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
-
-	"github.com/cangrejometralleta/muchi-api/internal/stores/moxfield"
+	"strings"
 )
 
 func ValidateConfig(config Config) error {
@@ -109,14 +109,28 @@ func validateChecker(store StoreConfig) error {
 	return nil
 }
 
+var moxfieldDeckIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
+
 func validateLists(lists []MoxfieldList) error {
 	for _, list := range lists {
-		if _, err := moxfield.ExtractListID(list.URL); err != nil {
+		if err := validateMoxfieldURL(list.URL); err != nil {
 			return err
 		}
 		if list.Label == "" || list.URL == "" || list.CLPPerCKUSD < 1 {
 			return errors.New("invalid store configuration")
 		}
+	}
+	return nil
+}
+
+func validateMoxfieldURL(value string) error {
+	link, err := url.Parse(value)
+	if err != nil || link.Scheme != "https" || (link.Host != "moxfield.com" && link.Host != "www.moxfield.com") || link.User != nil {
+		return fmt.Errorf("invalid Moxfield list URL %q", value)
+	}
+	parts := strings.Split(strings.Trim(link.Path, "/"), "/")
+	if len(parts) != 2 || parts[0] != "decks" || !moxfieldDeckIDPattern.MatchString(parts[1]) {
+		return fmt.Errorf("invalid Moxfield list URL %q", value)
 	}
 	return nil
 }

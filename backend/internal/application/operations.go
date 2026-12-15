@@ -8,9 +8,9 @@ import (
 
 	"github.com/cangrejometralleta/muchi-api/internal/config"
 	"github.com/cangrejometralleta/muchi-api/internal/handler"
-	"github.com/cangrejometralleta/muchi-api/internal/orders"
+	"github.com/cangrejometralleta/muchi-api/internal/reconcile"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"github.com/cangrejometralleta/muchi-api/internal/sweep"
+	"github.com/cangrejometralleta/muchi-api/internal/stores/commerce"
 )
 
 var ErrDispatcherMissing = errors.New("sweep needs a task queue")
@@ -19,21 +19,22 @@ var ErrDispatcherMissing = errors.New("sweep needs a task queue")
 type Operations struct {
 	API      http.Handler
 	worker   search.Worker
-	sweeper  sweep.Sweeper
-	releaser orders.Releaser
+	sweeper  reconcile.Sweeper
+	releaser reconcile.Releaser
 }
 
 func BuildOperations(runtime Runtime, settings config.Config, logger *slog.Logger) Operations {
 	api := handler.Handler{
 		Searches: runtime.Service, Health: runtime.Vault, Token: settings.APIToken,
 		Logger: logger, SupportedGames: runtime.SupportedGames, Stores: runtime.Stores,
-		Inventories: runtime.Inventories, HealthCheckTimeout: settings.HealthCheckTimeout,
+		Inventories: runtime.Inventories, OrderWebhook: commerce.OrderWebhook{},
+		HealthCheckTimeout: settings.HealthCheckTimeout,
 		OrderWebhookSecret: settings.OrderWebhookSecret,
 	}
 	return Operations{
 		API: api.BuildHandler(), worker: BuildSearchWorker(runtime, settings),
-		sweeper:  sweep.Sweeper{Items: runtime.Vault, Queue: runtime.Queue, Logger: logger, MaxWakes: settings.SweepMaxWakes},
-		releaser: orders.Releaser{Orders: runtime.Vault, Logger: logger, MaxAge: settings.OrderPendingTTL, MaxReleases: settings.OrderReleaseMaxWakes},
+		sweeper:  reconcile.Sweeper{Items: runtime.Vault, Queue: runtime.Queue, Logger: logger, MaxWakes: settings.SweepMaxWakes},
+		releaser: reconcile.Releaser{Orders: runtime.Vault, Logger: logger, MaxAge: settings.OrderPendingTTL, MaxReleases: settings.OrderReleaseMaxWakes},
 	}
 }
 

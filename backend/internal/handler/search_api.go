@@ -1,11 +1,11 @@
 package handler
 
 import (
-	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"net/http"
 	"strconv"
+
+	"github.com/cangrejometralleta/muchi-api/internal/model"
+	"github.com/cangrejometralleta/muchi-api/internal/search"
 )
 
 func (a Handler) registerSearchRoutes(mux *http.ServeMux) {
@@ -38,14 +38,14 @@ func (a Handler) listSupportedGames(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	games := make([]directory.GameSupport, 0, len(a.SupportedGames))
+	games := make([]model.GameSupport, 0, len(a.SupportedGames))
 	for _, game := range a.SupportedGames {
 		if kind != "" && !game.Asked(kind == string(model.KindSealed)) {
 			continue
 		}
 		games = append(games, game)
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"games": games})
+	writeJSON(w, http.StatusOK, map[string]any{"games": renderGameSupportList(games)})
 }
 
 func (a Handler) createSearch(w http.ResponseWriter, r *http.Request) {

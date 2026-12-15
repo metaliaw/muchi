@@ -1,8 +1,12 @@
 package directory
 
-import "testing"
+import (
+	"testing"
 
-func supportOf(t *testing.T, games []GameSupport, key string) GameSupport {
+	"github.com/cangrejometralleta/muchi-api/internal/model"
+)
+
+func supportOf(t *testing.T, games []model.GameSupport, key string) model.GameSupport {
 	t.Helper()
 	for _, game := range games {
 		if game.Key == key {
@@ -10,7 +14,7 @@ func supportOf(t *testing.T, games []GameSupport, key string) GameSupport {
 		}
 	}
 	t.Fatalf("game missing: %s", key)
-	return GameSupport{}
+	return model.GameSupport{}
 }
 
 // Nadie Declara qué Soporta un Juego: lo Declara cada Tienda, y el Juego Hereda

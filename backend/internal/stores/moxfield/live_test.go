@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/moxfield"
 )
@@ -36,7 +36,7 @@ func TestPublicLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fetcher := source.Client{HTTP: &http.Client{Timeout: 10 * time.Second}, UserAgent: "muchi-api/1.0", MaxAttempts: 1, MaxBodyBytes: 16 << 20}
+	fetcher := fetch.Client{HTTP: &http.Client{Timeout: 10 * time.Second}, UserAgent: "muchi-api/1.0", MaxAttempts: 1, MaxBodyBytes: 16 << 20}
 	for storeID, store := range config.Stores {
 		if !store.Enabled {
 			continue

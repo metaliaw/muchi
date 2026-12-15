@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // cartSessions Plays a Store API Cart that Trims the second Product to one Unit.
-type cartSessions struct{ calls []source.SessionRequest }
+type cartSessions struct{ calls []fetch.SessionRequest }
 
-func (c *cartSessions) SendSession(_ context.Context, _ string, request source.SessionRequest) ([]byte, http.Header, error) {
+func (c *cartSessions) SendSession(_ context.Context, _ string, request fetch.SessionRequest) ([]byte, http.Header, error) {
 	c.calls = append(c.calls, request)
 	if request.Method == http.MethodGet {
 		return []byte(`{}`), http.Header{"Cart-Token": {"tok"}}, nil

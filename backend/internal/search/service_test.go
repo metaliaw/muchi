@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
@@ -225,12 +224,12 @@ func TestAnAggregatorBacksUpAFailedStore(t *testing.T) {
 }
 
 type stubLibrary struct {
-	prints []cardmetadata.Print
+	prints []model.CardPrint
 	err    error
 	calls  int
 }
 
-func (l *stubLibrary) CardPrints(context.Context, string) ([]cardmetadata.Print, error) {
+func (l *stubLibrary) CardPrints(context.Context, string) ([]model.CardPrint, error) {
 	l.calls++
 	return l.prints, l.err
 }
@@ -246,7 +245,7 @@ func storeOffer(id, title, image string) model.Offer {
 // TestAStoreOfferBorrowsThePrintImage Covers the Gap the Probes Kept Showing:
 // a Store Publishes a Title and a Price, never an Image.
 func TestAStoreOfferBorrowsThePrintImage(t *testing.T) {
-	library := &stubLibrary{prints: []cardmetadata.Print{
+	library := &stubLibrary{prints: []model.CardPrint{
 		{Edition: "c21", CollectorNumber: "263", Image: "https://images.test/c21-263.jpg"},
 	}}
 	service := Service{
@@ -516,8 +515,8 @@ func (f *fixedSource) SourceName() string { return "example.cl" }
 
 type stubPrints struct{}
 
-func (stubPrints) CardPrints(context.Context, string) ([]cardmetadata.Print, error) {
-	return []cardmetadata.Print{{
+func (stubPrints) CardPrints(context.Context, string) ([]model.CardPrint, error) {
+	return []model.CardPrint{{
 		Edition: "blb", EditionName: "Bloomburrow", CollectorNumber: "1",
 		Image: "https://img/card.jpg",
 	}}, nil

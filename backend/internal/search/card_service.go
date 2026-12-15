@@ -6,16 +6,15 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
 // CardService Answers what one Card Is, through the Providers of its Game: its
 // Metadata, and the Names that Complete what a Person has Typed so far.
 type CardService struct {
-	Metadata     map[model.Game]cardmetadata.Provider
-	Autocomplete map[model.Game]cardmetadata.AutocompleteProvider
-	Names        map[model.Game]cardmetadata.NameProvider
+	Metadata     map[model.Game]MetadataProvider
+	Autocomplete map[model.Game]AutocompleteProvider
+	Names        map[model.Game]NameProvider
 	// Languages Names the Languages each Game Declares. A Game Absent from it
 	// Declared none: any Language is Passed to its Provider as Written.
 	Languages map[model.Game][]string
@@ -33,17 +32,17 @@ func (s CardService) checkLanguage(game model.Game, language string) error {
 
 // ReadCardMetadata Asks the Game's Provider about one Card. A Game with no
 // Provider Answers ErrNoCardMetadata, and a blank Name ErrNoCardName.
-func (s CardService) ReadCardMetadata(ctx context.Context, game model.Game, request cardmetadata.Request) (cardmetadata.Metadata, error) {
+func (s CardService) ReadCardMetadata(ctx context.Context, game model.Game, request model.CardMetadataRequest) (model.CardMetadata, error) {
 	provider, found := s.Metadata[game]
 	if !found {
-		return cardmetadata.Metadata{}, ErrNoCardMetadata
+		return model.CardMetadata{}, ErrNoCardMetadata
 	}
 	request.Name = strings.TrimSpace(request.Name)
 	if request.Name == "" {
-		return cardmetadata.Metadata{}, ErrNoCardName
+		return model.CardMetadata{}, ErrNoCardName
 	}
 	if err := s.checkLanguage(game, request.Language); err != nil {
-		return cardmetadata.Metadata{}, err
+		return model.CardMetadata{}, err
 	}
 	return provider.CardMetadata(ctx, request)
 }
@@ -81,7 +80,7 @@ func (s CardService) ResolveCardName(ctx context.Context, game model.Game, name,
 		return "", err
 	}
 	canonical, err := provider.CanonicalName(ctx, name, language)
-	if errors.Is(err, cardmetadata.ErrCardNotFound) {
+	if errors.Is(err, model.ErrCardNotFound) {
 		return "", ErrCardNotFound
 	}
 	return canonical, err

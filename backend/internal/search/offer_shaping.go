@@ -3,7 +3,6 @@ package search
 import (
 	"context"
 
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
@@ -111,7 +110,7 @@ func (s OfferService) applyPrintImages(ctx context.Context, game model.Game, que
 	if err != nil {
 		return items
 	}
-	index := cardmetadata.IndexPrints(prints)
+	index := IndexPrints(prints)
 	if index.Empty() {
 		return items
 	}

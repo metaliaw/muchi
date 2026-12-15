@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/shopify"
 
@@ -27,7 +27,7 @@ func TestLiveSolRing(t *testing.T) {
 			t.Run(domain, func(t *testing.T) {
 				ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 				defer cancel()
-				client := shopify.Client{Domain: domain, Name: store.Name, Fetcher: source.Client{HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2, BaseDelay: time.Second, UserAgent: "muchi-api/1.0"}}
+				client := shopify.Client{Domain: domain, Name: store.Name, Fetcher: fetch.Client{HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2, BaseDelay: time.Second, UserAgent: "muchi-api/1.0"}}
 				items, err := client.FindOffers(ctx, model.CardQuery{Name: "Sol Ring"})
 				if err != nil || len(items) == 0 {
 					t.Fatalf("offers=%d err=%v", len(items), err)
@@ -53,7 +53,7 @@ func TestLiveOasisGames(t *testing.T) {
 	}
 	client := shopify.Client{
 		Domain: "www.oasisgames.cl", Name: "Oasis Games",
-		Fetcher: source.Client{
+		Fetcher: fetch.Client{
 			HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2,
 			BaseDelay: time.Second, UserAgent: "muchi-api/1.0",
 		},

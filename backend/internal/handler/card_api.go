@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
 	"net/http"
@@ -16,7 +15,7 @@ func (a Handler) registerCardRoutes(mux *http.ServeMux) {
 
 func (a Handler) getCardMetadata(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
-	metadata, err := a.Searches.ReadCardMetadata(r.Context(), readQueryGame(r), cardmetadata.Request{
+	metadata, err := a.Searches.ReadCardMetadata(r.Context(), readQueryGame(r), model.CardMetadataRequest{
 		Name: query.Get("name"), Language: query.Get("language"),
 		Edition: query.Get("edition"), Foil: query.Get("foil") == "true",
 	})
@@ -24,7 +23,7 @@ func (a Handler) getCardMetadata(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, metadata)
+	writeJSON(w, http.StatusOK, renderCardMetadata(metadata))
 }
 
 func (a Handler) autocompleteCards(w http.ResponseWriter, r *http.Request) {

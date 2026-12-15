@@ -2,12 +2,13 @@ package moxfield
 
 import (
 	"context"
-	"errors"
 	"strings"
+
+	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
 // ErrNoList Answers a Refresh that Named a Store or a Label nobody Publishes.
-var ErrNoList = errors.New("no Moxfield list matches")
+var ErrNoList = model.ErrNoList
 
 // Shelf Holds every Configured List so a Caller can Forget one on Demand.
 // It Keeps the Clients the Searches Use, never a second Copy of them.

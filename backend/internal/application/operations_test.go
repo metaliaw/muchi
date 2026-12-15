@@ -19,7 +19,6 @@ import (
 	"github.com/cangrejometralleta/muchi-api/internal/config"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 )
 
 type operationVault struct {
@@ -119,7 +118,7 @@ stores: {}
 }
 
 func TestSharedHandlerKeepsStoresAuthenticationAndWebhookSecret(t *testing.T) {
-	runtime := Runtime{Stores: []directory.ListedStore{{ID: "shared-store", Name: "Shared Store"}}}
+	runtime := Runtime{Stores: []model.ListedStore{{ID: "shared-store", Name: "Shared Store"}}}
 	operations := BuildOperations(runtime, config.Config{APIToken: "api-secret", OrderWebhookSecret: "webhook-secret"}, nil)
 	request := httptest.NewRequest(http.MethodGet, "/v1/stores", nil)
 	response := httptest.NewRecorder()
@@ -131,7 +130,9 @@ func TestSharedHandlerKeepsStoresAuthenticationAndWebhookSecret(t *testing.T) {
 	response = httptest.NewRecorder()
 	operations.API.ServeHTTP(response, request)
 	var reply struct {
-		Stores []directory.ListedStore `json:"stores"`
+		Stores []struct {
+			ID string `json:"id"`
+		} `json:"stores"`
 	}
 	if err := json.Unmarshal(response.Body.Bytes(), &reply); err != nil {
 		t.Fatal(err)

@@ -117,8 +117,8 @@ El catálogo de fuentes y reglas de presentación permanece compartido. DNS,
 autoscaling, CDN, IAM y build se abstraen en configuración o herramientas de
 operación, sin fabricar interfaces Go que la aplicación no consume.
 
-Criterio de separación: poder cambiar el host sin modificar `internal/search`,
-`internal/orders` o `internal/sweep`; cambiar almacenamiento sin reescribir sus
+Criterio de separación: poder cambiar el host sin modificar `internal/search` o
+`internal/reconcile`; cambiar almacenamiento sin reescribir sus
 reglas; y cambiar publicación/activación de secretos sin tocar handlers de negocio.
 Esto es un objetivo de diseño, no una garantía ya verificada en el código actual.
 La aceptación futura compara los mismos casos de contrato y fallos entre

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/prestashop"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
@@ -17,7 +17,7 @@ func TestLiveDarkMagician(t *testing.T) {
 	if os.Getenv("MUCHI_TEST_PRESTASHOP_LIVE") != "1" {
 		t.Skip("set MUCHI_TEST_PRESTASHOP_LIVE=1")
 	}
-	fetcher := &measuredFetcher{client: source.Client{
+	fetcher := &measuredFetcher{client: fetch.Client{
 		HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2,
 		BaseDelay: time.Second, UserAgent: "muchi-api/1.0",
 	}}
@@ -40,7 +40,7 @@ func TestLiveDarkMagician(t *testing.T) {
 }
 
 type measuredFetcher struct {
-	client source.Client
+	client fetch.Client
 	calls  int
 	bytes  int
 }

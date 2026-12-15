@@ -11,7 +11,7 @@ import (
 	"time"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 type inventoryFetcher struct {
@@ -94,9 +94,9 @@ func TestDynamicInventory(t *testing.T) {
 }
 func TestInventoryFailures(t *testing.T) {
 	client, fetcher, cache := newTestClient(t)
-	fetcher.err = source.StatusError{Code: 403}
+	fetcher.err = fetch.StatusError{Code: 403}
 	_, err := client.FindOffers(context.Background(), model.CardQuery{Name: "Caged Sun"})
-	var status source.StatusError
+	var status fetch.StatusError
 	if !errors.As(err, &status) || status.Code != 403 || cache.found {
 		t.Fatalf("err=%v cache=%v", err, cache.found)
 	}

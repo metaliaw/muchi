@@ -208,12 +208,11 @@ release that landed first, and the other way around.
 ```mermaid
 flowchart LR
     function[function.go<br/>Cloud Function Entry Points]
-    transport[internal/handler<br/>Handlers and HTTP DTOs]
-    application[internal/application<br/>Composition]
-    catalog[internal/catalog<br/>Source Construction]
+    transport[internal/handler<br/>Handlers, HTTP DTOs and Errors]
+    application[internal/application<br/>Composition and Catalog]
     domain[internal/search and model<br/>Search Service]
     orderer[internal/stores/commerce<br/>Shops and platform clients]
-    releaser[internal/orders<br/>Releaser]
+    releaser[internal/reconcile<br/>Sweeper and Releaser]
     repository[SearchRepository<br/>Persistence Interface]
     repositories[internal/repositories<br/>Generic Repository and Stores]
     database[internal/db<br/>Firebase Adapter]
@@ -235,8 +234,7 @@ flowchart LR
     domain --> repository
     repository --> repositories
     repositories -->|Database| database
-    config --> catalog
-    catalog --> application
+    config --> application
     application --> domain
     application --> adapters
     domain -->|OrderPlacer| orderer
@@ -248,18 +246,15 @@ flowchart LR
 `internal/handler.Handler` is the HTTP composition boundary. Its route handlers
 decode request shapes and orchestrate `search.Service`; the worker calls that
 same service without HTTP. `wire_models.go` holds HTTP request and response
-types, while `model_dto.go` maps between those types and business models. The
-service reaches persistence through `SearchRepository`, implemented by
-`internal/repositories`.
+types, `model_dto.go` maps between those types and business models, and
+`errors.go` maps controlled business failures to HTTP statuses and safe public
+messages. Unknown failures remain server errors. The service reaches persistence
+through `SearchRepository`, implemented by `internal/repositories`.
 `internal/repositories` holds one generic `Repository[T]` primitive (create,
 save, get, update, delete, list) and the stores built on it, which carry the
 persistence logic. They reach storage through the provider-neutral
 `repositories.Database` contract; the Firebase-backed `internal/db` package
 supplies its current implementation, one `Collection[T]` per record kind.
-
-Controlled business failures pass to `internal/errorhandler`, the one place
-that maps them to HTTP statuses and safe public messages. Unknown failures
-remain server errors.
 
 `search.Service` joins five services, each holding only the ports and limits
 its own questions need: `SearchService` (create, read, list, cancel),
@@ -279,12 +274,12 @@ preserve the API and persisted field names independently. Search idempotency
 uses its own stable fingerprint.
 
 The domain also declares needs such as `TaskQueue`, `Provider`,
-`OfferSource`, `StockChecker`, and `OfferCache`. `internal/catalog` builds the
+`OfferSource`, `StockChecker`, and `OfferCache`. `internal/application` builds the
 aggregators in `Providers` and groups stores in `SourcesByGame` from the games,
-origins, platforms, and enabled states in YAML. It also gathers print and set
-catalogs, plus the product-kind limits. `internal/gcp` opens connections and
-owns their cleanup; `internal/application` assembles the `Runtime` from those
-parts and injected ports. Provider
+origins, platforms, and enabled states in YAML, gathers print and set
+catalogs plus the product-kind limits, and assembles the `Runtime` from those
+parts and injected ports. `internal/gcp` opens connections and
+owns their cleanup. Provider
 packages implement the ports, so search rules do not import Firestore, Cloud
 Tasks, or concrete HTTP client types.
 
@@ -292,8 +287,8 @@ Store configuration lives in `internal/stores/directory`, and what the stores
 can do (stock, quotes, orders, checkout links) lives in
 `internal/stores/commerce`. The `jumpseller`, `shopify`, `prestashop`,
 `woocommerce`, and `moxfield` subpackages contain the platform-specific
-clients. Offer aggregators live separately in
-`internal/aggregators`.
+clients. Shared HTTP fetching, Scryfall metadata, and offer aggregators live
+under `internal/sources` (`fetch`, `scryfall`, `scrycl`, and `tcgmatch`).
 
 The [game provider flow](search/game-search-providers.md) details this composition. The
 [card identity guide](search/card-identity-games-sets.md) separates searches,

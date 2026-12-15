@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/jumpseller"
 
@@ -27,7 +27,7 @@ func TestLiveSolRing(t *testing.T) {
 			t.Run(domain, func(t *testing.T) {
 				ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 				defer cancel()
-				client := jumpseller.Client{Domain: domain, Name: store.Name, Fetcher: &loggedFetcher{test: t, client: source.Client{HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2, BaseDelay: time.Second, UserAgent: "muchi-api/1.0"}}}
+				client := jumpseller.Client{Domain: domain, Name: store.Name, Fetcher: &loggedFetcher{test: t, client: fetch.Client{HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2, BaseDelay: time.Second, UserAgent: "muchi-api/1.0"}}}
 				items, err := client.FindOffers(ctx, model.CardQuery{Name: "Sol Ring"})
 				if err != nil || len(items) == 0 {
 					t.Fatalf("offers=%d err=%v", len(items), err)
@@ -53,7 +53,7 @@ func TestLiveDecksCardsDarkMagician(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Minute)
 	defer cancel()
-	fetcher := &loggedFetcher{test: t, client: source.Client{
+	fetcher := &loggedFetcher{test: t, client: fetch.Client{
 		HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2,
 		BaseDelay: time.Second, UserAgent: "muchi-api/1.0",
 	}}
@@ -75,7 +75,7 @@ func TestLiveDecksCardsDarkMagician(t *testing.T) {
 // loggedFetcher Reports Progress during Long Storefront Searches.
 type loggedFetcher struct {
 	test   *testing.T
-	client source.Client
+	client fetch.Client
 	calls  int
 }
 

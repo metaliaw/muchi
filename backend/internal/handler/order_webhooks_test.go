@@ -4,15 +4,46 @@ import (
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
 )
+
+type fakeOrderWebhook struct{}
+
+func (fakeOrderWebhook) VerifySignature(secret string, body []byte, signature string) bool {
+	if secret == "" || signature == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(signBody(secret, body)), []byte(signature)) == 1
+}
+
+func (fakeOrderWebhook) ParseOrderUpdate(body []byte) (string, model.OrderStatus, bool, error) {
+	var delivery struct {
+		ID     int    `json:"id"`
+		Status string `json:"status"`
+	}
+	if err := json.Unmarshal(body, &delivery); err != nil || delivery.ID == 0 {
+		return "", "", false, errors.New("invalid payload")
+	}
+	switch delivery.Status {
+	case "processing", "completed":
+		return strconv.Itoa(delivery.ID), model.OrderConfirmed, true, nil
+	case "cancelled", "failed", "refunded":
+		return strconv.Itoa(delivery.ID), model.OrderReleased, true, nil
+	default:
+		return strconv.Itoa(delivery.ID), "", false, nil
+	}
+}
 
 // memoryOrderRepository Plays a real OrderRepository well enough for
 // ConfirmOrder's own Contract: Create, find by Store Order, and Move,
@@ -99,7 +130,7 @@ func TestOrderWebhookMovesOrderOnValidSignature(t *testing.T) {
 		OrderService: search.OrderService{
 			Orders: repository,
 		},
-	}, OrderWebhookSecret: "shh"}
+	}, OrderWebhook: fakeOrderWebhook{}, OrderWebhookSecret: "shh"}
 	body := `{"id":501,"status":"processing"}`
 	recorder := sendWebhook(t, handler, "woo.test", "shh", body)
 	if recorder.Code != http.StatusOK {
@@ -125,7 +156,7 @@ func TestOrderWebhookRejectsBadSignature(t *testing.T) {
 		OrderService: search.OrderService{
 			Orders: repository,
 		},
-	}, OrderWebhookSecret: "shh"}
+	}, OrderWebhook: fakeOrderWebhook{}, OrderWebhookSecret: "shh"}
 	body := `{"id":501,"status":"processing"}`
 	if recorder := sendWebhook(t, handler, "woo.test", "wrong-secret", body); recorder.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d", recorder.Code)
@@ -163,7 +194,7 @@ func TestOrderWebhookIgnoresAStatusThatNamesNoMove(t *testing.T) {
 		OrderService: search.OrderService{
 			Orders: repository,
 		},
-	}, OrderWebhookSecret: "shh"}
+	}, OrderWebhook: fakeOrderWebhook{}, OrderWebhookSecret: "shh"}
 	body := `{"id":501,"status":"on-hold"}`
 	if recorder := sendWebhook(t, handler, "woo.test", "shh", body); recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s", recorder.Code, recorder.Body)
@@ -181,7 +212,7 @@ func TestOrderWebhookAcksAnUnknownOrder(t *testing.T) {
 		OrderService: search.OrderService{
 			Orders: &memoryOrderRepository{},
 		},
-	}, OrderWebhookSecret: "shh"}
+	}, OrderWebhook: fakeOrderWebhook{}, OrderWebhookSecret: "shh"}
 	body := `{"id":999,"status":"completed"}`
 	if recorder := sendWebhook(t, handler, "woo.test", "shh", body); recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s", recorder.Code, recorder.Body)

@@ -1,10 +1,10 @@
 package handler
 
 import (
-	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"net/http"
 	"strings"
+
+	"github.com/cangrejometralleta/muchi-api/internal/search"
 )
 
 func (a Handler) registerInventoryRoutes(mux *http.ServeMux) {
@@ -14,7 +14,7 @@ func (a Handler) registerInventoryRoutes(mux *http.ServeMux) {
 
 // listStores Answers which Stores Feed the Offers and where each one Stands.
 func (a Handler) listStores(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, map[string]any{"stores": append([]directory.ListedStore{}, a.Stores...)})
+	writeJSON(w, http.StatusOK, map[string]any{"stores": renderListedStoreList(a.Stores)})
 }
 
 func (a Handler) refreshStoreInventory(w http.ResponseWriter, r *http.Request) {

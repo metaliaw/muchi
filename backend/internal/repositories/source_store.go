@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // FieldSource Names the Indexed Field a Health Collection Sorts by.
@@ -82,7 +82,7 @@ func (b *SourceStore) ListSourceHealth(ctx context.Context) ([]model.SourceHealt
 func (b *SourceStore) AwaitSource(ctx context.Context, domain string) error {
 	health, _ := b.loadSource(ctx, b.collections, domain)
 	if health.CircuitOpenUntil != nil && health.CircuitOpenUntil.After(time.Now().UTC()) {
-		return fmt.Errorf("%w until %s", source.ErrCircuitOpen, health.CircuitOpenUntil.Format(time.RFC3339))
+		return fmt.Errorf("%w until %s", fetch.ErrCircuitOpen, health.CircuitOpenUntil.Format(time.RFC3339))
 	}
 	allowed, err := b.reserveTraffic(ctx, domain)
 	if err != nil {
@@ -94,7 +94,7 @@ func (b *SourceStore) AwaitSource(ctx context.Context, domain string) error {
 func (b *SourceStore) RecordSource(ctx context.Context, domain string, latency time.Duration, sourceErr error) error {
 	// Un Freno Cambia el Ritmo, no la Salud: la Tienda Pidio Espacio y aqui se
 	// le Da, antes de Anotar nada. Fallar al Espaciar no Pierde la Anotacion.
-	if source.Throttled(sourceErr) {
+	if fetch.Throttled(sourceErr) {
 		_ = b.delaySource(ctx, domain, b.cool())
 	}
 	return b.database.Transact(ctx, func(ctx context.Context, tx Collections) error {
@@ -149,7 +149,7 @@ func updateSource(health *model.SourceHealth, latency time.Duration, sourceErr e
 	// Un Freno Queda Anotado y no Avanza el Contador: cinco 429 seguidos son
 	// una Tienda sana Pidiendo Calma, y Abrirle el Circuito la Deja muda un
 	// Minuto por Portarse bien.
-	if source.Throttled(sourceErr) {
+	if fetch.Throttled(sourceErr) {
 		return
 	}
 	health.ConsecutiveFailures++

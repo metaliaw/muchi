@@ -7,15 +7,15 @@ import (
 	"testing"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 )
 
 // recordingSessions Remembers every Call and Fails them all, which is enough
 // to See the Address each Platform was Sent.
-type recordingSessions struct{ calls []source.SessionRequest }
+type recordingSessions struct{ calls []fetch.SessionRequest }
 
-func (r *recordingSessions) SendSession(_ context.Context, _ string, request source.SessionRequest) ([]byte, http.Header, error) {
+func (r *recordingSessions) SendSession(_ context.Context, _ string, request fetch.SessionRequest) ([]byte, http.Header, error) {
 	r.calls = append(r.calls, request)
 	if request.Method == http.MethodGet && strings.HasSuffix(request.Target, "/cart") {
 		return []byte(`{}`), http.Header{"Cart-Token": {"tok"}}, nil

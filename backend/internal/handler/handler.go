@@ -12,24 +12,30 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/errorhandler"
+	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 )
 
 type Handler struct {
 	Searches           search.Service
 	Health             search.HealthStore
 	Inventories        InventoryShelf
-	SupportedGames     []directory.GameSupport
-	Stores             []directory.ListedStore
+	OrderWebhook       OrderWebhookParser
+	SupportedGames     []model.GameSupport
+	Stores             []model.ListedStore
 	Token              string
 	Logger             *slog.Logger
 	HealthCheckTimeout time.Duration
-	// OrderWebhookSecret Verifies a WooCommerce Order Webhook's own
-	// Signature. Empty Refuses every Delivery: an unsigned Webhook route is
-	// an open Door to Confirm or Release an Order nobody Placed.
+	// OrderWebhookSecret Verifies a Store Order Webhook's own Signature.
+	// Empty Refuses every Delivery: an unsigned Webhook route is an open Door
+	// to Confirm or Release an Order nobody Placed.
 	OrderWebhookSecret string
+}
+
+// OrderWebhookParser Verifies and Decodes an incoming Store Order Webhook.
+type OrderWebhookParser interface {
+	VerifySignature(secret string, body []byte, signature string) bool
+	ParseOrderUpdate(body []byte) (storeOrder string, target model.OrderStatus, moves bool, err error)
 }
 
 // InventoryShelf Forgets the Published Lists a Store Keeps, so the next Search
@@ -65,8 +71,7 @@ func (a Handler) authenticate(next http.Handler) http.Handler {
 		sameToken := subtle.ConstantTimeCompare([]byte(value), []byte(a.Token)) == 1
 		valid := sameLength && sameToken
 		if !valid || a.Token == "" {
-			errorhandler.Handler{Logger: a.Logger}.WriteDescription(
-				w, r, readRequestID(r), errorhandler.Unauthorized(), nil)
+			a.reportDescription(w, r, errUnauthorized, nil)
 			return
 		}
 		next.ServeHTTP(w, r)
@@ -89,27 +94,17 @@ func (a Handler) recoverPanic(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		defer func() {
 			if value := recover(); value != nil {
-				errorhandler.Handler{Logger: a.Logger}.WriteDescription(
-					w, r, readRequestID(r), errorhandler.Internal(), value)
+				a.reportDescription(w, r, errInternal, value)
 			}
 		}()
 		next.ServeHTTP(w, r)
 	})
 }
 
-func (a Handler) reportError(w http.ResponseWriter, r *http.Request, err error) {
-	errorhandler.Handler{Logger: a.Logger}.Write(w, r, readRequestID(r), err)
-}
-
-func (a Handler) reportDescription(w http.ResponseWriter, r *http.Request, description errorhandler.Description) {
-	errorhandler.Handler{Logger: a.Logger}.WriteDescription(w, r, readRequestID(r), description, nil)
-}
-
 func requireIdempotency(w http.ResponseWriter, r *http.Request) (string, bool) {
 	key := strings.TrimSpace(r.Header.Get("Idempotency-Key"))
 	if key == "" || len(key) > 128 {
-		errorhandler.Handler{}.WriteDescription(
-			w, r, readRequestID(r), errorhandler.MissingIdempotencyKey(), nil)
+		writeErrorDescription(nil, w, r, readRequestID(r), errMissingIdempotencyKey, nil)
 		return "", false
 	}
 	return key, true

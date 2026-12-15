@@ -8,7 +8,7 @@ import (
 	"net/http"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // muchiFallbackName and muchiFallbackEmail Name Muchi itself as the Buyer of
@@ -72,7 +72,7 @@ func (c Client) PlaceOrder(ctx context.Context, lines []model.CartLine, address 
 	// and a JSON String there is a plausible Reason a real Store Rejects the
 	// Call outright.
 	rateBody, _ := json.Marshal(map[string]any{"package_id": 0, "rate_id": rate})
-	if _, _, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodPost, Target: base + "/cart/select-shipping-rate", Body: rateBody, Header: session}); err != nil {
+	if _, _, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodPost, Target: base + "/cart/select-shipping-rate", Body: rateBody, Header: session}); err != nil {
 		return model.Order{}, fmt.Errorf("select shipping rate %s: %w", rate, err)
 	}
 	person := map[string]string{
@@ -82,7 +82,7 @@ func (c Client) PlaceOrder(ctx context.Context, lines []model.CartLine, address 
 	body, _ := json.Marshal(map[string]any{
 		"billing_address": person, "shipping_address": person, "payment_method": "bacs",
 	})
-	data, _, err := c.Sessions.SendSession(ctx, c.Domain, source.SessionRequest{Method: http.MethodPost, Target: base + "/checkout", Body: body, Header: session})
+	data, _, err := c.Sessions.SendSession(ctx, c.Domain, fetch.SessionRequest{Method: http.MethodPost, Target: base + "/checkout", Body: body, Header: session})
 	if err != nil {
 		return model.Order{}, fmt.Errorf("checkout %s: %w", c.Domain, err)
 	}

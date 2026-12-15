@@ -312,3 +312,52 @@ func renderOfferStockList(values []model.OfferStock) []offerStockDTO {
 	}
 	return result
 }
+
+func renderCardMetadata(value model.CardMetadata) cardMetadataDTO {
+	return cardMetadataDTO{
+		Name:        value.Name,
+		PrintedName: value.PrintedName,
+		Edition:     value.Edition,
+		Image:       value.Image,
+		URL:         value.URL,
+	}
+}
+
+func renderGameSupportList(values []model.GameSupport) []gameSupportDTO {
+	result := make([]gameSupportDTO, len(values))
+	for i, value := range values {
+		var languages []languageDTO
+		if len(value.Languages) > 0 {
+			languages = make([]languageDTO, len(value.Languages))
+			for j, lang := range value.Languages {
+				languages[j] = languageDTO(lang)
+			}
+		}
+		result[i] = gameSupportDTO{
+			Key:       value.Key,
+			Name:      value.Name,
+			Singles:   value.Singles,
+			Sealed:    value.Sealed,
+			Languages: languages,
+		}
+	}
+	return result
+}
+
+func renderListedStoreList(values []model.ListedStore) []listedStoreDTO {
+	result := make([]listedStoreDTO, len(values))
+	for i, value := range values {
+		locations := make([]listedLocationDTO, len(value.Locations))
+		for j, loc := range value.Locations {
+			locations[j] = listedLocationDTO(loc)
+		}
+		result[i] = listedStoreDTO{
+			ID:        value.ID,
+			Name:      value.Name,
+			Platform:  value.Platform,
+			Games:     append([]string{}, value.Games...),
+			Locations: locations,
+		}
+	}
+	return result
+}

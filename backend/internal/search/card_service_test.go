@@ -5,14 +5,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/cangrejometralleta/muchi-api/internal/cardmetadata"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
 type stubCardProvider struct{}
 
-func (stubCardProvider) CardMetadata(_ context.Context, request cardmetadata.Request) (cardmetadata.Metadata, error) {
-	return cardmetadata.Metadata{Name: request.Name}, nil
+func (stubCardProvider) CardMetadata(_ context.Context, request model.CardMetadataRequest) (model.CardMetadata, error) {
+	return model.CardMetadata{Name: request.Name}, nil
 }
 
 func (stubCardProvider) Autocomplete(_ context.Context, name, _ string) ([]string, error) {
@@ -20,27 +19,27 @@ func (stubCardProvider) Autocomplete(_ context.Context, name, _ string) ([]strin
 }
 
 func TestReadCardMetadataTrimsTheName(t *testing.T) {
-	service := CardService{Metadata: map[model.Game]cardmetadata.Provider{model.GameMagic: stubCardProvider{}}}
-	metadata, err := service.ReadCardMetadata(context.Background(), model.GameMagic, cardmetadata.Request{Name: "  Sol Ring "})
+	service := CardService{Metadata: map[model.Game]MetadataProvider{model.GameMagic: stubCardProvider{}}}
+	metadata, err := service.ReadCardMetadata(context.Background(), model.GameMagic, model.CardMetadataRequest{Name: "  Sol Ring "})
 	if err != nil || metadata.Name != "Sol Ring" {
 		t.Fatalf("ReadCardMetadata() metadata=%#v err=%v", metadata, err)
 	}
 }
 
 func TestReadCardMetadataRefusesWhatItCannotAnswer(t *testing.T) {
-	service := CardService{Metadata: map[model.Game]cardmetadata.Provider{model.GameMagic: stubCardProvider{}}}
-	_, err := service.ReadCardMetadata(context.Background(), model.GamePokemon, cardmetadata.Request{Name: "Pikachu"})
+	service := CardService{Metadata: map[model.Game]MetadataProvider{model.GameMagic: stubCardProvider{}}}
+	_, err := service.ReadCardMetadata(context.Background(), model.GamePokemon, model.CardMetadataRequest{Name: "Pikachu"})
 	if !errors.Is(err, ErrNoCardMetadata) {
 		t.Fatalf("game without a provider err=%v", err)
 	}
-	_, err = service.ReadCardMetadata(context.Background(), model.GameMagic, cardmetadata.Request{Name: "   "})
+	_, err = service.ReadCardMetadata(context.Background(), model.GameMagic, model.CardMetadataRequest{Name: "   "})
 	if !errors.Is(err, ErrNoCardName) {
 		t.Fatalf("blank name err=%v", err)
 	}
 }
 
 func TestSuggestCardNamesRefusesWhatItCannotAnswer(t *testing.T) {
-	service := CardService{Autocomplete: map[model.Game]cardmetadata.AutocompleteProvider{model.GameMagic: stubCardProvider{}}}
+	service := CardService{Autocomplete: map[model.Game]AutocompleteProvider{model.GameMagic: stubCardProvider{}}}
 	names, err := service.SuggestCardNames(context.Background(), model.GameMagic, " Sol ", "english")
 	if err != nil || len(names) != 1 || names[0] != "Sol" {
 		t.Fatalf("SuggestCardNames() names=%#v err=%v", names, err)
@@ -60,11 +59,11 @@ func TestSuggestCardNamesRefusesWhatItCannotAnswer(t *testing.T) {
 // Carta no Existe.
 func TestACardQuestionRefusesALanguageTheGameDoesNotDeclare(t *testing.T) {
 	service := CardService{
-		Metadata:     map[model.Game]cardmetadata.Provider{model.GameMagic: stubCardProvider{}},
-		Autocomplete: map[model.Game]cardmetadata.AutocompleteProvider{model.GameMagic: stubCardProvider{}},
+		Metadata:     map[model.Game]MetadataProvider{model.GameMagic: stubCardProvider{}},
+		Autocomplete: map[model.Game]AutocompleteProvider{model.GameMagic: stubCardProvider{}},
 		Languages:    map[model.Game][]string{model.GameMagic: {"es", "en"}},
 	}
-	_, err := service.ReadCardMetadata(context.Background(), model.GameMagic, cardmetadata.Request{Name: "Sol Ring", Language: "ja"})
+	_, err := service.ReadCardMetadata(context.Background(), model.GameMagic, model.CardMetadataRequest{Name: "Sol Ring", Language: "ja"})
 	if !errors.Is(err, ErrUnsupportedLanguage) {
 		t.Fatalf("metadata in an undeclared language err=%v", err)
 	}
@@ -81,7 +80,7 @@ func TestACardQuestionRefusesALanguageTheGameDoesNotDeclare(t *testing.T) {
 
 func TestAGameThatDeclaresNoLanguagesPassesThemAlong(t *testing.T) {
 	service := CardService{
-		Autocomplete: map[model.Game]cardmetadata.AutocompleteProvider{model.GamePokemon: stubCardProvider{}},
+		Autocomplete: map[model.Game]AutocompleteProvider{model.GamePokemon: stubCardProvider{}},
 		Languages:    map[model.Game][]string{model.GameMagic: {"es", "en"}},
 	}
 	if _, err := service.SuggestCardNames(context.Background(), model.GamePokemon, "Pika", "ja"); err != nil {
@@ -102,7 +101,7 @@ func (s *stubNameProvider) CanonicalName(_ context.Context, name, language strin
 
 func TestResolveCardNameTrimsAndAsksTheGamesProvider(t *testing.T) {
 	provider := &stubNameProvider{canonical: "Sol Ring"}
-	service := CardService{Names: map[model.Game]cardmetadata.NameProvider{model.GameMagic: provider}}
+	service := CardService{Names: map[model.Game]NameProvider{model.GameMagic: provider}}
 
 	name, err := service.ResolveCardName(context.Background(), model.GameMagic, "  Anillo Solar ", "es")
 
@@ -114,7 +113,7 @@ func TestResolveCardNameTrimsAndAsksTheGamesProvider(t *testing.T) {
 func TestResolveCardNameRefusesWhatItCannotAnswer(t *testing.T) {
 	provider := &stubNameProvider{canonical: "Sol Ring"}
 	service := CardService{
-		Names:     map[model.Game]cardmetadata.NameProvider{model.GameMagic: provider},
+		Names:     map[model.Game]NameProvider{model.GameMagic: provider},
 		Languages: map[model.Game][]string{model.GameMagic: {"es", "en"}},
 	}
 	if _, err := service.ResolveCardName(context.Background(), model.GamePokemon, "Pikachu", ""); !errors.Is(err, ErrNoCardNames) {
@@ -134,8 +133,8 @@ func TestResolveCardNameRefusesWhatItCannotAnswer(t *testing.T) {
 // El Proveedor Habla del Catálogo y el Servicio del Dominio: quien Llama atrapa
 // ErrCardNotFound de aquí, jamás el del Adaptador.
 func TestResolveCardNameAnswersTheDomainsNotFound(t *testing.T) {
-	service := CardService{Names: map[model.Game]cardmetadata.NameProvider{
-		model.GameMagic: &stubNameProvider{failure: cardmetadata.ErrCardNotFound},
+	service := CardService{Names: map[model.Game]NameProvider{
+		model.GameMagic: &stubNameProvider{failure: model.ErrCardNotFound},
 	}}
 
 	_, err := service.ResolveCardName(context.Background(), model.GameMagic, "zzzz", "")

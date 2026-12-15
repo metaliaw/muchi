@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/woocommerce"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
@@ -19,7 +19,7 @@ func TestKonohaLiveProbe(t *testing.T) {
 		t.Skip("set MUCHI_TEST_STORES_LIVE=1")
 	}
 	client := woocommerce.Client{
-		Fetcher: source.Client{
+		Fetcher: fetch.Client{
 			HTTP: &http.Client{Timeout: 15 * time.Second}, MaxAttempts: 2,
 			BaseDelay: time.Second, UserAgent: "muchi-api/1.0",
 		},

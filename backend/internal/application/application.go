@@ -5,17 +5,14 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/cangrejometralleta/muchi-api/internal/catalog"
 	"github.com/cangrejometralleta/muchi-api/internal/config"
-	"github.com/cangrejometralleta/muchi-api/internal/constants"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/orders"
+	"github.com/cangrejometralleta/muchi-api/internal/reconcile"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/commerce"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/moxfield"
-	"github.com/cangrejometralleta/muchi-api/internal/sweep"
 )
 
 // Vault Names every Role the one persistence Object Plays for a Runtime: it
@@ -32,24 +29,24 @@ type Vault interface {
 	search.OfferReader
 	search.HealthStore
 	search.OrderRepository
-	sweep.WaitingCounter
-	source.TrafficGate
-	orders.Expirer
+	reconcile.WaitingCounter
+	fetch.TrafficGate
+	reconcile.Expirer
 }
 
 // Dispatcher Carries Work to a Worker that Runs somewhere else, and Adds a Turn
 // when a silent one Spent it.
 type Dispatcher interface {
 	search.TaskQueue
-	sweep.Waker
+	reconcile.Waker
 }
 
 type Runtime struct {
 	Service        search.Service
 	Vault          Vault
 	Queue          Dispatcher
-	SupportedGames []directory.GameSupport
-	Stores         []directory.ListedStore
+	SupportedGames []model.GameSupport
+	Stores         []model.ListedStore
 	Inventories    moxfield.Shelf
 }
 
@@ -76,9 +73,9 @@ func BuildRuntime(config config.Config, logger *slog.Logger, dependencies Depend
 	}
 	supportedGames := directory.SupportedGames(storeConfig)
 	listedStores := directory.ListedStores(storeConfig)
-	builder := catalog.Builder{Shops: shops, Cache: vault, TTL: config.InventoryCacheTTL, Logger: logger}
+	builder := Builder{Shops: shops, Cache: vault, TTL: config.InventoryCacheTTL, Logger: logger}
 	sourcesByGame := builder.SourcesByGame()
-	inventories := catalog.CollectInventories(sourcesByGame)
+	inventories := CollectInventories(sourcesByGame)
 	// The Shelf Checks its own Stock: a List has no Product Page to Visit.
 	shops.Lists = inventories
 	service := search.Service{
@@ -127,12 +124,12 @@ func gameLanguages(declared map[string][]string) map[model.Game][]string {
 	return languages
 }
 
-func buildSourceClient(config config.Config, gate source.TrafficGate, logger *slog.Logger) source.Client {
-	return source.Client{
+func buildSourceClient(config config.Config, gate fetch.TrafficGate, logger *slog.Logger) fetch.Client {
+	return fetch.Client{
 		HTTP:         &http.Client{Timeout: config.HTTPTimeout},
 		Gate:         gate,
 		Logger:       logger,
-		UserAgent:    constants.UserAgent,
+		UserAgent:    fetch.UserAgent,
 		MaxAttempts:  config.SourceMaxAttempts,
 		BaseDelay:    config.SourceRetryBaseDelay,
 		MaxBodyBytes: config.SourceMaxBodyBytes,

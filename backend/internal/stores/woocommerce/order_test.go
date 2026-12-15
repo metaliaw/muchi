@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
-	"github.com/cangrejometralleta/muchi-api/internal/source"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 // TestPlaceOrderRefusesThePlaceholderBuyer Keeps a real Order from ever
@@ -28,9 +28,9 @@ func TestPlaceOrderRefusesThePlaceholderBuyer(t *testing.T) {
 
 // checkoutSessions Plays a Store API that Selects the flat Rate on its own
 // and Confirms an Order pending Payment.
-type checkoutSessions struct{ calls []source.SessionRequest }
+type checkoutSessions struct{ calls []fetch.SessionRequest }
 
-func (c *checkoutSessions) SendSession(_ context.Context, _ string, request source.SessionRequest) ([]byte, http.Header, error) {
+func (c *checkoutSessions) SendSession(_ context.Context, _ string, request fetch.SessionRequest) ([]byte, http.Header, error) {
 	c.calls = append(c.calls, request)
 	switch {
 	case request.Method == http.MethodGet:
