@@ -1,26 +1,32 @@
 """Herramientas MCP para buscar y leer Ofertas de MUCHI."""
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import os
+import time
 from typing import Any, Literal
 from uuid import uuid4
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from muchi.mtg import cast as muchi_cast
 from muchi.mtg import decklist
 from muchi.mtg.models import Order
-from muchi.mtg.search import SearchState
+from muchi.mtg.search import SearchState, is_valid_resource_id
 from muchi.mtg.settings import load_rate_settings
 from server import presenter
+from server.spike_arrest import default_spike_arrest
 
 MAX_CARDS = 100
 MAX_QUANTITY = 99
 MAX_SEARCH_LENGTH = 20_000
+MAX_WAIT_SECONDS = 30
+DEFAULT_WAIT_SECONDS = 15
+POLL_INTERVAL_SECONDS = 1.5
 MATCH_EXACT = "exact"
 KIND_SINGLE = "single"
 PRICE_ASC = "price_asc"
@@ -91,10 +97,61 @@ def create_search(text: str, game: str, match: str, kind: str) -> SearchState:
     )
 
 
-def read_search_page(search_id: str, after: int, match: str) -> dict[str, Any]:
+def validate_wait_seconds(wait_seconds: int) -> None:
+    """Acota la espera cooperativa para evitar timeouts en clientes MCP y Cloud Run."""
+    if (
+        isinstance(wait_seconds, bool)
+        or not isinstance(wait_seconds, int)
+        or not 0 <= wait_seconds <= MAX_WAIT_SECONDS
+    ):
+        raise ValueError(f"La espera debe estar entre 0 y {MAX_WAIT_SECONDS} segundos.")
+
+
+async def wait_until_done(
+    searches,
+    search_id: str,
+    wait_seconds: int,
+    ctx: Context | None = None,
+    initial_state: SearchState | None = None,
+) -> SearchState:
+    """Espera de forma acotada hasta que termine la Búsqueda o venza el plazo."""
+    state = (
+        initial_state
+        if initial_state is not None
+        else await asyncio.to_thread(searches.read_search, search_id)
+    )
+    if state.done or wait_seconds <= 0:
+        return state
+
+    deadline = time.monotonic() + wait_seconds
+    last_progress = -1
+    while not state.done:
+        if ctx is not None and state.processed != last_progress:
+            last_progress = state.processed
+            message = state.current_card or state.status
+            await ctx.report_progress(state.processed, state.total or None, message)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        await asyncio.sleep(min(POLL_INTERVAL_SECONDS, remaining))
+        state = await asyncio.to_thread(searches.read_search, search_id)
+
+    if ctx is not None and state.processed != last_progress:
+        message = state.current_card or state.status
+        await ctx.report_progress(state.processed, state.total or None, message)
+    return state
+
+
+def read_search_page(
+    search_id: str,
+    after: int,
+    match: str,
+    state: SearchState | None = None,
+    searches=None,
+) -> dict[str, Any]:
     """Lee el Estado y una Página de Ofertas de la Búsqueda."""
-    searches = muchi_cast.build_cast().searches
-    state = searches.read_search(search_id)
+    searches = searches or muchi_cast.build_cast().searches
+    resolved_state = state if state is not None else searches.read_search(search_id)
     page = searches.read_results(search_id, after)
     results = presenter.build_results(
         page.items,
@@ -103,7 +160,7 @@ def read_search_page(search_id: str, after: int, match: str) -> dict[str, Any]:
         match=match,
     )
     return {
-        "state": render_search_state(state),
+        "state": render_search_state(resolved_state),
         **results,
         "cursor": page.cursor,
         "has_more": page.has_more,
@@ -126,11 +183,13 @@ def sort_offers_by_price(offers: list[dict], order: str) -> list[dict]:
 
 
 @mcp.tool(annotations=ToolAnnotations(open_world_hint=True))
-def search_cards(
+async def search_cards(
     decklist: str,
     game: str = "magic",
     match: Literal["exact", "includes"] = MATCH_EXACT,
     kind: Literal["single", "sealed"] = KIND_SINGLE,
+    wait_seconds: int = 0,
+    ctx: Context | None = None,
 ) -> dict[str, Any]:
     """Inicia una Búsqueda de Cartas o Productos Sellados en MUCHI.
 
@@ -139,29 +198,47 @@ def search_cards(
         game: Clave de un Juego que soporta MUCHI API.
         match: Modo exacto o inclusivo para hacer coincidir los Nombres.
         kind: Si se buscan Cartas sueltas o Productos Sellados.
+        wait_seconds: Segundos máximos (0-30) para esperar avance antes de responder.
     """
-    state = create_search(decklist, game, match, kind)
+    validate_wait_seconds(wait_seconds)
+    default_spike_arrest.require_search_quota()
+    state = await asyncio.to_thread(create_search, decklist, game, match, kind)
+    if wait_seconds > 0 and not state.done:
+        searches = await asyncio.to_thread(lambda: muchi_cast.build_cast().searches)
+        state = await wait_until_done(
+            searches, state.id, wait_seconds, ctx=ctx, initial_state=state
+        )
     return {"search_id": state.id, "state": render_search_state(state)}
 
 
 @mcp.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=True))
-def get_search_results(
+async def get_search_results(
     search_id: str,
     after: int = 0,
     match: Literal["exact", "includes"] = MATCH_EXACT,
     sort_by: Literal["price_asc", "price_desc"] = PRICE_ASC,
+    wait_seconds: int = DEFAULT_WAIT_SECONDS,
+    ctx: Context | None = None,
 ) -> dict[str, Any]:
-    """Lee el Estado y una Página de Entradas; repite con el Cursor si hay más.
+    """Lee el Estado y una Página de Entradas; espera de forma acotada si sigue en curso.
 
     Args:
         search_id: Identificador devuelto por `search_cards`.
         after: Cursor de la Página anterior, o cero para empezar.
         match: El mismo Modo enviado al crear la Búsqueda.
         sort_by: Orden de Precio CLP para las Ofertas de cada Tipo de Carta.
+        wait_seconds: Segundos máximos (0-30) para esperar avance antes de devolver estado parcial.
     """
+    if not is_valid_resource_id(search_id):
+        raise ValueError("El identificador de búsqueda no es válido.")
     if after < 0:
         raise ValueError("El cursor debe ser cero o mayor.")
-    page = read_search_page(search_id, after, match)
+    validate_wait_seconds(wait_seconds)
+    searches = await asyncio.to_thread(lambda: muchi_cast.build_cast().searches)
+    state = await wait_until_done(searches, search_id, wait_seconds, ctx=ctx)
+    page = await asyncio.to_thread(
+        read_search_page, search_id, after, match, state=state, searches=searches
+    )
     page["offers"] = sort_offers_by_price(page["offers"], sort_by)
     return page
 
@@ -169,7 +246,7 @@ def get_search_results(
 mcp_app = mcp.streamable_http_app(
     streamable_http_path="/",
     stateless_http=True,
-    json_response=True,
+    json_response=False,
     transport_security=TransportSecuritySettings(
         allowed_hosts=MCP_HOSTS,
         allowed_origins=MCP_ORIGINS,

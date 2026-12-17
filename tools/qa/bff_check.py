@@ -1,11 +1,56 @@
 """Black-box contract, fuzzing, and OWASP QA checks for MUCHI BFF (muchi-web)."""
 
+import json
 import os
 import time
+import urllib.error
 import urllib.parse
+import urllib.request
 import uuid
 
 from http_client import parse_json
+
+
+def _mcp_post(suite, method, params=None, req_id=1, headers=None):
+    """Envia JSON-RPC 2.0 sobre Streamable HTTP y decodifica JSON o eventos SSE."""
+    url = suite.base.rstrip("/") + "/mcp/"
+    payload = {"jsonrpc": "2.0", "id": req_id, "method": method}
+    if params is not None:
+        payload["params"] = params
+    req_headers = {
+        "Content-Type": "application/json",
+        "Accept": "application/json, text/event-stream",
+    }
+    if headers:
+        req_headers.update(headers)
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=req_headers,
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            raw = resp.read().decode("utf-8", errors="replace")
+            st = resp.status
+    except urllib.error.HTTPError as err:
+        raw = err.read().decode("utf-8", errors="replace") if err.fp else ""
+        st = err.code
+
+    events = []
+    if st == 200:
+        stripped = raw.strip()
+        if stripped.startswith("{"):
+            parsed, _ = parse_json(stripped)
+            if isinstance(parsed, dict):
+                events.append(parsed)
+        else:
+            for line in raw.splitlines():
+                if line.startswith("data:"):
+                    parsed, _ = parse_json(line[5:].strip())
+                    if isinstance(parsed, dict):
+                        events.append(parsed)
+    return st, raw, events
 
 
 def _has_security_headers(hdrs, require_no_store=True):
@@ -169,5 +214,74 @@ def run(suite, expect_production=None):
 
     st, _, _ = suite.req("POST", "/api/searches/abc/orders/order-1/report", body={"store_order": ""}, auth=False)
     suite.check("BFF POST /orders/{id}/report blank store_order rejected (422)", st == 422, f"status={st}")
+
+    # 9. MCP Streamable HTTP contract, transport security & cooperative wait
+    init_params = {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {"name": "muchi-qa", "version": "1.0"},
+    }
+    st, _, evs = _mcp_post(suite, "initialize", init_params, req_id=101)
+    srv = evs[-1].get("result", {}).get("serverInfo", {}).get("name") if evs else None
+    suite.check("MCP POST /mcp/ initialize succeeds", st == 200 and srv == "MUCHI", f"status={st} server={srv}")
+
+    st, _, evs = _mcp_post(suite, "tools/list", {}, req_id=102)
+    tool_map = {t["name"]: t for t in evs[-1].get("result", {}).get("tools", [])} if evs else {}
+    has_wait = all("wait_seconds" in tool_map.get(name, {}).get("inputSchema", {}).get("properties", {})
+                   for name in ("search_cards", "get_search_results"))
+    suite.check("MCP tools/list exposes search_cards & get_search_results with wait_seconds", st == 200 and has_wait, f"tools={sorted(tool_map)}")
+
+    st, _, _ = _mcp_post(suite, "initialize", init_params, req_id=103, headers={"Origin": "https://evil.example"})
+    suite.check("MCP rejects spoofed Origin (403)", st == 403, f"status={st}")
+
+    st, _, evs = _mcp_post(
+        suite,
+        "tools/call",
+        {"name": "get_search_results", "arguments": {"search_id": "__reserved__", "wait_seconds": 0}},
+        req_id=104,
+    )
+    is_err = bool(evs and evs[-1].get("result", {}).get("isError") is True)
+    suite.check("MCP rejects reserved search_id cleanly (isError, no 5xx)", st == 200 and is_err, f"status={st}")
+
+    st, _, evs = _mcp_post(
+        suite,
+        "tools/call",
+        {"name": "search_cards", "arguments": {"decklist": "1 <script>", "wait_seconds": 0}},
+        req_id=105,
+    )
+    is_err = bool(evs and evs[-1].get("result", {}).get("isError") is True)
+    suite.check("MCP rejects <script> decklist (isError, no 5xx)", st == 200 and is_err, f"status={st}")
+
+    st, _, evs = _mcp_post(
+        suite,
+        "tools/call",
+        {"name": "search_cards", "arguments": {"decklist": "1 Sol Ring", "wait_seconds": 0}},
+        req_id=106,
+    )
+    created, _ = parse_json(evs[-1]["result"]["content"][0]["text"]) if evs and not evs[-1].get("result", {}).get("isError") else (None, None)
+    mcp_sid = created.get("search_id") if isinstance(created, dict) else None
+    suite.check("MCP search_cards starts search", st == 200 and bool(mcp_sid), f"status={st} id={mcp_sid}")
+
+    if mcp_sid:
+        mcp_done = {}
+        for attempt in range(3):
+            st, _, evs = _mcp_post(
+                suite,
+                "tools/call",
+                {
+                    "name": "get_search_results",
+                    "arguments": {"search_id": mcp_sid, "wait_seconds": 25},
+                    "_meta": {"progressToken": f"qa-mcp-{attempt}"},
+                },
+                req_id=110 + attempt,
+            )
+            if st == 200 and evs and not evs[-1].get("result", {}).get("isError"):
+                parsed, _ = parse_json(evs[-1]["result"]["content"][0]["text"])
+                if isinstance(parsed, dict):
+                    mcp_done = parsed
+                    if parsed.get("state", {}).get("done"):
+                        break
+        done_flag = bool(mcp_done.get("state", {}).get("done"))
+        suite.check("MCP get_search_results wait_seconds completes search", done_flag and "offers" in mcp_done, f"done={done_flag}")
 
     return suite.summary("BFF QA SUMMARY")

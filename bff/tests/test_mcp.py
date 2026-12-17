@@ -1,0 +1,261 @@
+"""Pruebas de contrato, espera cooperativa, progreso SSE y seguridad para `/mcp`."""
+from __future__ import annotations
+
+import asyncio
+from decimal import Decimal
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from muchi.mtg import cast as muchi_cast
+from muchi.mtg.ports import SearchInvalid
+from muchi.mtg.search import SearchItem, SearchOffer, SearchResults, SearchState
+from muchi.mtg.settings import RateSettings
+from server import main, mcp
+
+
+def build_offer(**changes) -> SearchOffer:
+    values = dict(
+        card_name="Sol Ring",
+        store="Tienda",
+        amount=Decimal("1000"),
+        currency="CLP",
+        url="https://tienda.cl/sol-ring",
+        stock_status="available",
+        suspicious=False,
+        source="scry",
+        variant="NM Inglés",
+        finish="nonfoil",
+        edition="c21",
+        offer_id="off-1",
+    )
+    values.update(changes)
+    return SearchOffer(**values)
+
+
+class FakeMCPSearches:
+    def __init__(self, states=None, items=()):
+        self.states = list(states or [SearchState("search-mcp-1", "completed", 1, 1, 1, 0, "", "magic")])
+        self.items = items
+        self.reads = 0
+
+    def create_search(self, orders, verify_stock, key, game="magic", match="exact", kind="single"):
+        return self.states[0]
+
+    def read_search(self, search_id):
+        self.reads += 1
+        index = min(self.reads - 1, len(self.states) - 1)
+        return self.states[index]
+
+    def read_results(self, search_id, after=0):
+        remaining = tuple(item for item in self.items if item.sequence > after)
+        cursor = remaining[-1].sequence if remaining else after
+        return SearchResults(remaining, cursor, False)
+
+
+def parse_mcp_events(raw: str) -> list[dict]:
+    """Decodifica respuestas SSE (`data: ...`) o JSON plano de Streamable HTTP."""
+    stripped = raw.strip()
+    if stripped.startswith("{"):
+        return [json.loads(stripped)]
+    messages = []
+    for line in raw.splitlines():
+        if line.startswith("data:"):
+            payload = line[5:].strip()
+            if payload:
+                messages.append(json.loads(payload))
+    return messages
+
+
+def mcp_call(http: TestClient, method: str, params: dict | None = None, req_id: int = 1, headers: dict | None = None):
+    req_headers = {"Accept": "application/json, text/event-stream"}
+    if headers:
+        req_headers.update(headers)
+    body = {"jsonrpc": "2.0", "id": req_id, "method": method}
+    if params is not None:
+        body["params"] = params
+    response = http.post("/mcp/", headers=req_headers, json=body)
+    events = parse_mcp_events(response.text) if response.status_code == 200 else []
+    return response, events
+
+
+@pytest.fixture(scope="module")
+def mcp_http():
+    with TestClient(main.app, base_url="http://127.0.0.1:8000") as http:
+        yield http
+
+
+@pytest.fixture
+def mcp_client(mcp_http, monkeypatch):
+    item = SearchItem(
+        name="Sol Ring",
+        quantity=1,
+        status="found",
+        sequence=1,
+        offers=(
+            build_offer(store="Cara", amount=Decimal("3500"), offer_id="off-2"),
+            build_offer(store="Barata", amount=Decimal("1500"), offer_id="off-1"),
+        ),
+    )
+    fake = FakeMCPSearches(items=(item,))
+    bundle = type("FakeCast", (), {"searches": fake})()
+    monkeypatch.setattr(muchi_cast, "build_cast", lambda: bundle)
+    monkeypatch.setattr(mcp, "load_rate_settings", lambda: RateSettings(muchi_dolar=1000))
+    monkeypatch.setattr(mcp, "POLL_INTERVAL_SECONDS", 0.01)
+    yield mcp_http, fake
+
+
+def test_mcp_initialize_and_tools_list(mcp_client):
+    http, _ = mcp_client
+    res, events = mcp_call(
+        http,
+        "initialize",
+        {
+            "protocolVersion": "2025-03-26",
+            "capabilities": {},
+            "clientInfo": {"name": "pytest", "version": "1.0"},
+        },
+    )
+    assert res.status_code == 200
+    assert events[-1]["result"]["serverInfo"]["name"] == "MUCHI"
+
+    res, events = mcp_call(http, "tools/list", {}, req_id=2)
+    assert res.status_code == 200
+    tools = {tool["name"]: tool for tool in events[-1]["result"]["tools"]}
+    assert set(tools.keys()) == {"search_cards", "get_search_results"}
+    for tool in tools.values():
+        props = tool["inputSchema"]["properties"]
+        assert "wait_seconds" in props
+        assert "ctx" not in props
+
+
+def test_mcp_transport_security_blocks_foreign_host_and_origin(mcp_client):
+    http, _ = mcp_client
+    params = {
+        "protocolVersion": "2025-03-26",
+        "capabilities": {},
+        "clientInfo": {"name": "pytest", "version": "1.0"},
+    }
+
+    bad_host, _ = mcp_call(http, "initialize", params, headers={"Host": "evil.example"})
+    assert bad_host.status_code == 421
+
+    bad_origin, _ = mcp_call(http, "initialize", params, headers={"Origin": "https://evil.example"})
+    assert bad_origin.status_code == 403
+
+    good_hosting, _ = mcp_call(
+        http,
+        "initialize",
+        params,
+        headers={"Host": "muchi-507614.web.app", "Origin": "https://muchi-507614.web.app"},
+    )
+    assert good_hosting.status_code == 200
+
+
+def test_mcp_wait_seconds_polls_until_done_and_emits_progress(mcp_client):
+    http, fake = mcp_client
+    fake.states = [
+        SearchState("search-mcp-1", "queued", 2, 0, 0, 0, "", "magic"),
+        SearchState("search-mcp-1", "running", 2, 1, 1, 0, "Sol Ring", "magic"),
+        SearchState("search-mcp-1", "completed", 2, 2, 2, 0, "", "magic"),
+    ]
+
+    res, events = mcp_call(
+        http,
+        "tools/call",
+        {
+            "name": "search_cards",
+            "arguments": {"decklist": "1 Sol Ring\n1 Arcane Signet", "wait_seconds": 0},
+        },
+        req_id=3,
+    )
+    assert res.status_code == 200
+    created = json.loads(events[-1]["result"]["content"][0]["text"])
+    assert created["search_id"] == "search-mcp-1"
+    assert created["state"]["done"] is False
+
+    res, events = mcp_call(
+        http,
+        "tools/call",
+        {
+            "name": "get_search_results",
+            "arguments": {"search_id": "search-mcp-1", "sort_by": "price_asc", "wait_seconds": 5},
+            "_meta": {"progressToken": "tok-1"},
+        },
+        req_id=4,
+    )
+    assert res.status_code == 200
+    progress_events = [ev for ev in events if ev.get("method") == "notifications/progress"]
+    assert len(progress_events) >= 2
+    assert progress_events[0]["params"]["progressToken"] == "tok-1"
+
+    result = events[-1]["result"]
+    assert result["isError"] is False
+    payload = json.loads(result["content"][0]["text"])
+    assert payload["state"]["done"] is True
+    assert [offer["store"] for offer in payload["offers"]] == ["Barata", "Cara"]
+
+
+def test_mcp_wait_timeout_returns_partial_state_without_error(mcp_client, monkeypatch):
+    http, fake = mcp_client
+    fake.states = [SearchState("search-mcp-1", "running", 10, 3, 2, 0, "Sol Ring", "magic")]
+
+    clock = {"now": 0.0}
+
+    async def fake_sleep(seconds):
+        clock["now"] += seconds
+
+    monkeypatch.setattr(mcp.time, "monotonic", lambda: clock["now"])
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+
+    res, events = mcp_call(
+        http,
+        "tools/call",
+        {
+            "name": "get_search_results",
+            "arguments": {"search_id": "search-mcp-1", "wait_seconds": 1},
+        },
+        req_id=5,
+    )
+    assert res.status_code == 200
+    payload = json.loads(events[-1]["result"]["content"][0]["text"])
+    assert payload["state"]["done"] is False
+    assert payload["state"]["processed"] == 3
+
+
+def test_mcp_rejects_invalid_inputs_and_400_without_5xx(mcp_client, monkeypatch):
+    http, fake = mcp_client
+
+    bad_cases = [
+        ("search_cards", {"decklist": "   "}),
+        ("search_cards", {"decklist": "1 Sol Ring", "wait_seconds": 31}),
+        ("get_search_results", {"search_id": "__reserved__", "wait_seconds": 0}),
+        ("get_search_results", {"search_id": "a/b", "wait_seconds": 0}),
+        ("get_search_results", {"search_id": "x" * 129, "wait_seconds": 0}),
+        ("get_search_results", {"search_id": "search-mcp-1", "after": -1, "wait_seconds": 0}),
+        ("get_search_results", {"search_id": "search-mcp-1", "wait_seconds": -1}),
+    ]
+    for req_id, (tool_name, args) in enumerate(bad_cases, start=10):
+        res, events = mcp_call(
+            http,
+            "tools/call",
+            {"name": tool_name, "arguments": args},
+            req_id=req_id,
+        )
+        assert res.status_code == 200
+        assert events[-1]["result"]["isError"] is True
+
+    monkeypatch.setattr(
+        fake,
+        "create_search",
+        lambda *a, **kw: (_ for _ in ()).throw(SearchInvalid("La API rechazó el Pedido: HTTP 400.")),
+    )
+    res, events = mcp_call(
+        http,
+        "tools/call",
+        {"name": "search_cards", "arguments": {"decklist": "1 <script>"}},
+        req_id=99,
+    )
+    assert res.status_code == 200
+    assert events[-1]["result"]["isError"] is True
