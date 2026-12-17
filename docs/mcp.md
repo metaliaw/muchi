@@ -99,7 +99,7 @@ MCP_URL = "https://muchitcg.cl/mcp/"
 
 
 async def main():
-    async with streamable_http_client(MCP_URL) as (read, write, _):
+    async with streamable_http_client(MCP_URL) as (read, write):
         async with ClientSession(read, write) as session:
             await session.initialize()
 
