@@ -143,16 +143,32 @@ func (s stubSource) FindOffers(context.Context, model.CardQuery) ([]model.Offer,
 
 func (s stubSource) SourceName() string { return s.name }
 
+type stubIndexer struct {
+	indexed []model.Offer
+	ttl     time.Duration
+}
+
+func (i *stubIndexer) IndexOffers(_ context.Context, offers []model.Offer, ttl time.Duration) error {
+	i.indexed = append(i.indexed, offers...)
+	i.ttl = ttl
+	return nil
+}
+
 // TestAPartialAnswerNamesWhatFell Covers the Case that Cost two Hand Probes:
 // one Store Falls, another Answers, and the Reply Looks complete.
 func TestAPartialAnswerNamesWhatFell(t *testing.T) {
 	wanted := model.Offer{ID: "one", Store: "store", URL: "https://store.test", PriceAmount: "10", PriceCurrency: "CLP"}
+	cache := &stubCache{}
+	indexer := &stubIndexer{}
 	service := Service{
 		OfferService: OfferService{
 			SourcesByGame: map[model.Game][]OfferSource{model.GameMagic: {
 				stubSource{name: "good.cl", items: []model.Offer{wanted}},
 				stubSource{name: "broken.cl", err: errors.New("pagination repeated products")},
 			}},
+			Cache:      cache,
+			OfferIndex: indexer,
+			CacheTTL:   time.Hour,
 		},
 	}
 	items, faults, err := service.FindCardOffers(context.Background(), model.GameMagic, model.CardQuery{Name: "Sol Ring"})
@@ -161,6 +177,12 @@ func TestAPartialAnswerNamesWhatFell(t *testing.T) {
 	}
 	if len(faults) != 1 || faults[0].Source != "broken.cl" || faults[0].Reason == "" {
 		t.Fatalf("faults=%+v, want broken.cl named", faults)
+	}
+	if cache.saved {
+		t.Fatal("partial search answer was saved into offer cache")
+	}
+	if len(indexer.indexed) != 1 || indexer.indexed[0].ID != "one" || indexer.ttl != time.Hour {
+		t.Fatalf("indexed=%+v ttl=%s, want partial snapshot indexed", indexer.indexed, indexer.ttl)
 	}
 }
 

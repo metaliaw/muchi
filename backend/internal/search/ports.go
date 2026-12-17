@@ -84,6 +84,11 @@ type OfferReader interface {
 	GetOffer(context.Context, string) (model.Offer, error)
 }
 
+// OfferIndexer Stores independent Offer Snapshots so partial Searches stay readable by Id.
+type OfferIndexer interface {
+	IndexOffers(context.Context, []model.Offer, time.Duration) error
+}
+
 // HealthStore Reports health through https://github.com/cangrejometralleta/muchi-api/blob/main/openapi.yaml.
 type HealthStore interface {
 	CheckHealth(context.Context) error

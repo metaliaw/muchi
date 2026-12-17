@@ -16,6 +16,7 @@ type OfferService struct {
 	SourcesByGame     map[model.Game][]OfferSource
 	Cache             OfferCache
 	Offers            OfferReader
+	OfferIndex        OfferIndexer
 	CacheNamespace    string
 	CacheTTL          time.Duration
 	EmptyCacheTTL     time.Duration
@@ -92,6 +93,8 @@ func (s OfferService) collectOffers(ctx context.Context, game model.Game, query 
 	items = model.MarkSuspicious(items, s.SuspiciousPercent, query)
 	if err == nil {
 		s.saveOfferCache(ctx, key, items)
+	} else {
+		s.indexOffers(ctx, items)
 	}
 	return items, faults, nil
 }
@@ -113,4 +116,11 @@ func (s OfferService) saveOfferCache(ctx context.Context, key string, items []mo
 		ttl = s.EmptyCacheTTL
 	}
 	_ = s.Cache.SaveOffers(ctx, key, items, ttl)
+}
+
+func (s OfferService) indexOffers(ctx context.Context, items []model.Offer) {
+	if s.OfferIndex == nil || len(items) == 0 {
+		return
+	}
+	_ = s.OfferIndex.IndexOffers(ctx, items, s.CacheTTL)
 }

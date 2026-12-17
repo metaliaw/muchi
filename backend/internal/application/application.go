@@ -27,6 +27,7 @@ type Vault interface {
 	search.OfferCache
 	moxfield.InventoryCache
 	search.OfferReader
+	search.OfferIndexer
 	search.HealthStore
 	search.OrderRepository
 	reconcile.WaitingCounter
@@ -96,6 +97,7 @@ func BuildRuntime(config config.Config, logger *slog.Logger, dependencies Depend
 			SourcesByGame:     sourcesByGame,
 			Cache:             vault,
 			Offers:            vault,
+			OfferIndex:        vault,
 			CacheNamespace:    search.HashPayload([]any{"search-providers-v9", storeConfig}) + ":",
 			CacheTTL:          config.OfferCacheTTL,
 			EmptyCacheTTL:     config.OfferCacheEmptyTTL,

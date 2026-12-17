@@ -55,6 +55,16 @@ func (s *OfferStore) SaveOffers(ctx context.Context, key string, offers []model.
 	return s.markIndexed(ctx, key)
 }
 
+// IndexOffers Writes individual Offer Snapshots without creating an OfferCache
+// query entry, so partial Searches never cache incomplete lists while each found
+// Offer stays readable by Id.
+func (s *OfferStore) IndexOffers(ctx context.Context, offers []model.Offer, ttl time.Duration) error {
+	if len(offers) == 0 {
+		return nil
+	}
+	return s.offers.SaveMany(ctx, snapshotsOf(offers, time.Now().UTC().Add(ttl)))
+}
+
 // markIndexed Records that every Offer of an Entry has its own Snapshot.
 func (s *OfferStore) markIndexed(ctx context.Context, key string) error {
 	_, err := s.cache.Update(ctx, key, func(entry Entry) (Entry, error) {
