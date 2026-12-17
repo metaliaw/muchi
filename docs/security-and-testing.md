@@ -1,46 +1,104 @@
 # Security and Testing Patterns in MUCHI
 
-This document summarizes the security controls and verification strategy applied across the MUCHI API (`backend/`), aligned with the [OWASP API Security Top 10](https://owasp.org/API-Security/) and opposing dev/QA verification.
+**English** · [Español](security-and-testing.es.md)
 
-## 1. Authentication and Privilege Separation
+MUCHI applies defense in depth across two HTTP service layers—the public BFF + MCP server (`bff/`) and the backend Go API (`backend/`)—aligned with the [OWASP API Security Top 10](https://owasp.org/API-Security/) and opposing builder/QA verification.
 
-- **Constant-time token checks (`authenticateToken`)**: bearer tokens are compared with `subtle.ConstantTimeCompare` and fail closed (`401 unauthorized`) when empty in [handler.go](../backend/internal/handler/handler.go).
+## Trust Boundaries
+
+```mermaid
+flowchart LR
+    browser([Browser / SPA])
+    agent([MCP Agent])
+    webhook([WooCommerce Store])
+
+    subgraph public["Public Edge · muchi-web"]
+        bff["FastAPI BFF + SPA<br/>bff/server/main.py"]
+        mcp["MCP Streamable HTTP<br/>bff/server/mcp.py"]
+    end
+
+    subgraph core["Authenticated API · muchi-serve-api"]
+        api["Go HTTP API<br/>backend/internal/handler"]
+        worker["Cloud Tasks Worker<br/>muchi-process-search"]
+        db[("Firestore<br/>searches & snapshots")]
+    end
+
+    upstream["External Sources<br/>Scryfall & Stores"]
+
+    browser -->|"Public JSON / HTML"| bff
+    agent -->|"Host / Origin allowlist"| mcp
+    bff -->|"Bearer MUCHI_API_TOKEN<br/>server-side only"| api
+    webhook -->|"HMAC X-WC-Webhook-Signature"| api
+    api --> worker --> db
+    api -->|"Read/write state"| db
+    api -->|"Escaped queries &<br/>bounded 45s fan-out"| upstream
+```
+
+## Control Matrix
+
+| Risk / OWASP Area | BFF Edge (`bff/`) | Backend API (`backend/`) | Verified By |
+| --- | --- | --- | --- |
+| Broken Auth & Privilege Split (`API1` / `API2` / `API5`) | Keeps `MUCHI_API_TOKEN` in server memory; `/api/config` omits secrets; MCP host/origin allowlist | `subtle.ConstantTimeCompare` (`401` fail-closed); separate `MUCHI_ADMIN_TOKEN`; HMAC webhooks | `qa.sh owasp`, `qa.sh bff` |
+| Injection & Schema Abuse (`API8`) | Pydantic `ConfigDict(extra="forbid")`; `require_resource_id`; `SearchInvalid` `400` passthrough; AdSense `ca-pub-\d+` check | `1 MiB` limit + `DisallowUnknownFields()`; `readResourceID`; `readCardName` sanitization; `regexp.QuoteMeta` | Go fuzzers, `qa.sh fuzz`, `qa.sh bff` |
+| Server-Side Request Forgery (`API7`) | No arbitrary fetch endpoints exposed to callers | `/stock` and `/checkout` resolve server-stored `offer_id` snapshots only | `qa.sh owasp` |
+| Surface & Data Exposure (`API3` / `API9`) | `/api/docs` & `/api/openapi.json` disabled when `MUCHI_ENV=production`; `SecurityHeaders` middleware | `hardenHeaders`; `validRequestID`; opaque `500` with `incident_id`; CORS disabled (`405`) | `qa.sh owasp`, `qa.sh bff` |
+| Availability & Upstream Amplification (`API4` / `API10`) | Propagates `400` cleanly without misclassifying as `SearchExpired` | Circuit breaker ignores `400`/`404`/`429`; `findCardOffers` caps at `45s` & 4 sources | `test.cmd`, `backend/build.cmd`, `qa.sh spec` |
+
+## 1. Trust Boundaries, Authentication, and Privilege Separation
+
+- **Constant-time token checks (`authenticateToken`)**: bearer tokens use `subtle.ConstantTimeCompare` and fail closed (`401 unauthorized`) when empty in [handler.go](../backend/internal/handler/handler.go).
 - **Caller vs. admin token isolation**:
-  - `MUCHI_API_TOKEN` authorizes BFF (`muchi-web`) traffic across search, card, store, and order routes.
-  - `MUCHI_ADMIN_TOKEN` exclusively guards `POST /v1/stores/{store_id}/inventory/refresh` in [inventory_api.go](../backend/internal/handler/inventory_api.go); an ordinary caller token receives `401`.
+  - `MUCHI_API_TOKEN` authorizes BFF (`muchi-web`) calls across search, card, store, and order routes.
+  - `MUCHI_ADMIN_TOKEN` exclusively guards `POST /v1/stores/{store_id}/inventory/refresh` in [inventory_api.go](../backend/internal/handler/inventory_api.go); an ordinary caller token returns `401`.
 - **HMAC-verified external webhooks**: `POST /v1/webhooks/woocommerce/{domain}/orders` verifies `X-WC-Webhook-Signature` against `MUCHI_ORDER_WEBHOOK_SECRET` in [order_webhooks.go](../backend/internal/handler/order_webhooks.go) before decoding payloads.
-- **BFF trust boundary**: `MUCHI_API_TOKEN` lives only in the `muchi-web` server runtime and is never exposed to browsers. Permissive CORS is disabled (`OPTIONS` returns `405` without `Access-Control-Allow-Origin`). For stronger service-to-service isolation in GCP, Cloud Run IAM + OIDC service-account authentication (with external webhooks kept on a separate HMAC-protected endpoint) is preferred over spoofable `Origin` headers or dynamic Cloud Run egress IPs.
+- **BFF trust boundary & MCP guardrails**:
+  - `MUCHI_API_TOKEN` lives only in the `muchi-web` server runtime and is never sent to browsers (checked on `/api/config`).
+  - [mcp.py](../bff/server/mcp.py) enforces `MCP_HOSTS` and `MCP_ORIGINS` allowlists via transport security settings.
+  - Permissive CORS is disabled on the backend API (`OPTIONS` returns `405` without `Access-Control-Allow-Origin`).
+- **GCP isolation path**: for stricter service-to-service enforcement in Cloud Run, prefer Cloud Run IAM + OIDC service-account authentication (keeping external HMAC webhooks on a separate public ingress) rather than spoofable `Origin` headers or dynamic Cloud Run egress IPs.
 
-## 2. Input Validation, Injection Defense, and SSRF
+## 2. Edge Input Validation, Injection Defense, and SSRF
 
-- **Strict JSON decoding**: `decodeJSON` bounds payloads to `1 MiB` (`io.LimitReader`), enables `DisallowUnknownFields()`, and enforces a single JSON document (`ensureEOF`). Webhook reads are likewise capped at `1 MiB`.
-- **Path ID edge validation (`readResourceID`)**: in [search_api.go](../backend/internal/handler/search_api.go), `search_id` and `order_id` are validated before hitting Firestore (rejecting blank values, `/`, `.`, `..`, `__*__`, and IDs over 1500 bytes with `400 invalid_request`).
-- **Card name sanitization (`readCardName`)**: in [validation.go](../backend/internal/search/validation.go), shared across metadata, autocomplete, canonical resolution, live offer search, and search creation:
-  - Trims outer whitespace and requires valid UTF-8 up to 200 bytes.
-  - Rejects ASCII control characters, `<`, `>`, `;`, `` ` ``, `\`, SQL comments (`--`, `/*`, `*/`), and quote + `=` patterns with `400` before querying external catalogs or store sources.
-  - Preserves legitimate TCG punctuation (`'`, `//`, `()`, `+`, `?`, `!`, `:`, Unicode, and emoji).
-  - External regex queries (`autocomplete.go`) also escape metacharacters via `regexp.QuoteMeta` plus `/` escaping.
-- **SSRF prevention**: `/searches/{id}/stock` and `/searches/{id}/checkout` never fetch caller-supplied URLs; they look up server-issued `offer_id` snapshots stored in Firestore.
+| Boundary | Rule | Implementation |
+| --- | --- | --- |
+| Request payloads | Reject oversized bodies (`1 MiB` on Go API & webhooks), trailing tokens (`ensureEOF`), and unknown fields | `ConfigDict(extra="forbid")` in [main.py](../bff/server/main.py); `decodeJSON` in Go |
+| Path IDs (`search_id`, `order_id`) | Reject empty IDs, `/`, `.`, `..`, `__*__`, and values over 1500 bytes (plus whitespace/lengths >128 in BFF) with `400` before Firestore lookup | `require_resource_id` in [main.py](../bff/server/main.py); `readResourceID` in [search_api.go](../backend/internal/handler/search_api.go) |
+| Card names & search queries | Require valid UTF-8 `<= 200` bytes; trim outer whitespace; reject ASCII controls, `<`, `>`, `;`, `` ` ``, `\`, `--`, `/*`, `*/`, and quote + `=` with `400` while preserving TCG punctuation (`'`, `//`, `()`, `+`, `?`, `!`, `:`, Unicode, emoji) | `readCardName` in [validation.go](../backend/internal/search/validation.go) |
+| Upstream regex queries | Escape regex metacharacters and `/` before querying Scryfall autocomplete | `regexp.QuoteMeta` in [autocomplete.go](../backend/internal/sources/scryfall/autocomplete.go) |
+| Server-rendered HTML tokens | Restrict runtime AdSense client injection in `write_index` to `ca-pub-\d+` | `write_index` in [main.py](../bff/server/main.py) |
+| Outbound store lookups (SSRF) | Never fetch caller-supplied URLs; `/searches/{id}/stock` and `/checkout` resolve server-issued `offer_id` snapshots stored in Firestore | `stock` / `checkout` handlers |
+
+To prevent the BFF from swallowing validation errors as missing resources, `SearchProvider.request_reply` in [client.py](../bff/muchi/api/client.py) raises `SearchInvalid` ([ports.py](../bff/muchi/mtg/ports.py)) on upstream HTTP `400`—preserving `400` to the caller—and reserves `SearchExpired` for `404` and `410`.
 
 ## 3. Response Hardening and Resilience
 
-- **Defensive response headers (`hardenHeaders`)**: every API response sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Cache-Control: no-store`, and `Referrer-Policy: no-referrer`.
-- **`X-Request-ID` sanitization (`validRequestID`)**: inbound `X-Request-ID` values are accepted only when matching `[A-Za-z0-9_.-:]` up to 128 bytes; invalid or injection-like values are replaced with a generated `req_<timestamp>`.
-- **Opaque internal errors (`writeErrorDescription`)**: unexpected failures return `500 internal_error` with `request_id` and `incident_id`, keeping internal storage and upstream errors out of HTTP bodies.
-- **Circuit breaker isolation (`updateSource` & `AnsweredMissing`)**: in [client.go](../backend/internal/sources/fetch/client.go) and [source_store.go](../backend/internal/repositories/source_store.go), HTTP `400`, `404`, and `429` upstream answers never increment `ConsecutiveFailures`, preventing caller typos or fuzz inputs from tripping Scryfall or store circuit breakers.
-- **Bounded offer fan-out**: `findCardOffers` in [card_api.go](../backend/internal/handler/card_api.go) enforces a `45s` context deadline over `maxConcurrentSources = 4`, returning available offers alongside explicit `faults` instead of hanging indefinitely.
+- **Defensive response headers**: both `SecurityHeaders` ASGI middleware in [main.py](../bff/server/main.py) and `hardenHeaders` in the Go API set `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store` on `/api/` and backend responses.
+- **Production docs & SPA API isolation**: `/api/docs` and `/api/openapi.json` return `404` in [main.py](../bff/server/main.py) whenever `MUCHI_ENV=production`, and `resolve_spa_response` ensures unknown `/api/*` routes return `404` instead of falling back to SPA `index.html`.
+- **`X-Request-ID` sanitization (`validRequestID`)**: inbound values must match `[A-Za-z0-9_.-:]` up to 128 bytes; invalid values are replaced with a generated `req_<timestamp>` so logs and responses never reflect raw HTML or header injections.
+- **Opaque internal errors (`writeErrorDescription`)**: unexpected faults return `500 internal_error` with `request_id` and `incident_id`, omitting stack traces or Firestore/upstream details.
+- **Circuit breaker isolation (`updateSource` & `AnsweredMissing`)**: in [client.go](../backend/internal/sources/fetch/client.go) and [source_store.go](../backend/internal/repositories/source_store.go), upstream `400`, `404`, and `429` responses never increment `ConsecutiveFailures`, keeping malformed user inputs or fuzz traffic from tripping Scryfall or store circuit breakers.
+- **Bounded offer fan-out**: `findCardOffers` in [card_api.go](../backend/internal/handler/card_api.go) applies a `45s` context deadline with `maxConcurrentSources = 4`, returning partial offers alongside explicit `faults`.
 
-## 4. Testing Strategy (Builder + Adversarial QA)
+## 4. Layered Verification Strategy (Builder + Adversarial QA)
 
-Verification spans four complementary layers:
+| Layer | Entrypoint | What It Verifies |
+| --- | --- | --- |
+| 1. Local unit & build gates | `./test.sh` / `test.cmd`; `backend/build.sh` / `backend/build.cmd` | Python BFF unit/contract tests (`pytest`), React Vitest suite, `gofmt` (CRLF-safe), `go vet`, OpenAPI validation, and Go unit tests |
+| 2. Native Go fuzzing | `go test -fuzz=...` | Corpus & property fuzzing via `FuzzValidateCreateAndCardName` ([search/fuzz_test.go](../backend/internal/search/fuzz_test.go)) and `FuzzSearchAndCardHandlers` ([handler/fuzz_test.go](../backend/internal/handler/fuzz_test.go)) |
+| 3. Live API contract QA | `./qa.sh spec` / `qa.cmd spec` | End-to-end [openapi.yaml](../backend/openapi.yaml) flow with real chained IDs (`POST /searches` → replay → `409` → worker → `results` → `GET /offers/{id}` → `stock` → `checkout` → `cancel` `409`), cards, stores, health, and webhooks without creating real orders |
+| 4. Seeded API fuzz & OWASP | `./qa.sh fuzz --seed 20261217`; `./qa.sh owasp` | Reproducible JSON/schema/path/regex/Unicode mutations (asserting zero `5xx` and valid `Error` envelopes) plus `401` enforcement, admin token isolation, CORS, `>1 MiB` limits, header injection, and SSRF checks |
+| 5. Live BFF black-box QA | `./qa.sh bff` / `qa.cmd bff` | Security headers, `/api/config` secret non-exposure, production doc suppression (`MUCHI_ENV=production`), `extra="forbid"`, `SearchInvalid` `400` injection rejections, path ID validation, and live BFF search flow via [bff_check.py](../tools/qa/bff_check.py) |
 
-1. **Unit checks, native Go fuzzing, and build gates (`backend/build.sh` / `backend/build.cmd`)**: CRLF-safe formatting check (`gofmt`), static analysis (`go vet ./...`), OpenAPI YAML validation, Go unit suites (`go test ./...`), and native Go fuzzers (`FuzzValidateCreateAndCardName` in [fuzz_test.go](../backend/internal/search/fuzz_test.go) and `FuzzSearchAndCardHandlers` in [fuzz_test.go](../backend/internal/handler/fuzz_test.go), runnable via `go test -fuzz=...`).
-2. **Live contract QA (`qa.sh spec` / `qa.cmd spec` in [tools/qa/](../tools/qa/run.py))**: validates [openapi.yaml](../backend/openapi.yaml) end-to-end with chained IDs (`POST /searches` → idempotent replay → `409` conflict → Cloud Tasks worker → `results` → `GET /offers/{id}` including partial-failure offers → `stock` → `checkout` → `cancel` `409`) plus card, store, health, and webhook endpoints without triggering real store orders or payments.
-3. **Seeded contract fuzzing (`qa.sh fuzz --seed ...`)**: exercises malformed JSON, strict schema bounds, invalid parameters, tricky path segments, regex metacharacters, Unicode, long strings, and random mutations while asserting zero `5xx` responses and consistent `Error` envelopes.
-4. **Non-destructive OWASP API probes (`qa.sh owasp`)**: checks `401` enforcement across all protected routes, `MUCHI_ADMIN_TOKEN` isolation, bearer scheme edge cases, security headers, CORS preflight behavior, `>1 MiB` request rejection, `X-Request-ID` reflection safety, SSRF URL rejection, and absence of exposed config paths.
-
-Run all suites against a local or deployed environment:
+Run all suites from the repository root via [tools/qa/run.py](../tools/qa/run.py):
 
 ```sh
-MUCHI_API_URL=http://127.0.0.1:8080/v1 ./qa.sh all
+MUCHI_API_URL=https://muchi-serve-api-c2ce6c7oga-rj.a.run.app/v1 \
+MUCHI_BFF_URL=https://muchi-web-c2ce6c7oga-rj.a.run.app \
+./qa.sh all
+```
+
+```powershell
+$env:MUCHI_API_URL="https://muchi-serve-api-c2ce6c7oga-rj.a.run.app/v1"
+$env:MUCHI_BFF_URL="https://muchi-web-c2ce6c7oga-rj.a.run.app"
+.\qa.cmd all
 ```
