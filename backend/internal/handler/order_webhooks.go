@@ -26,6 +26,9 @@ func (a Handler) receiveWooCommerceOrderWebhook(w http.ResponseWriter, r *http.R
 		http.Error(w, "Webhook not configured", http.StatusServiceUnavailable)
 		return
 	}
+	if !a.requireWebhookQuota(w, r) {
+		return
+	}
 	domain := r.PathValue("domain")
 	body, err := io.ReadAll(io.LimitReader(r.Body, maxWebhookBodyBytes))
 	if err != nil {

@@ -37,6 +37,7 @@ var (
 	errOrderNotFound           = errorDescription{http.StatusNotFound, "not_found", "Order was not found"}
 	errOrderNotSupported       = errorDescription{http.StatusUnprocessableEntity, "order_not_supported", "This store cannot place an order yet"}
 	errOrderConflict           = errorDescription{http.StatusConflict, "order_conflict", "Order already moved past that status"}
+	errRateLimited             = errorDescription{http.StatusTooManyRequests, "rate_limited", "Too many requests; retry shortly"}
 )
 
 type errorReply struct {

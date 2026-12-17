@@ -66,6 +66,9 @@ func (a Handler) findCardOffers(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
+	if !a.requireHeavyQuota(w, r) {
+		return
+	}
 	ctx, cancel := context.WithTimeout(r.Context(), offerLookupTimeout)
 	defer cancel()
 	items, faults, err := a.Searches.FindCardOffers(ctx, game, query)

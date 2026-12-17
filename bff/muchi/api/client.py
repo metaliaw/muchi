@@ -9,7 +9,8 @@ import requests
 
 from muchi.mtg.models import Order
 from muchi.words import say
-from muchi.mtg.ports import QueryFailed, SearchExpired, SearchInvalid, SearchRejected
+from muchi.mtg.ports import (QueryFailed, SearchExpired, SearchInvalid,
+                             SearchRateLimited, SearchRejected)
 from muchi.mtg.search import (SearchItem, SearchOffer, SearchResults, SearchState,
                               StockCheck, StoreOrder)
 
@@ -187,7 +188,11 @@ class SearchProvider:
                     return None
                 if response.status_code == 409:
                     raise SearchRejected(say("api.conflict"))
-                if 400 <= response.status_code < 500 and response.status_code not in (408, 429):
+                if response.status_code == 429:
+                    raw_retry = response.headers.get("Retry-After", "1")
+                    retry_after = int(raw_retry) if isinstance(raw_retry, str) and raw_retry.isdigit() else 1
+                    raise SearchRateLimited(say("api.failed", status=429), retry_after=retry_after)
+                if 400 <= response.status_code < 500 and response.status_code != 408:
                     raise SearchRejected(say("api.rejected", status=response.status_code))
                 if not 200 <= response.status_code < 300:
                     raise QueryFailed(say("api.failed", status=response.status_code))

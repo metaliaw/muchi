@@ -24,5 +24,13 @@ class SearchInvalid(SearchRejected):
     """El Servicio rechazó el Pedido por formato o caracteres inválidos (HTTP 400)."""
 
 
+class SearchRateLimited(QueryFailed):
+    """El Servicio aplicó spike arrest (HTTP 429); reintentar tras unos segundos."""
+
+    def __init__(self, message: str, retry_after: int = 1):
+        super().__init__(message)
+        self.retry_after = max(1, int(retry_after))
+
+
 class SearchExpired(QueryFailed):
     """El Servicio ya venció los Resultados de esta Búsqueda."""

@@ -33,6 +33,7 @@ type Handler struct {
 	// Empty Refuses every Delivery: an unsigned Webhook route is an open Door
 	// to Confirm or Release an Order nobody Placed.
 	OrderWebhookSecret string
+	SpikeArrest        *SpikeArrest
 }
 
 // OrderWebhookParser Verifies and Decodes an incoming Store Order Webhook.
@@ -68,11 +69,11 @@ func (a Handler) BuildHandler() http.Handler {
 }
 
 func (a Handler) authenticate(next http.Handler) http.Handler {
-	return a.authenticateToken(a.Token, next)
+	return a.authenticateToken(a.Token, a.guardGeneral(next))
 }
 
 func (a Handler) authenticateAdmin(next http.Handler) http.Handler {
-	return a.authenticateToken(a.AdminToken, next)
+	return a.authenticateToken(a.AdminToken, a.guardGeneral(next))
 }
 
 func (a Handler) authenticateToken(expected string, next http.Handler) http.Handler {

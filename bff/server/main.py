@@ -24,8 +24,9 @@ load_dotenv()
 from muchi.api.settings import load_api_settings
 from muchi.mtg import cast as muchi_cast
 from muchi.mtg import decklist, phrases
-from muchi.mtg.ports import QueryFailed, SearchExpired, SearchInvalid, SearchRejected
-from muchi.mtg.search import StockCheck
+from muchi.mtg.ports import (QueryFailed, SearchExpired, SearchInvalid,
+                             SearchRateLimited, SearchRejected)
+from muchi.mtg.search import StockCheck, is_valid_resource_id
 from muchi.mtg.settings import load_offer_settings, load_rate_settings
 from muchi.paths import REPO
 from muchi import words
@@ -33,6 +34,7 @@ from muchi.words import say
 
 from server import links, presenter
 from server.mcp import mcp_app, mcp_lifespan
+from server.spike_arrest import SpikeArrestMiddleware
 
 # La Re-verificación pega una segunda Vez por Oferta: nace Apagada, y
 # MUCHI_VERIFY_STOCK=1 la Enciende el Día que la Certeza pese más que la Carga.
@@ -114,13 +116,7 @@ class SecurityHeaders:
 
 def require_resource_id(value: str) -> str:
     """Valida identificadores en ruta antes de consultar la API."""
-    if (
-        not value.strip()
-        or len(value) > 128
-        or "/" in value
-        or value in {".", ".."}
-        or (value.startswith("__") and value.endswith("__"))
-    ):
+    if not is_valid_resource_id(value):
         raise HTTPException(400, "Invalid identifier")
     return value
 
@@ -159,6 +155,7 @@ class SpeakLocale:
 
 
 app.add_middleware(SpeakLocale)
+app.add_middleware(SpikeArrestMiddleware)
 app.add_middleware(SecurityHeaders)
 
 
@@ -184,6 +181,15 @@ class CancelRequest(BaseModel):
 
 def build_muchi():
     return muchi_cast.build_cast()
+
+
+@app.exception_handler(SearchRateLimited)
+def handle_rate_limited(request, error: SearchRateLimited):
+    return JSONResponse(
+        {"detail": str(error), "retriable": True},
+        status_code=429,
+        headers={"Retry-After": str(error.retry_after)},
+    )
 
 
 @app.exception_handler(SearchInvalid)

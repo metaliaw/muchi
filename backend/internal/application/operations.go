@@ -30,6 +30,7 @@ func BuildOperations(runtime Runtime, settings config.Config, logger *slog.Logge
 		Inventories: runtime.Inventories, OrderWebhook: commerce.OrderWebhook{},
 		HealthCheckTimeout: settings.HealthCheckTimeout,
 		OrderWebhookSecret: settings.OrderWebhookSecret,
+		SpikeArrest:        handler.NewDefaultSpikeArrest(),
 	}
 	return Operations{
 		API: api.BuildHandler(), worker: BuildSearchWorker(runtime, settings),

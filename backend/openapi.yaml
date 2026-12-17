@@ -134,6 +134,7 @@ paths:
           description: Search queued
           content: {application/json: {schema: {$ref: "#/components/schemas/Search"}}}
         "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /searches/{search_id}:
     parameters:
       - {$ref: "#/components/parameters/SearchID"}
@@ -313,6 +314,7 @@ paths:
           content: {application/json: {schema: {$ref: "#/components/schemas/Order"}}}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
         "422":
           description: This store cannot place an order yet
           content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}
@@ -354,6 +356,7 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /searches/{search_id}/orders/{order_id}/report:
     parameters:
       - {$ref: "#/components/parameters/SearchID"}
@@ -384,6 +387,7 @@ paths:
         "400": {$ref: "#/components/responses/BadRequest"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /searches/{search_id}/orders/{order_id}:
     parameters:
       - {$ref: "#/components/parameters/SearchID"}
@@ -411,6 +415,7 @@ paths:
           description: Search cancelled
           content: {application/json: {schema: {$ref: "#/components/schemas/Search"}}}
         "409": {$ref: "#/components/responses/Conflict"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /webhooks/woocommerce/{domain}/orders:
     parameters:
       - name: domain
@@ -445,6 +450,7 @@ paths:
         "200": {description: Acknowledged, whether or not anything moved}
         "400": {description: Malformed delivery}
         "401": {description: Signature missing or invalid}
+        "429": {$ref: "#/components/responses/RateLimited"}
         "500": {$ref: "#/components/responses/InternalError"}
         "503": {description: MUCHI_ORDER_WEBHOOK_SECRET is not configured}
   /cards/offers:
@@ -493,6 +499,7 @@ paths:
                       A non-empty list means the offers are incomplete, and the
                       answer is not cached.
                     items: {$ref: "#/components/schemas/SourceFault"}
+        "429": {$ref: "#/components/responses/RateLimited"}
   /cards/metadata:
     get:
       description: >-
@@ -581,6 +588,7 @@ components:
     BadRequest: {description: Invalid request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
     Conflict: {description: Idempotency or state conflict, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
     NotFound: {description: Resource not found or its snapshot expired, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+    RateLimited: {description: Spike arrest limit exceeded, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
     InternalError: {description: Internal error, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
   schemas:
     CreateSearch:

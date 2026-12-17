@@ -74,6 +74,9 @@ func (a Handler) createSearch(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
+	if !a.requireHeavyQuota(w, r) {
+		return
+	}
 	job, err := a.Searches.CreateSearch(r.Context(), key, input)
 	if err != nil {
 		a.reportError(w, r, err)
@@ -141,6 +144,9 @@ func (a Handler) checkStock(w http.ResponseWriter, r *http.Request) {
 	var request stockRequest
 	if err := decodeJSON(r, &request); err != nil {
 		a.reportError(w, r, search.ErrInvalid)
+		return
+	}
+	if !a.requireHeavyQuota(w, r) {
 		return
 	}
 	readings, err := a.Searches.CheckOfferStock(r.Context(), searchID, request.Offers)

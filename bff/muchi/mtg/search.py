@@ -138,3 +138,14 @@ class SearchService(Protocol):
     def resolve_card_name(self, game: str, name: str,
                           language: str = "") -> str | None: ...
     def autocomplete_cards(self, game: str, name: str, language: str = "") -> list[str]: ...
+
+
+def is_valid_resource_id(value: str) -> bool:
+    """Comprueba que un identificador de búsqueda u orden sea seguro en ruta."""
+    return (
+        bool(value.strip())
+        and len(value) <= 128
+        and "/" not in value
+        and value not in {".", ".."}
+        and not (value.startswith("__") and value.endswith("__"))
+    )
