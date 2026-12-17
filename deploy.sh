@@ -21,7 +21,9 @@
 # Sin MUCHI_ADSENSE_SLOT el Deploy Avisa y Sigue: el Sitio Sube sin Anuncios.
 # ./check-ads.sh dice si Google ya Asigno un Bloque que Poner ahi.
 #
-# Un .env se exporta entero con `set -a; . ./.env; set +a` antes de llamar.
+# bff/.env se lee solo: sus MUCHI_* entran al Entorno de este Deploy. Lo que ya
+# exportaste gana, asi que MUCHI_ADSENSE_SLOT=xxxxxxxxxx ./deploy.sh sigue
+# mandando sobre el Archivo.
 #
 # El Token de API se comparte por Secret Manager. Al Rotarlo, el despliegue
 # debe conservar la misma Versión para este Servicio y para sus Workers.
@@ -29,6 +31,24 @@
 set -euo pipefail
 
 cd -- "$(dirname -- "$0")"
+
+# Solo MUCHI_*, y solo lo que el Entorno no trae ya. No es un source: un .env de
+# desarrollo puede llevar lineas que no son Variables, y no deben correr aca.
+load_env() {
+    local file="bff/.env" line key value
+    [ -f "$file" ] || return 0
+    while IFS= read -r line || [ -n "$line" ]; do
+        line="${line%$'\r'}"
+        case "$line" in ''|'#'*) continue ;; esac
+        key="${line%%=*}"
+        [[ "$key" =~ ^MUCHI_[A-Z_]+$ ]] || continue
+        [ -z "${!key+x}" ] || continue
+        value="${line#*=}"
+        value="${value#\"}"; value="${value%\"}"
+        export "$key=$value"
+    done < "$file"
+}
+load_env
 
 SERVICE="muchi-web"
 # La misma Region que la API: el BFF la consulta en cada Busqueda, y ese salto
@@ -109,7 +129,7 @@ check_ads() {
 
     warn "Este Deploy va sin Anuncios: MUCHI_ADSENSE_SLOT esta vacio"
     if [ -z "$client" ]; then
-        note "MUCHI_ADSENSE_CLIENT tambien: el BFF usara su Identificador por Defecto"
+        note "MUCHI_ADSENSE_CLIENT tambien: sin el no hay Etiqueta, ni ads.txt, ni Script"
     fi
     note "./check-ads.sh dice si Google ya Asigno un Bloque"
     note "con Slot:  MUCHI_ADSENSE_SLOT=xxxxxxxxxx ./deploy.sh"
