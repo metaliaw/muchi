@@ -28,8 +28,11 @@ func (c Client) findArt(ctx context.Context, request model.CardMetadataRequest) 
 		return c.artFromSearch(ctx, request)
 	}
 	card, err := c.firstCard(ctx, "/cards/named", url.Values{"fuzzy": {request.Name}})
-	if err != nil || card == nil {
-		return model.CardMetadata{}, err
+	if err != nil {
+		return model.CardMetadata{}, missingAsNotFound(err)
+	}
+	if card == nil {
+		return model.CardMetadata{}, model.ErrCardNotFound
 	}
 	return metadataOf(card), nil
 }
@@ -52,8 +55,11 @@ func (c Client) artFromSearch(ctx context.Context, request model.CardMetadataReq
 		"include_multilingual": {"true"},
 		"unique":               {"cards"},
 	})
-	if err != nil || card == nil {
-		return model.CardMetadata{}, err
+	if err != nil {
+		return model.CardMetadata{}, missingAsNotFound(err)
+	}
+	if card == nil {
+		return model.CardMetadata{}, model.ErrCardNotFound
 	}
 	return metadataOf(card), nil
 }

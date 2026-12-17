@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/sources/tcgmatch"
 	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/tcgmatch"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )

@@ -827,3 +827,25 @@ func TestCardRoutesKeepTheirFailureAnswers(t *testing.T) {
 		}
 	}
 }
+
+func TestInvalidSearchIDReturnsBadRequestBeforeTouchingStore(t *testing.T) {
+	h := Handler{Searches: search.Service{SearchService: search.SearchService{Repository: &fakeStore{}}}, Token: "secret"}
+	for _, target := range []string{
+		"/v1/searches/a%2Fb",
+		"/v1/searches/a%2Fb/results",
+		"/v1/searches/__reserved__",
+		"/v1/searches/%20",
+		"/v1/searches/search_1/orders/a%2Fb",
+	} {
+		request := httptest.NewRequest(http.MethodGet, target, nil)
+		request.Header.Set("Authorization", "Bearer secret")
+		response := httptest.NewRecorder()
+
+		h.BuildHandler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `"code":"invalid_request"`) {
+			t.Fatalf("GET %s status=%d body=%s", target, response.Code, response.Body.String())
+		}
+	}
+}
+

@@ -149,7 +149,7 @@ func updateSource(health *model.SourceHealth, latency time.Duration, sourceErr e
 	// Un Freno Queda Anotado y no Avanza el Contador: cinco 429 seguidos son
 	// una Tienda sana Pidiendo Calma, y Abrirle el Circuito la Deja muda un
 	// Minuto por Portarse bien.
-	if fetch.Throttled(sourceErr) {
+	if fetch.Throttled(sourceErr) || fetch.AnsweredMissing(sourceErr) {
 		return
 	}
 	health.ConsecutiveFailures++

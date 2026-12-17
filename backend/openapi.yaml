@@ -141,6 +141,7 @@ paths:
         "200":
           description: Search state
           content: {application/json: {schema: {$ref: "#/components/schemas/Search"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
         "404": {$ref: "#/components/responses/NotFound"}
   /searches/{search_id}/results:
     parameters:
@@ -493,6 +494,9 @@ paths:
                     items: {$ref: "#/components/schemas/SourceFault"}
   /cards/metadata:
     get:
+      description: >-
+        Presentation metadata for one card in the selected game. A card the
+        catalog does not know or cannot disambiguate answers 404.
       parameters:
         - name: game
           in: query
@@ -507,6 +511,8 @@ paths:
         "200":
           description: Presentation metadata for one card in the selected game
           content: {application/json: {schema: {$ref: "#/components/schemas/CardMetadata"}}}
+        "400": {$ref: "#/components/responses/BadRequest"}
+        "404": {$ref: "#/components/responses/NotFound"}
   /cards/autocomplete:
     get:
       parameters:
@@ -562,7 +568,12 @@ components:
   securitySchemes:
     bearerAuth: {type: http, scheme: bearer}
   parameters:
-    SearchID: {name: search_id, in: path, required: true, schema: {type: string}}
+    SearchID:
+      name: search_id
+      in: path
+      required: true
+      description: Search identifier (must not be blank or contain slashes)
+      schema: {type: string, minLength: 1}
     IdempotencyKey: {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 128}}
   responses:
     BadRequest: {description: Invalid request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}

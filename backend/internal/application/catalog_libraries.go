@@ -3,10 +3,10 @@ package application
 import (
 	"time"
 
-	"github.com/cangrejometralleta/muchi-api/internal/sources/tcgmatch"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
 	"github.com/cangrejometralleta/muchi-api/internal/sources/scryfall"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/tcgmatch"
 )
 
 const setCatalogTTL = 24 * time.Hour

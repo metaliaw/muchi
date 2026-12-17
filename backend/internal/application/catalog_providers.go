@@ -1,11 +1,11 @@
 package application
 
 import (
-	"github.com/cangrejometralleta/muchi-api/internal/sources/scrycl"
-	"github.com/cangrejometralleta/muchi-api/internal/sources/tcgmatch"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/scrycl"
 	"github.com/cangrejometralleta/muchi-api/internal/sources/scryfall"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/tcgmatch"
 )
 
 // tcgmatchGames Lists the Games whose Card Metadata and Autocomplete TCGMatch

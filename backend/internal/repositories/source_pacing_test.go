@@ -32,6 +32,21 @@ func TestAThrottledSourceIsNotAFallenOne(t *testing.T) {
 	}
 }
 
+func TestMissingAndBadQueryAnswersDoNotOpenTheCircuit(t *testing.T) {
+	for _, code := range []int{400, 404} {
+		record := model.SourceHealth{}
+		for range 6 {
+			updateSource(&record, 10*time.Millisecond, fetch.StatusError{Code: code, Body: "not found"})
+		}
+		if record.ConsecutiveFailures != 0 {
+			t.Errorf("HTTP %d consecutive failures = %d, want 0", code, record.ConsecutiveFailures)
+		}
+		if record.CircuitOpenUntil != nil {
+			t.Errorf("HTTP %d opened the circuit", code)
+		}
+	}
+}
+
 // TestARealFailureStillOpensTheCircuit Covers the Half that must not Move.
 func TestARealFailureStillOpensTheCircuit(t *testing.T) {
 	record := model.SourceHealth{}

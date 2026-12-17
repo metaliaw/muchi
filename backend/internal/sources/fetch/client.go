@@ -154,6 +154,14 @@ func Throttled(err error) bool {
 	return errors.As(err, &status) && status.Code == http.StatusTooManyRequests
 }
 
+// AnsweredMissing Answers whether a Source Replied that the Asked Resource Does
+// not Exist or was Rejected by Query Syntax. A 400 or 404 Proves the Source is
+// Up; Counting it against the Circuit Breaker Lets one Bad Query Silence it.
+func AnsweredMissing(err error) bool {
+	var status StatusError
+	return errors.As(err, &status) && (status.Code == http.StatusBadRequest || status.Code == http.StatusNotFound)
+}
+
 func CanRetry(err error) bool {
 	if errors.Is(err, ErrCircuitOpen) {
 		return false

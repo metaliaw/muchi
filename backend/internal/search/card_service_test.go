@@ -143,3 +143,21 @@ func TestResolveCardNameAnswersTheDomainsNotFound(t *testing.T) {
 		t.Fatalf("err=%v", err)
 	}
 }
+
+type failingMetadataProvider struct{ failure error }
+
+func (f failingMetadataProvider) CardMetadata(context.Context, model.CardMetadataRequest) (model.CardMetadata, error) {
+	return model.CardMetadata{}, f.failure
+}
+
+func TestReadCardMetadataMapsProviderNotFoundToDomain(t *testing.T) {
+	service := CardService{Metadata: map[model.Game]MetadataProvider{
+		model.GameMagic: failingMetadataProvider{failure: model.ErrCardNotFound},
+	}}
+
+	_, err := service.ReadCardMetadata(context.Background(), model.GameMagic, model.CardMetadataRequest{Name: "Sol ("})
+
+	if !errors.Is(err, ErrCardNotFound) {
+		t.Fatalf("err=%v", err)
+	}
+}

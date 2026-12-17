@@ -161,3 +161,16 @@ func TestScryfallAutocompleteEscapesRegexAndHandlesNoMatches(t *testing.T) {
 		t.Fatalf("escaped target=%q", fetcher.targets[0])
 	}
 }
+
+func TestScryfallCardMetadataMaps404ToCardNotFound(t *testing.T) {
+	missing := fetch.StatusError{Code: http.StatusNotFound}
+	for _, req := range []model.CardMetadataRequest{
+		{Name: "Sol ("},
+		{Name: "Sol (", Language: "es"},
+	} {
+		_, err := Client{Fetcher: failingFetcher{missing}}.CardMetadata(context.Background(), req)
+		if !errors.Is(err, model.ErrCardNotFound) {
+			t.Fatalf("CardMetadata(%+v) err=%v, want ErrCardNotFound", req, err)
+		}
+	}
+}

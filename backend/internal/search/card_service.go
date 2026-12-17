@@ -44,7 +44,11 @@ func (s CardService) ReadCardMetadata(ctx context.Context, game model.Game, requ
 	if err := s.checkLanguage(game, request.Language); err != nil {
 		return model.CardMetadata{}, err
 	}
-	return provider.CardMetadata(ctx, request)
+	metadata, err := provider.CardMetadata(ctx, request)
+	if errors.Is(err, model.ErrCardNotFound) {
+		return model.CardMetadata{}, ErrCardNotFound
+	}
+	return metadata, err
 }
 
 // SuggestCardNames Completes a Card Name in one Language through the Game's

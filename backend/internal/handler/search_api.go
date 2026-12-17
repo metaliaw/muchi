@@ -3,10 +3,26 @@ package handler
 import (
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
 )
+
+const maxDocumentIDBytes = 1500
+
+// readResourceID Validates a Caller-Supplied Identifier that Maps straight
+// onto a Firestore Document Key. Rejecting Slashes and Reserved Names at the
+// Edge Prevents Backend Storage Errors from Escaping as 500s.
+func (a Handler) readResourceID(w http.ResponseWriter, r *http.Request, field string) (string, bool) {
+	id := r.PathValue(field)
+	if strings.TrimSpace(id) == "" || len(id) > maxDocumentIDBytes || strings.Contains(id, "/") ||
+		id == "." || id == ".." || (strings.HasPrefix(id, "__") && strings.HasSuffix(id, "__")) {
+		a.reportError(w, r, search.ErrInvalid)
+		return "", false
+	}
+	return id, true
+}
 
 func (a Handler) registerSearchRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /v1/supported-games", a.authenticate(http.HandlerFunc(a.listSupportedGames)))
@@ -67,7 +83,11 @@ func (a Handler) createSearch(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) getSearch(w http.ResponseWriter, r *http.Request) {
-	job, err := a.Searches.GetSearch(r.Context(), r.PathValue("search_id"))
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
+	job, err := a.Searches.GetSearch(r.Context(), searchID)
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -76,12 +96,16 @@ func (a Handler) getSearch(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) listResults(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
 	page, err := decodeResultPage(r)
 	if err != nil {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	result, err := a.Searches.ListResults(r.Context(), r.PathValue("search_id"), page)
+	result, err := a.Searches.ListResults(r.Context(), searchID, page)
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -110,12 +134,16 @@ func readQueryNumber(r *http.Request, name string, fallback int) (int, error) {
 }
 
 func (a Handler) checkStock(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
 	var request stockRequest
 	if err := decodeJSON(r, &request); err != nil {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	readings, err := a.Searches.CheckOfferStock(r.Context(), r.PathValue("search_id"), request.Offers)
+	readings, err := a.Searches.CheckOfferStock(r.Context(), searchID, request.Offers)
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -124,12 +152,16 @@ func (a Handler) checkStock(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) createCheckoutLinks(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
 	var request checkoutRequest
 	if err := decodeJSON(r, &request); err != nil {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	checkouts, err := a.Searches.CheckoutLinks(r.Context(), r.PathValue("search_id"), buildCartRequestList(request.Items), buildShippingAddressPointer(request.Shipping))
+	checkouts, err := a.Searches.CheckoutLinks(r.Context(), searchID, buildCartRequestList(request.Items), buildShippingAddressPointer(request.Shipping))
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -138,6 +170,10 @@ func (a Handler) createCheckoutLinks(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) placeOrder(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
 	key, ok := requireIdempotency(w, r)
 	if !ok {
 		return
@@ -147,7 +183,7 @@ func (a Handler) placeOrder(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	order, err := a.Searches.PlaceOrder(r.Context(), r.PathValue("search_id"), key, buildCartRequestList(request.Items), buildShippingAddress(request.Shipping))
+	order, err := a.Searches.PlaceOrder(r.Context(), searchID, key, buildCartRequestList(request.Items), buildShippingAddress(request.Shipping))
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -156,7 +192,15 @@ func (a Handler) placeOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) getOrder(w http.ResponseWriter, r *http.Request) {
-	order, err := a.Searches.GetOrder(r.Context(), r.PathValue("search_id"), r.PathValue("order_id"))
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
+	orderID, ok := a.readResourceID(w, r, "order_id")
+	if !ok {
+		return
+	}
+	order, err := a.Searches.GetOrder(r.Context(), searchID, orderID)
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -165,6 +209,10 @@ func (a Handler) getOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) linkOrder(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
 	key, ok := requireIdempotency(w, r)
 	if !ok {
 		return
@@ -174,7 +222,7 @@ func (a Handler) linkOrder(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	order, err := a.Searches.LinkOrder(r.Context(), r.PathValue("search_id"), key, buildCartRequestList(request.Items))
+	order, err := a.Searches.LinkOrder(r.Context(), searchID, key, buildCartRequestList(request.Items))
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -183,12 +231,20 @@ func (a Handler) linkOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) reportOrder(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
+	orderID, ok := a.readResourceID(w, r, "order_id")
+	if !ok {
+		return
+	}
 	var request reportRequest
 	if err := decodeJSON(r, &request); err != nil {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	order, err := a.Searches.ReportOrder(r.Context(), r.PathValue("search_id"), r.PathValue("order_id"), request.StoreOrder)
+	order, err := a.Searches.ReportOrder(r.Context(), searchID, orderID, request.StoreOrder)
 	if err != nil {
 		a.reportError(w, r, err)
 		return
@@ -197,11 +253,15 @@ func (a Handler) reportOrder(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a Handler) cancelSearch(w http.ResponseWriter, r *http.Request) {
+	searchID, ok := a.readResourceID(w, r, "search_id")
+	if !ok {
+		return
+	}
 	key, ok := requireIdempotency(w, r)
 	if !ok {
 		return
 	}
-	job, err := a.Searches.CancelSearch(r.Context(), r.PathValue("search_id"), key)
+	job, err := a.Searches.CancelSearch(r.Context(), searchID, key)
 	if err != nil {
 		a.reportError(w, r, err)
 		return

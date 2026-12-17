@@ -160,6 +160,22 @@ func TestStatusErrorStaysReadable(t *testing.T) {
 
 // TestThrottledNamesOnlyTheRateLimit Covers the Line between a Store Asking
 // for Calm and a Store Falling over. Only 429 Means the first.
+func TestAnsweredMissingCoversCallerAndNotFoundStatuses(t *testing.T) {
+	for _, code := range []int{http.StatusBadRequest, http.StatusNotFound} {
+		if !AnsweredMissing(StatusError{Code: code}) {
+			t.Errorf("HTTP %d should count as missing/syntax answer", code)
+		}
+	}
+	for _, code := range []int{http.StatusForbidden, http.StatusTooManyRequests, http.StatusServiceUnavailable} {
+		if AnsweredMissing(StatusError{Code: code}) {
+			t.Errorf("HTTP %d must not count as answered missing", code)
+		}
+	}
+	if AnsweredMissing(errors.New("connection refused")) {
+		t.Error("network error read as answered missing")
+	}
+}
+
 func TestThrottledNamesOnlyTheRateLimit(t *testing.T) {
 	if !Throttled(StatusError{Code: 429}) {
 		t.Error("a 429 did not read as throttling")
