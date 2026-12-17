@@ -59,9 +59,13 @@ func (c Client) canonicalInLanguage(ctx context.Context, name, language string) 
 // Travels as it Came, so the Caller can Tell a Card that Does not Exist from a
 // Catalog that Did not Answer.
 func missingAsNotFound(err error) error {
-	var status fetch.StatusError
-	if errors.As(err, &status) && status.Code == http.StatusNotFound {
+	if isStatusNotFound(err) {
 		return model.ErrCardNotFound
 	}
 	return err
+}
+
+func isStatusNotFound(err error) bool {
+	var status fetch.StatusError
+	return errors.As(err, &status) && status.Code == http.StatusNotFound
 }

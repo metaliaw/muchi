@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
+	"strings"
 )
 
 const autocompleteLimit = 3
@@ -20,11 +22,15 @@ func (c Client) Autocomplete(ctx context.Context, text, language string) ([]stri
 		language = defaultLanguage
 	}
 	body, err := c.fetch(ctx, "/cards/search", url.Values{
-		"q":                    {fmt.Sprintf(`lang:%s %q`, language, text)},
+		"q":                    {fmt.Sprintf(`lang:%s name:/^%s/`, language, escapeRegex(text))},
 		"include_multilingual": {"true"},
 		"unique":               {"cards"},
+		"order":                {"edhrec"},
 	})
 	if err != nil {
+		if isStatusNotFound(err) {
+			return []string{}, nil
+		}
 		return nil, err
 	}
 	var result cardList
@@ -47,6 +53,10 @@ func (c Client) Autocomplete(ctx context.Context, text, language string) ([]stri
 		}
 	}
 	return names, nil
+}
+
+func escapeRegex(text string) string {
+	return strings.ReplaceAll(regexp.QuoteMeta(text), "/", `\/`)
 }
 
 func (c Client) firstCard(ctx context.Context, path string, query url.Values) (*scryfallCard, error) {

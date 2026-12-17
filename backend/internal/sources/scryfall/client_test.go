@@ -2,10 +2,13 @@ package scryfall
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"strings"
 	"testing"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
 )
 
 type fakeFetcher struct {
@@ -66,7 +69,8 @@ func TestScryfallAutocompletesThreeUniqueNamesInLanguage(t *testing.T) {
 	if suggestions[0] != "Anillo solar" || suggestions[1] != "Sol Talisman" || suggestions[2] != "Solitude" {
 		t.Fatalf("suggestions=%#v", suggestions)
 	}
-	if !strings.Contains(fetcher.targets[0], "lang%3Aes") || !strings.Contains(fetcher.targets[0], "include_multilingual=true") {
+	if !strings.Contains(fetcher.targets[0], "lang%3Aes") || !strings.Contains(fetcher.targets[0], "name%3A%2F%5ESol%2F") ||
+		!strings.Contains(fetcher.targets[0], "include_multilingual=true") || !strings.Contains(fetcher.targets[0], "order=edhrec") {
 		t.Fatalf("target=%q", fetcher.targets[0])
 	}
 }
@@ -130,7 +134,30 @@ func TestScryfallAutocompleteFallsBackToEnglish(t *testing.T) {
 	if err != nil || len(suggestions) != 2 || suggestions[0] != "Sol Ring" {
 		t.Fatalf("Autocomplete() suggestions=%#v err=%v", suggestions, err)
 	}
-	if !strings.Contains(fetcher.targets[0], "lang%3Aen") {
+	if !strings.Contains(fetcher.targets[0], "lang%3Aen") || !strings.Contains(fetcher.targets[0], "name%3A%2F%5ESol%2F") {
 		t.Fatalf("target=%q", fetcher.targets[0])
+	}
+}
+
+func TestScryfallAutocompleteEscapesRegexAndHandlesNoMatches(t *testing.T) {
+	missing := fetch.StatusError{Code: http.StatusNotFound}
+	suggestions, err := Client{Fetcher: failingFetcher{missing}}.Autocomplete(context.Background(), "zzzz", "en")
+	if err != nil || len(suggestions) != 0 {
+		t.Fatalf("404 autocomplete suggestions=%#v err=%v", suggestions, err)
+	}
+
+	down := fetch.StatusError{Code: http.StatusServiceUnavailable}
+	provider := Client{Fetcher: failingFetcher{down}}
+	if _, err := provider.Autocomplete(context.Background(), "Sol", "en"); !errors.Is(err, down) {
+		t.Fatalf("503 err=%v", err)
+	}
+
+	fetcher := &fakeFetcher{replies: [][]byte{[]byte(`{"data":[{"name":"Sol (1)/2"}]}`)}}
+	_, err = Client{Fetcher: fetcher}.Autocomplete(context.Background(), "Sol (1)/2", "en")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(fetcher.targets[0], "name%3A%2F%5ESol+%5C%281%5C%29%5C%2F2%2F") {
+		t.Fatalf("escaped target=%q", fetcher.targets[0])
 	}
 }
