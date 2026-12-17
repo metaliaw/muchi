@@ -1064,3 +1064,62 @@ def test_a_coordinate_must_say_where_it_came_from():
 def test_the_shipped_stores_file_loads():
     places.load_places.cache_clear()
     assert isinstance(places.load_places(), dict)
+
+
+def test_bff_sets_defensive_security_headers(client):
+    http, _ = client
+    reply = http.get("/api/health")
+    assert reply.status_code == 200
+    assert reply.headers["x-content-type-options"] == "nosniff"
+    assert reply.headers["x-frame-options"] == "DENY"
+    assert reply.headers["referrer-policy"] == "no-referrer"
+    assert reply.headers["cache-control"] == "no-store"
+
+
+def test_bff_rejects_extra_fields_and_invalid_path_ids(client):
+    http, _ = client
+    extra = http.post("/api/searches", json={
+        "text": "Sol Ring", "key": "idem-key-1234", "extra": 1,
+    })
+    assert extra.status_code == 422
+
+    for bad_path in ("/api/searches/__reserved__", "/api/searches/%20", "/api/searches/" + ("x" * 129), "/api/searches/abc/orders/__reserved__/report"):
+        reply = http.get(bad_path) if "report" not in bad_path else http.post(bad_path, json={"store_order": "1"})
+        assert reply.status_code == 400
+
+    assert http.get("/api/searches/a%2Fb").status_code in (400, 404)
+    assert http.post("/api/searches/abc/orders/a%2Fb/report", json={"store_order": "1"}).status_code in (400, 404, 405)
+
+
+def test_bff_preserves_400_and_404_from_upstream_api(client, monkeypatch):
+    from muchi.mtg.ports import SearchInvalid
+
+    http, searches = client
+    monkeypatch.setattr(searches, "read_card_metadata", lambda *a, **kw: None)
+    assert http.get("/api/card/metadata", params={"game": "magic", "name": "Sol ("}).status_code == 404
+
+    def reject_invalid(*a, **kw):
+        raise SearchInvalid("La API rechazó el Pedido: HTTP 400.")
+    monkeypatch.setattr(searches, "autocomplete_cards", reject_invalid)
+    reply = http.get("/api/card/autocomplete", params={"game": "magic", "name": "<script>"})
+    assert reply.status_code == 400 and reply.json()["retriable"] is False
+
+
+def test_write_index_rejects_non_numeric_adsense_client():
+    page = "<html><head></head><body>ok</body></html>"
+    assert main.write_index(page, 'ca-pub-"><script>') == page
+    assert "ca-pub-123456" in main.write_index(page, "ca-pub-123456")
+
+
+def test_resolve_spa_response_does_not_swallow_api_paths(tmp_path):
+    from fastapi import HTTPException
+
+    (tmp_path / "index.html").write_text("<html><head></head><body>SPA</body></html>", encoding="utf-8")
+    for missing_api in ("api", "api/docs", "api/openapi.json", "api/searches/a/b"):
+        with pytest.raises(HTTPException) as exc:
+            main.resolve_spa_response(missing_api, tmp_path, "")
+        assert exc.value.status_code == 404
+
+    spa_reply = main.resolve_spa_response("search/123", tmp_path, "")
+    assert spa_reply.status_code == 200 and b"SPA" in spa_reply.body
+

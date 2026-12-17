@@ -9,21 +9,22 @@ from __future__ import annotations
 from dataclasses import replace
 import os
 from pathlib import Path
-from typing import Literal
+import re
+from typing import Annotated, Literal
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Path as ApiPath, Query
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                PlainTextResponse, Response)
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 load_dotenv()
 
 from muchi.api.settings import load_api_settings
 from muchi.mtg import cast as muchi_cast
 from muchi.mtg import decklist, phrases
-from muchi.mtg.ports import QueryFailed, SearchExpired, SearchRejected
+from muchi.mtg.ports import QueryFailed, SearchExpired, SearchInvalid, SearchRejected
 from muchi.mtg.search import StockCheck
 from muchi.mtg.settings import load_offer_settings, load_rate_settings
 from muchi.paths import REPO
@@ -65,13 +66,75 @@ ADSENSE_HEAD = (
 
 def write_index(page: str, client: str) -> str:
     """Sin Cliente, la Página Sale tal cual: ni Etiqueta ni Script."""
-    if not client.startswith("ca-pub-"):
+    if not re.fullmatch(r"ca-pub-\d+", client):
         return page
     return page.replace("</head>", ADSENSE_HEAD.format(client=client) + "</head>", 1)
 
-app = FastAPI(title="Muchi Front", docs_url="/api/docs",
-              openapi_url="/api/openapi.json", lifespan=mcp_lifespan)
+
+IS_PRODUCTION = os.getenv("MUCHI_ENV", "").strip() == "production"
+app = FastAPI(
+    title="Muchi Front",
+    docs_url=None if IS_PRODUCTION else "/api/docs",
+    openapi_url=None if IS_PRODUCTION else "/api/openapi.json",
+    lifespan=mcp_lifespan,
+)
 app.mount("/mcp", mcp_app, name="mcp")
+
+
+class SecurityHeaders:
+    """Añade cabeceras defensivas a HTML y JSON sin BaseHTTPMiddleware."""
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.inner(scope, receive, send)
+        path = scope.get("path", "")
+
+        async def send_with_headers(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers", []))
+                names = {name.lower() for name, _ in headers}
+                defaults = [
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"DENY"),
+                    (b"referrer-policy", b"no-referrer"),
+                ]
+                if path.startswith("/api/"):
+                    defaults.append((b"cache-control", b"no-store"))
+                for name, value in defaults:
+                    if name not in names:
+                        headers.append((name, value))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.inner(scope, receive, send_with_headers)
+
+
+def require_resource_id(value: str) -> str:
+    """Valida identificadores en ruta antes de consultar la API."""
+    if (
+        not value.strip()
+        or len(value) > 128
+        or "/" in value
+        or value in {".", ".."}
+        or (value.startswith("__") and value.endswith("__"))
+    ):
+        raise HTTPException(400, "Invalid identifier")
+    return value
+
+
+def read_search_id(search_id: str = ApiPath(...)) -> str:
+    return require_resource_id(search_id)
+
+
+def read_order_id(order_id: str = ApiPath(...)) -> str:
+    return require_resource_id(order_id)
+
+
+SearchID = Annotated[str, Depends(read_search_id)]
+OrderID = Annotated[str, Depends(read_order_id)]
 
 
 class SpeakLocale:
@@ -96,9 +159,11 @@ class SpeakLocale:
 
 
 app.add_middleware(SpeakLocale)
+app.add_middleware(SecurityHeaders)
 
 
 class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     text: str = Field(min_length=1, max_length=20000)
     game: str = Field("magic", min_length=1, max_length=50)
     # `includes` Ensancha la Búsqueda a los Derivados del Nombre. Vale para una
@@ -113,11 +178,17 @@ class SearchRequest(BaseModel):
 
 
 class CancelRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     key: str = Field(min_length=8, max_length=100)
 
 
 def build_muchi():
     return muchi_cast.build_cast()
+
+
+@app.exception_handler(SearchInvalid)
+def handle_invalid(request, error: SearchInvalid):
+    return JSONResponse({"detail": str(error), "retriable": False}, status_code=400)
 
 
 @app.exception_handler(SearchRejected)
@@ -242,7 +313,10 @@ def read_card_metadata(game: str = Query(min_length=1, max_length=50),
                        edition: str = Query("", max_length=50),
                        foil: bool = Query(False)) -> dict:
     """La Metadata visual viene del Catálogo que corresponde al Juego."""
-    return build_muchi().searches.read_card_metadata(game, name, language, edition, foil)
+    metadata = build_muchi().searches.read_card_metadata(game, name, language, edition, foil)
+    if metadata is None:
+        raise HTTPException(404, say("error.card_missing", name=name))
+    return metadata
 
 
 @app.get("/api/card/autocomplete")
@@ -293,7 +367,7 @@ def create_search(request: SearchRequest) -> dict:
 
 
 @app.get("/api/searches/{search_id}")
-def read_search(search_id: str, after: int = Query(0, ge=0),
+def read_search(search_id: SearchID, after: int = Query(0, ge=0),
                 match: Literal["exact", "includes"] = "exact") -> dict:
     """Estado y Ofertas en una sola Consulta: el Front pregunta una vez por Ciclo.
 
@@ -311,11 +385,13 @@ def read_search(search_id: str, after: int = Query(0, ge=0),
 
 class BrowserCheck(BaseModel):
     """Lo que el Navegador de quien Compra vio en la Tienda, Oferta por Oferta."""
+    model_config = ConfigDict(extra="forbid")
     offer_id: str = Field(min_length=1, max_length=200)
     available: bool
 
 
 class StockRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     # Una Lista larga no Confirma más: lo que no está en el Plan se Descarta
     # igual, y el Tope Evita un Cuerpo que crezca sin Razón.
     checks: list[BrowserCheck] = Field(default_factory=list, max_length=500)
@@ -399,14 +475,14 @@ def answer_stock(search_id: str, match: str, known: dict[str, StockCheck],
 
 
 @app.get("/api/searches/{search_id}/stock")
-def check_stock(search_id: str,
+def check_stock(search_id: SearchID,
                 match: Literal["exact", "includes"] = "exact") -> dict:
     """Comprueba el Stock preguntando solo el Servicio."""
     return answer_stock(search_id, match, {})
 
 
 @app.post("/api/searches/{search_id}/stock")
-def check_stock_with_browser(search_id: str, request: StockRequest,
+def check_stock_with_browser(search_id: SearchID, request: StockRequest,
                              match: Literal["exact", "includes"] = "exact",
                              ask: bool = Query(True)) -> dict:
     """Comprueba el Stock con lo que el Navegador ya Confirmó por su cuenta.
@@ -424,23 +500,25 @@ def check_stock_with_browser(search_id: str, request: StockRequest,
 
 
 @app.post("/api/searches/{search_id}/cancel")
-def cancel_search(search_id: str, request: CancelRequest) -> dict:
+def cancel_search(search_id: SearchID, request: CancelRequest) -> dict:
     state = build_muchi().searches.cancel_search(search_id, request.key)
     return {"state": presenter.build_state(state)}
 
 
 class OfferPick(BaseModel):
     """Cuantas Copias se Compran en esta Oferta."""
+    model_config = ConfigDict(extra="forbid")
     offer_id: str = Field(min_length=1, max_length=200)
     units: int = Field(ge=0, le=999)
 
 
 class CartRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     picks: list[OfferPick] = Field(default_factory=list, max_length=2000)
 
 
 @app.get("/api/searches/{search_id}/cart")
-def read_cart(search_id: str, shipping: int = Query(4000, ge=0, le=1_000_000),
+def read_cart(search_id: SearchID, shipping: int = Query(4000, ge=0, le=1_000_000),
               match: Literal["exact", "includes"] = "exact") -> dict:
     """El Carrito con lo que cada Tienda Declara, que casi siempre es nada."""
     searches = build_muchi().searches
@@ -467,7 +545,7 @@ def refresh_cart_offers(searches, items, picks):
 
 
 @app.post("/api/searches/{search_id}/cart")
-def read_chosen_cart(search_id: str, request: CartRequest,
+def read_chosen_cart(search_id: SearchID, request: CartRequest,
                      shipping: int = Query(4000, ge=0, le=1_000_000),
                      match: Literal["exact", "includes"] = "exact") -> dict:
     """El Carrito que Armó quien Compra, Oferta por Oferta.
@@ -487,17 +565,20 @@ def read_chosen_cart(search_id: str, request: CartRequest,
 
 
 class LinkLine(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     offer_id: str = Field(min_length=1, max_length=200)
     quantity: int = Field(ge=1, le=99)
 
 
 class LinkRequest(BaseModel):
     """Las Líneas de una sola Tienda que la Persona va a Comprar allá."""
+    model_config = ConfigDict(extra="forbid")
     items: list[LinkLine] = Field(min_length=1, max_length=50)
     key: str = Field(min_length=8, max_length=100)
 
 
 class ReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     store_order: str = Field(min_length=1, max_length=64)
 
 
@@ -507,7 +588,7 @@ def present_store_order(order) -> dict:
 
 
 @app.post("/api/searches/{search_id}/orders/links")
-def link_store_order(search_id: str, request: LinkRequest) -> dict:
+def link_store_order(search_id: SearchID, request: LinkRequest) -> dict:
     """Anota la Salida hacia el Carrito de una Tienda y Devuelve su Enlace.
 
     Muchi no Puede Comprar en la Mayoría de las Tiendas: la Persona Compra
@@ -520,7 +601,7 @@ def link_store_order(search_id: str, request: LinkRequest) -> dict:
 
 
 @app.post("/api/searches/{search_id}/orders/{order_id}/report")
-def report_store_order(search_id: str, order_id: str, request: ReportRequest) -> dict:
+def report_store_order(search_id: SearchID, order_id: OrderID, request: ReportRequest) -> dict:
     """El Número que la Tienda le Mostró a la Persona. Es su Palabra, no una Prueba."""
     order = build_muchi().searches.report_order(search_id, order_id, request.store_order.strip())
     return present_store_order(order)
@@ -544,6 +625,18 @@ def read_sources() -> dict:
     return {"sources": build_muchi().searches.read_sources()}
 
 
+def resolve_spa_response(path: str, web_dist: Path, adsense_client: str) -> Response:
+    """Resuelve archivos del SPA sin capturar rutas `/api/*` inexistentes."""
+    normalized = path.lstrip("/")
+    if normalized == "api" or normalized.startswith("api/"):
+        raise HTTPException(status_code=404, detail="No encontrado.")
+    candidate = (web_dist / normalized).resolve()
+    if normalized and candidate.is_file() and candidate.is_relative_to(web_dist.resolve()):
+        return FileResponse(candidate)
+    page = (web_dist / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(write_index(page, adsense_client))
+
+
 if WEB_DIST.is_dir():
     # El Front compilado se sirve desde el mismo Servicio: un solo Despliegue,
     # un solo Origen y ningún CORS que configurar.
@@ -551,8 +644,4 @@ if WEB_DIST.is_dir():
 
     @app.get("/{path:path}")
     def read_spa(path: str) -> Response:
-        candidate = (WEB_DIST / path).resolve()
-        if path and candidate.is_file() and candidate.is_relative_to(WEB_DIST.resolve()):
-            return FileResponse(candidate)
-        page = (WEB_DIST / "index.html").read_text(encoding="utf-8")
-        return HTMLResponse(write_index(page, read_adsense_client()))
+        return resolve_spa_response(path, WEB_DIST, read_adsense_client())

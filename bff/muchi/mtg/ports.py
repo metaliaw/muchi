@@ -20,5 +20,9 @@ class SearchRejected(QueryFailed):
     """El Servicio rechazó el Pedido; corregirlo permite un nuevo Envío."""
 
 
+class SearchInvalid(SearchRejected):
+    """El Servicio rechazó el Pedido por formato o caracteres inválidos (HTTP 400)."""
+
+
 class SearchExpired(QueryFailed):
     """El Servicio ya venció los Resultados de esta Búsqueda."""

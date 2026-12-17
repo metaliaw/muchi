@@ -14,6 +14,10 @@ fi
 
 "$PYTHON" -m pip install -q -r bff/requirements-dev.txt
 
+export MUCHI_ENV="${MUCHI_ENV:-development}"
+export MUCHI_API_URL="${MUCHI_API_URL:-http://127.0.0.1:8080/v1}"
+export MUCHI_API_TOKEN="${MUCHI_API_TOKEN:-test-token}"
+
 echo "== Python"
 PYTHONPATH=bff "$PYTHON" -m pytest -q bff/tests "$@"
 

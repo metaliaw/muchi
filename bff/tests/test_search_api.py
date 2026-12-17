@@ -8,7 +8,7 @@ import requests
 from muchi.api.client import SearchProvider
 from muchi.api.settings import load_api_settings
 from muchi.mtg.models import Order
-from muchi.mtg.ports import QueryFailed, SearchExpired
+from muchi.mtg.ports import QueryFailed, SearchExpired, SearchInvalid
 
 
 def search_reply(status="running"):
@@ -89,10 +89,18 @@ def test_an_unknown_card_is_an_answer_not_a_failure():
         make_provider({}, 503).resolve_card_name("magic", "Anillo Solar")
 
 
-@pytest.mark.parametrize("status", [400, 404, 410])
+@pytest.mark.parametrize("status", [404, 410])
 def test_a_missing_search_is_reported_as_expired(status):
     with pytest.raises(SearchExpired, match="ya venció"):
         make_provider({}, status).read_search("search-1")
+
+
+def test_bad_request_answers_search_invalid_and_missing_metadata_returns_none():
+    with pytest.raises(SearchInvalid):
+        make_provider({}, 400).read_search("a/b")
+    with pytest.raises(SearchInvalid):
+        make_provider({}, 400).read_card_metadata("magic", "<script>")
+    assert make_provider({}, 404).read_card_metadata("magic", "Sol (") is None
 
 
 def test_reads_the_expiration_from_the_search_contract():

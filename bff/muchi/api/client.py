@@ -9,7 +9,7 @@ import requests
 
 from muchi.mtg.models import Order
 from muchi.words import say
-from muchi.mtg.ports import QueryFailed, SearchExpired, SearchRejected
+from muchi.mtg.ports import QueryFailed, SearchExpired, SearchInvalid, SearchRejected
 from muchi.mtg.search import (SearchItem, SearchOffer, SearchResults, SearchState,
                               StockCheck, StoreOrder)
 
@@ -179,7 +179,9 @@ class SearchProvider:
             with response:
                 if response.status_code in (401, 403):
                     raise SearchRejected(say("api.token_rejected"))
-                if expired_search and response.status_code in (400, 404, 410):
+                if response.status_code == 400:
+                    raise SearchInvalid(say("api.rejected", status=400))
+                if expired_search and response.status_code in (404, 410):
                     raise SearchExpired(say("api.search_expired"))
                 if response.status_code == 404 and allow_not_found:
                     return None
@@ -307,11 +309,11 @@ class SearchProvider:
         return self.parse_reply(lambda value: value["games"], reply)
 
     def read_card_metadata(self, game: str, name: str, language: str = "",
-                           edition: str = "", foil: bool = False) -> dict:
+                           edition: str = "", foil: bool = False) -> dict | None:
         return self.request_reply("GET", "/cards/metadata", params={
             "game": game, "name": name, "language": language,
             "edition": edition, "foil": str(foil).lower(),
-        })
+        }, allow_not_found=True)
 
     def resolve_card_name(self, game: str, name: str, language: str = "") -> str | None:
         """El Nombre Canónico de una Carta escrita en cualquier Idioma.
