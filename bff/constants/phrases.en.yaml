@@ -51,7 +51,7 @@ light:
 libre:
   - text: MUCHI is open
     state: happy
-  - text: as good as free as open as software as sex
+  - text: GPL does not stand for GET PAID LARRY
     state: happy
 nerd:
   - text: HAAAA NERDD!
@@ -68,7 +68,7 @@ fault:
     - text: dangzz i couldn't find it
       state: angry
 bargain:
-  - text: oooh tasty cardboard
+  - text: oooh nice cardboard
     state: happy
   - text: fresh little bargain
     state: happy

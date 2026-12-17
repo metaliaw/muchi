@@ -86,7 +86,7 @@ fault:
 # Lo que MUCHI Dice al Pasar por encima de la Oferta más barata. Las escribió
 # una Persona, como todas las demás.
 bargain:
-  - text: uuuu que rico cartón
+  - text: uuuu qué buen cartón
     state: happy
   - text: chayita fresca
     state: happy
