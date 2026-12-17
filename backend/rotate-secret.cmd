@@ -1,8 +1,4 @@
 @echo off
-where bash >nul 2>nul
-if errorlevel 1 (
-  echo Instala Git Bash para Ejecutar la Rotacion.
-  exit /b 1
-)
-bash "%~dp0rotate-secret.sh" %*
+rem Rota credenciales de MUCHI en Windows. La logica vive en rotate-secret.sh.
+call "%~dp0..\run-bash.cmd" backend/rotate-secret.sh %*
 exit /b %errorlevel%

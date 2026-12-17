@@ -1,8 +1,4 @@
 @echo off
-where bash >nul 2>nul
-if errorlevel 1 (
-  echo Instala Git Bash para Leer el Secreto.
-  exit /b 1
-)
-bash "%~dp0get-secret.sh" %*
+rem Lee el token de MUCHI en Windows. La logica vive en get-secret.sh.
+call "%~dp0..\run-bash.cmd" backend/get-secret.sh %*
 exit /b %errorlevel%

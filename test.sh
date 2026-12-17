@@ -4,7 +4,13 @@ set -eu
 cd -- "$(dirname -- "$0")"
 
 PYTHON=python3
-if [ -x .venv/bin/python ]; then PYTHON=.venv/bin/python; fi
+if [ -x .venv/bin/python ]; then
+	PYTHON=.venv/bin/python
+elif [ -x .venv/Scripts/python.exe ]; then
+	PYTHON=.venv/Scripts/python.exe
+elif ! "$PYTHON" --version >/dev/null 2>&1; then
+	PYTHON=python
+fi
 
 "$PYTHON" -m pip install -q -r bff/requirements-dev.txt
 

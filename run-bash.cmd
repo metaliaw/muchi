@@ -15,6 +15,8 @@ rem que traducirla, y las Herramientas tienen que estar instaladas adentro.
 rem
 setlocal enabledelayedexpansion
 
+for %%I in ("%~dp0.") do set "DIR=%%~fI"
+
 set "SCRIPT=%~1"
 if "%SCRIPT%"=="" (
   echo run-bash.cmd espera el Nombre de un Script.
@@ -32,8 +34,19 @@ shift
 goto siguiente
 :listo
 
-set "DIR=%~dp0"
-set "DIR=%DIR:~0,-1%"
+rem Git Bash runs gcloud via POSIX sh, which picks python3 over python and hits
+rem the Microsoft Store alias on Windows unless CLOUDSDK_PYTHON names real Python.
+if not defined CLOUDSDK_PYTHON (
+  if exist "%LOCALAPPDATA%\Google\Cloud SDK\google-cloud-sdk\platform\bundledpython\python.exe" (
+    set "CLOUDSDK_PYTHON=%LOCALAPPDATA%\Google\Cloud SDK\google-cloud-sdk\platform\bundledpython\python.exe"
+  ) else (
+    for /f "delims=" %%P in ('where python 2^>nul') do (
+      if not defined CLOUDSDK_PYTHON (
+        echo %%P | find /i "\WindowsApps\" >nul || set "CLOUDSDK_PYTHON=%%P"
+      )
+    )
+  )
+)
 
 rem ------------------------------------------------------------- Git Bash
 rem Las tres Rutas de siempre, y despues el bash que acompana al git del PATH:
@@ -50,7 +63,7 @@ if not defined GITBASH (
 
 if defined GITBASH (
   "%GITBASH%" "%DIR%\%SCRIPT%"%ARGS%
-  exit /b %errorlevel%
+  exit /b !errorlevel!
 )
 
 rem ----------------------------------------------------------------- el PATH
@@ -63,7 +76,7 @@ for /f "delims=" %%B in ('where bash 2^>nul') do (
 )
 if defined PATHBASH (
   "%PATHBASH%" "%DIR%\%SCRIPT%"%ARGS%
-  exit /b %errorlevel%
+  exit /b !errorlevel!
 )
 
 rem -------------------------------------------------------------------- WSL
@@ -76,7 +89,8 @@ if not errorlevel 1 (
   if defined WSLDIR (
     echo Sin Git Bash: corriendo en WSL. Las Herramientas ^(gcloud, npm, firebase^)
     echo tienen que estar instaladas dentro de WSL, no en Windows.
-    wsl -e bash -lc "cd '!WSLDIR!' && ./%SCRIPT%%ARGS%"
+    set "WSLSCRIPT=%SCRIPT:\=/%"
+    wsl -e bash -lc "cd '!WSLDIR!' && ./!WSLSCRIPT!%ARGS%"
     exit /b !errorlevel!
   )
 )
