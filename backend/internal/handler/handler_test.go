@@ -889,3 +889,30 @@ func TestSecurityHeadersAndRequestIDSanitization(t *testing.T) {
 		t.Fatalf("unsafe X-Request-ID reflected: %q", gotID)
 	}
 }
+
+func TestCardRoutesRejectInjectionPayloadsWithBadRequest(t *testing.T) {
+	h := Handler{
+		Searches: search.Service{
+			CardService: search.CardService{
+				Metadata:     map[model.Game]search.MetadataProvider{model.GameMagic: fakeMetadata{}},
+				Autocomplete: map[model.Game]search.AutocompleteProvider{model.GameMagic: fakeMetadata{}},
+			},
+		},
+		Token: "secret",
+	}
+	for _, path := range []string{
+		"/v1/cards/metadata?name=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+		"/v1/cards/autocomplete?name=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+		"/v1/cards/offers?name=%3Cimg%20src=x%20onerror=alert(1)%3E",
+	} {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		request.Header.Set("Authorization", "Bearer secret")
+		response := httptest.NewRecorder()
+
+		h.BuildHandler().ServeHTTP(response, request)
+
+		if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `"code":"invalid_request"`) {
+			t.Fatalf("GET %s status=%d body=%s", path, response.Code, response.Body.String())
+		}
+	}
+}

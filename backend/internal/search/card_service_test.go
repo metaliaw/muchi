@@ -3,6 +3,7 @@ package search
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
@@ -159,5 +160,51 @@ func TestReadCardMetadataMapsProviderNotFoundToDomain(t *testing.T) {
 
 	if !errors.Is(err, ErrCardNotFound) {
 		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestCardServiceRejectsInjectionAndOversizedNamesBeforeProviders(t *testing.T) {
+	provider := &stubNameProvider{canonical: "Sol Ring"}
+	service := CardService{
+		Metadata:     map[model.Game]MetadataProvider{model.GameMagic: stubCardProvider{}},
+		Autocomplete: map[model.Game]AutocompleteProvider{model.GameMagic: stubCardProvider{}},
+		Names:        map[model.Game]NameProvider{model.GameMagic: provider},
+	}
+	badNames := []string{
+		"<script>alert(1)</script>",
+		"<img src=x onerror=alert(1)>",
+		"' OR '1'='1",
+		"Sol; DROP TABLE cards--",
+		"Sol\x00Ring",
+		strings.Repeat("x", 201),
+	}
+	for _, bad := range badNames {
+		if _, err := service.ReadCardMetadata(context.Background(), model.GameMagic, model.CardMetadataRequest{Name: bad}); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("ReadCardMetadata(%q) err=%v, want ErrInvalid", bad, err)
+		}
+		if _, err := service.SuggestCardNames(context.Background(), model.GameMagic, bad, ""); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("SuggestCardNames(%q) err=%v, want ErrInvalid", bad, err)
+		}
+		if _, err := service.ResolveCardName(context.Background(), model.GameMagic, bad, ""); !errors.Is(err, ErrInvalid) {
+			t.Fatalf("ResolveCardName(%q) err=%v, want ErrInvalid", bad, err)
+		}
+	}
+	if len(provider.asked) != 0 {
+		t.Fatalf("provider called for rejected inputs: %v", provider.asked)
+	}
+}
+
+func TestCardServiceStillAcceptsPunctuatedCardNames(t *testing.T) {
+	service := CardService{
+		Metadata:     map[model.Game]MetadataProvider{model.GameMagic: stubCardProvider{}},
+		Autocomplete: map[model.Game]AutocompleteProvider{model.GameMagic: stubCardProvider{}},
+	}
+	for _, valid := range []string{"Urza's Saga", "Fire // Ice", "'Ach! Hans, Run!'", "Sol (", "Pokémon 🔥 Ñandú"} {
+		if _, err := service.ReadCardMetadata(context.Background(), model.GameMagic, model.CardMetadataRequest{Name: valid}); err != nil {
+			t.Fatalf("ReadCardMetadata(%q) err=%v", valid, err)
+		}
+		if _, err := service.SuggestCardNames(context.Background(), model.GameMagic, valid, ""); err != nil {
+			t.Fatalf("SuggestCardNames(%q) err=%v", valid, err)
+		}
 	}
 }

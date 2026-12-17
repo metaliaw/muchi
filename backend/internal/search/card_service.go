@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"strings"
 
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
@@ -37,10 +36,11 @@ func (s CardService) ReadCardMetadata(ctx context.Context, game model.Game, requ
 	if !found {
 		return model.CardMetadata{}, ErrNoCardMetadata
 	}
-	request.Name = strings.TrimSpace(request.Name)
-	if request.Name == "" {
-		return model.CardMetadata{}, ErrNoCardName
+	name, err := readCardName(request.Name, ErrNoCardName)
+	if err != nil {
+		return model.CardMetadata{}, err
 	}
+	request.Name = name
 	if err := s.checkLanguage(game, request.Language); err != nil {
 		return model.CardMetadata{}, err
 	}
@@ -58,9 +58,9 @@ func (s CardService) SuggestCardNames(ctx context.Context, game model.Game, name
 	if !found {
 		return nil, ErrNoAutocomplete
 	}
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return nil, ErrNoCardName
+	name, err := readCardName(name, ErrNoCardName)
+	if err != nil {
+		return nil, err
 	}
 	if err := s.checkLanguage(game, language); err != nil {
 		return nil, err
@@ -76,9 +76,9 @@ func (s CardService) ResolveCardName(ctx context.Context, game model.Game, name,
 	if !found {
 		return "", ErrNoCardNames
 	}
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return "", ErrNoCardName
+	name, err := readCardName(name, ErrNoCardName)
+	if err != nil {
+		return "", err
 	}
 	if err := s.checkLanguage(game, language); err != nil {
 		return "", err

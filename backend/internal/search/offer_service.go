@@ -43,10 +43,11 @@ type OfferService struct {
 }
 
 func (s OfferService) FindCardOffers(ctx context.Context, game model.Game, query model.CardQuery) ([]model.Offer, []model.SourceFault, error) {
-	query.Name = strings.TrimSpace(query.Name)
-	if query.Name == "" || !validGame(game) {
+	name, err := readCardName(query.Name, ErrInvalid)
+	if err != nil || !validGame(game) {
 		return nil, nil, ErrInvalid
 	}
+	query.Name = name
 	return s.collectOffers(ctx, game, query)
 }
 

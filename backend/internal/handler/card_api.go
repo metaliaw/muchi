@@ -1,10 +1,15 @@
 package handler
 
 import (
+	"context"
+	"net/http"
+	"time"
+
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
-	"net/http"
 )
+
+const offerLookupTimeout = 45 * time.Second
 
 func (a Handler) registerCardRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /v1/cards/metadata", a.authenticate(http.HandlerFunc(a.getCardMetadata)))
@@ -61,7 +66,9 @@ func (a Handler) findCardOffers(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, search.ErrInvalid)
 		return
 	}
-	items, faults, err := a.Searches.FindCardOffers(r.Context(), game, query)
+	ctx, cancel := context.WithTimeout(r.Context(), offerLookupTimeout)
+	defer cancel()
+	items, faults, err := a.Searches.FindCardOffers(ctx, game, query)
 	// Every Source Falling is an Answer, not a Broken Server. The Faults Name
 	// which ones Fell and Why, and the Contract already Says a non-empty List
 	// Means the Offers are Incomplete. A 500 Threw that List away and Told the
