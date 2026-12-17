@@ -42,7 +42,7 @@ flowchart LR
 | Injection & Schema Abuse (`API8`) | Pydantic `ConfigDict(extra="forbid")`; `require_resource_id`; `SearchInvalid` `400` passthrough; AdSense `ca-pub-\d+` check | `1 MiB` limit + `DisallowUnknownFields()`; `readResourceID`; `readCardName` sanitization; `regexp.QuoteMeta` | Go fuzzers, `qa.sh fuzz`, `qa.sh bff` |
 | Server-Side Request Forgery (`API7`) | No arbitrary fetch endpoints exposed to callers | `/stock` and `/checkout` resolve server-stored `offer_id` snapshots only | `qa.sh owasp` |
 | Surface & Data Exposure (`API3` / `API9`) | `/api/docs` & `/api/openapi.json` disabled when `MUCHI_ENV=production`; `SecurityHeaders` middleware | `hardenHeaders`; `validRequestID`; opaque `500` with `incident_id`; CORS disabled (`405`) | `qa.sh owasp`, `qa.sh bff` |
-| Availability & Upstream Amplification (`API4` / `API10`) | Propagates `400` cleanly without misclassifying as `SearchExpired` | Circuit breaker ignores `400`/`404`/`429`; `findCardOffers` caps at `45s` & 4 sources | `test.cmd`, `backend/build.cmd`, `qa.sh spec` |
+| Availability, Spike Arrest & Upstream Amplification (`API4` / `API10`) | `SpikeArrestMiddleware` per-IP & instance token buckets (`429` + `Retry-After`) across `/api/*` and MCP `search_cards`; Cloud Run `maxScale=4` | Three-tier `SpikeArrest` (general, heavy search/offers/stock, webhook); Cloud Run `maxScale=5` (`concurrency=20`); Cloud Tasks `1/s` dispatch cap; circuit breaker ignores `400`/`404`/`429`; `45s` fan-out cap | `test.cmd`, `backend/build.cmd`, `qa.sh spec` |
 
 ## 1. Trust Boundaries, Authentication, and Privilege Separation
 
@@ -78,6 +78,10 @@ To prevent the BFF from swallowing validation errors as missing resources, `Sear
 - **Opaque internal errors (`writeErrorDescription`)**: unexpected faults return `500 internal_error` with `request_id` and `incident_id`, omitting stack traces or Firestore/upstream details.
 - **Circuit breaker isolation (`updateSource` & `AnsweredMissing`)**: in [client.go](../backend/internal/sources/fetch/client.go) and [source_store.go](../backend/internal/repositories/source_store.go), upstream `400`, `404`, and `429` responses never increment `ConsecutiveFailures`, keeping malformed user inputs or fuzz traffic from tripping Scryfall or store circuit breakers.
 - **Bounded offer fan-out**: `findCardOffers` in [card_api.go](../backend/internal/handler/card_api.go) applies a `45s` context deadline with `maxConcurrentSources = 4`, returning partial offers alongside explicit `faults`.
+- **Multi-layer spike arrest & scaling ceilings**:
+  - **Hard infrastructure caps**: Cloud Run caps `muchi-web` at `max-instances=4` ([cloudbuild.yaml](../cloudbuild.yaml)) and `muchi-serve-api` / `muchi-process-search` at `MAX_INSTANCES=5` with `API_CONCURRENCY=20` ([deploy.env](../backend/config/deploy.env)), while Cloud Tasks queue `muchi-searches` caps worker dispatches at `1/s` (`maxConcurrentDispatches=2`).
+  - **BFF + MCP token-bucket limiter**: [spike_arrest.py](../bff/server/spike_arrest.py) enforces bounded-LRU (`4096` keys) per-IP and per-instance token buckets on `/api/*` and `/mcp/` (stricter quota on `POST /api/searches`, `/stock`, `/orders/links`, and MCP `search_cards`), returning `429` with `Retry-After` before traffic reaches Firestore or Cloud Tasks.
+  - **Go API 3-tier spike arrest**: [spike_arrest.go](../backend/internal/handler/spike_arrest.go) enforces separate per-instance buckets for authenticated traffic, heavy queue/fan-out operations (`createSearch`, `findCardOffers`, `checkStock`), and public WooCommerce webhooks (`429 rate_limited`).
 
 ## 4. Layered Verification Strategy (Builder + Adversarial QA)
 
@@ -87,7 +91,7 @@ To prevent the BFF from swallowing validation errors as missing resources, `Sear
 | 2. Native Go fuzzing | `go test -fuzz=...` | Corpus & property fuzzing via `FuzzValidateCreateAndCardName` ([search/fuzz_test.go](../backend/internal/search/fuzz_test.go)) and `FuzzSearchAndCardHandlers` ([handler/fuzz_test.go](../backend/internal/handler/fuzz_test.go)) |
 | 3. Live API contract QA | `./qa.sh spec` / `qa.cmd spec` | End-to-end [openapi.yaml](../backend/openapi.yaml) flow with real chained IDs (`POST /searches` → replay → `409` → worker → `results` → `GET /offers/{id}` → `stock` → `checkout` → `cancel` `409`), cards, stores, health, and webhooks without creating real orders |
 | 4. Seeded API fuzz & OWASP | `./qa.sh fuzz --seed 20261217`; `./qa.sh owasp` | Reproducible JSON/schema/path/regex/Unicode mutations (asserting zero `5xx` and valid `Error` envelopes) plus `401` enforcement, admin token isolation, CORS, `>1 MiB` limits, header injection, and SSRF checks |
-| 5. Live BFF black-box QA | `./qa.sh bff` / `qa.cmd bff` | Security headers, `/api/config` secret non-exposure, production doc suppression (`MUCHI_ENV=production`), `extra="forbid"`, `SearchInvalid` `400` injection rejections, path ID validation, and live BFF search flow via [bff_check.py](../tools/qa/bff_check.py) |
+| 5. Live BFF & MCP black-box QA | `./qa.sh bff` / `qa.cmd bff` | Security headers, `/api/config` secret non-exposure, production doc suppression (`MUCHI_ENV=production`), `extra="forbid"`, `SearchInvalid` `400` injection rejections, path ID validation, BFF search flow, and `/mcp/` Streamable HTTP + origin/wait checks via [bff_check.py](../tools/qa/bff_check.py) |
 
 Run all suites from the repository root via [tools/qa/run.py](../tools/qa/run.py):
 

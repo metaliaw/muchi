@@ -1,55 +1,73 @@
-# Guía de uso del MCP público de MUCHI
+# Cómo funciona y cómo usar el MCP público de MUCHI
 
 [English](mcp.md) · **Español**
 
-MUCHI expone su catálogo y las ofertas de las tiendas por el Model Context
-Protocol (MCP). Un agente compatible puede buscar cartas desde un chatbot; no
-necesita abrir el sitio ni conocer el token de MUCHI API.
+MUCHI expone su buscador de cartas y productos sellados mediante el **Model Context Protocol (MCP)** sobre **Streamable HTTP**. Cualquier chatbot, IDE o script compatible puede iniciar búsquedas y consultar ofertas de tiendas sin abrir la interfaz web ni conocer `MUCHI_API_TOKEN`.
 
-## Conectar un chatbot
+---
 
-En la configuración MCP del chatbot, agrega un servidor remoto con estos datos.
-Los nombres exactos de los campos cambian según el cliente:
+## 1. Cómo funciona internamente
+
+El servidor MCP vive dentro del mismo BFF FastAPI ([main.py](../bff/server/main.py), montado en `/mcp`) y está implementado en [mcp.py](../bff/server/mcp.py). Reutiliza exactamente las mismas reglas de dominio, validación de listas y presentación CLP que usa la interfaz React ([presenter.py](../bff/server/presenter.py)).
+
+### Transporte: Streamable HTTP sin estado + SSE
+
+`mcp_app` se construye con dos decisiones explícitas para Cloud Run:
+
+- **`stateless_http=True`**: cada llamada `POST /mcp/` es independiente y no exige afinidad de sesión en memoria. Cloud Run puede escalar a cero o repartir peticiones entre varias instancias sin romper al agente.
+- **`json_response=False` (SSE)**: las respuestas viajan como `text/event-stream`, lo que permite emitir notificaciones `notifications/progress` en tiempo real mientras el servidor espera avance de la búsqueda.
+
+### Flujo de búsqueda y espera cooperativa (`wait_seconds`)
+
+Las búsquedas en MUCHI son asíncronas: la API en Go encola el trabajo en Cloud Tasks y un worker consulta las tiendas. Para evitar que el agente queme decenas de turnos haciendo *polling* inmediato —y a la vez evitar timeouts HTTP en mazos grandes—, [mcp.py](../bff/server/mcp.py) implementa **espera cooperativa acotada** (`wait_until_done`):
+
+```mermaid
+sequenceDiagram
+    actor Agent as Agente / Cliente MCP
+    participant MCP as BFF MCP (/mcp/)
+    participant API as API Go (muchi-serve-api)
+    participant Worker as Worker + Tiendas
+
+    Agent->>MCP: POST /mcp/ · tools/call search_cards (decklist)
+    MCP->>API: POST /v1/searches (Bearer MUCHI_API_TOKEN)
+    API-->>Worker: Encola búsqueda asíncrona
+    API-->>MCP: SearchState (queued / running)
+    MCP-->>Agent: { search_id, state }
+
+    Agent->>MCP: POST /mcp/ · tools/call get_search_results<br/>(search_id, wait_seconds=15, progressToken)
+    loop Cada 1.5 s hasta done=true o vencer wait_seconds (0–30 s)
+        MCP->>API: GET /v1/searches/{id} (asyncio.to_thread)
+        API-->>MCP: SearchState (processed / total, current_card)
+        MCP-->>Agent: SSE notifications/progress (si envió progressToken)
+    end
+    MCP->>API: GET /v1/searches/{id}/results?after=0
+    API-->>MCP: Ítems y snapshots de ofertas
+    MCP-->>Agent: SSE resultado final (state, items, offers en CLP, cursor, has_more)
+```
+
+- **Búsquedas cortas (1–5 cartas)**: una sola llamada a `get_search_results` (espera por defecto de `15` s, configurable hasta `30` s) suele devolver `state.done: true` con todas las ofertas listas.
+- **Listas largas (hasta 100 cartas)**: si el plazo `wait_seconds` vence antes de terminar, la herramienta devuelve el avance parcial (`done: false`, `processed`, `current_card`) sin caer en timeout de cliente (~60 s) ni de Cloud Run (`120 s`). El agente simplemente vuelve a invocar `get_search_results` con el mismo `search_id`.
+- **No bloqueo del event loop**: las llamadas HTTP síncronas hacia la API interna corren en `asyncio.to_thread(...)`, y la pausa entre sondeos usa `await asyncio.sleep(...)`.
+
+---
+
+## 2. Cómo conectarlo y usarlo
+
+### A. Desde un chatbot o IDE (Claude, ChatGPT, Cursor, VS Code)
+
+Agrega un servidor MCP remoto en la configuración del cliente:
 
 | Campo | Valor |
 | --- | --- |
-| Nombre | MUCHI |
-| Transporte | Streamable HTTP |
-| URL | `https://muchitcg.cl/mcp/` |
-| Autenticación | Ninguna |
+| Nombre | `MUCHI` |
+| Transporte | `Streamable HTTP` |
+| URL pública | `https://muchitcg.cl/mcp/` (o `https://muchi-507614.web.app/mcp/`) |
+| URL local | `http://127.0.0.1:8000/mcp/` (tras levantar el BFF según [README.es.md](../README.es.md)) |
+| Autenticación | Ninguna (`MUCHI_API_TOKEN` permanece solo en el servidor) |
 
-El endpoint es público y no pide cuenta, API key ni token. La conexión se
-configura una vez; después puedes pedirle búsquedas en la conversación. El
-chatbot debe admitir servidores MCP remotos por Streamable HTTP.
-El BFF mantiene `MUCHI_API_TOKEN` en el servidor; nunca se lo entregues al
-chatbot.
+Al conectar, verifica que aparezcan las herramientas `search_cards` y `get_search_results`.
 
-Al conectar, confirma que aparezcan las herramientas `search_cards` y
-`get_search_results`.
-
-Para desarrollo local, conecta a `http://127.0.0.1:8000/mcp/` después de
-iniciar el BFF según el [README](../README.es.md).
-
-## Probar una búsqueda pública
-
-Usa una carta para comprobar que el servidor inicia la búsqueda y devuelve sus
-ofertas. En cualquier cliente MCP, llama a `search_cards` con estos argumentos:
-
-```json
-{"decklist":"1 Sol Ring","game":"magic","match":"exact","kind":"single"}
-```
-
-Guarda el `search_id` de la respuesta. La búsqueda puede empezar con estado
-`queued`; consulta `get_search_results` con ese ID, `after: 0`, `match: exact` y
-`sort_by: price_asc`. Si `state.done` sigue en `false`, espera unos segundos y
-vuelve a consultar. Al terminar, comprueba que `items` incluya Sol Ring y que
-`state.done` sea `true`. El resumen informa cuántas ofertas y tiendas encontró.
-El precio puede cambiar a medida que las tiendas actualizan sus catálogos.
-
-## Pedir una búsqueda
-
-Especifica MUCHI y las cartas. Si no das más opciones, se usa Magic, coincidencia
-exacta y cartas sueltas.
+**Ejemplo de pedido para cartas sueltas:**
 
 ```text
 Busca en MUCHI estas cartas de Magic:
@@ -57,105 +75,148 @@ Busca en MUCHI estas cartas de Magic:
 4 Lightning Bolt
 2 Counterspell
 Espera a que termine la búsqueda, recoge todas las páginas y ordénalas
-por precio ascendente. Devuelve tienda, precio, stock y enlace.
+por precio ascendente. Devuelve tienda, precio en CLP, stock y enlace.
 ```
 
-Para productos sellados, dilo expresamente:
+**Ejemplo para producto sellado:**
 
 ```text
-Busca en MUCHI una caja sellada de [nombre del producto].
+Busca en MUCHI producto sellado para "Foundations Play Booster".
 Espera los resultados finales y ordénalos por precio ascendente.
 ```
 
-No necesitas escribir la URL en cada petición. Si el chatbot tiene otros
-servidores conectados, decir «en MUCHI» ayuda a elegir este.
+### B. Desde Python con el SDK oficial `mcp`
 
-## Cómo continúa la búsqueda
+El entorno del BFF ([requirements-web.txt](../bff/requirements-web.txt)) ya incluye el cliente oficial `Streamable HTTP`:
 
-`search_cards` inicia una búsqueda en la API de MUCHI y devuelve un
-`search_id`. El trabajo continúa en el servidor aunque el chatbot todavía no
-consulte el resultado.
+```python
+import asyncio
+import json
+from mcp import ClientSession
+from mcp.client.streamable_http import streamable_http_client
 
-El agente llama a `get_search_results` con ese identificador. Mientras
-`state.done` sea `false`, espera un momento y vuelve a consultar. Cuando
-`has_more` sea `true`, pasa el `cursor` recibido como `after` para recoger la
-página siguiente. Termina cuando la búsqueda acabó y ya no quedan páginas.
+MCP_URL = "https://muchitcg.cl/mcp/"
 
-Puedes pedir al chatbot que espere hasta terminar. Si la conversación se
-interrumpe, guarda el `search_id` y pídele que retome la búsqueda mientras la
-API todavía conserve sus resultados.
 
-## Orden de las ofertas
+async def main():
+    async with streamable_http_client(MCP_URL) as (read, write, _):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
 
-Pide el orden que necesitas. `get_search_results` acepta:
+            started = await session.call_tool(
+                "search_cards",
+                {"decklist": "1 Sol Ring", "game": "magic", "match": "exact", "kind": "single"},
+            )
+            search_id = json.loads(started.content[0].text)["search_id"]
 
-- `price_asc`: de menor a mayor precio CLP; es el orden inicial.
-- `price_desc`: de mayor a menor precio CLP.
+            while True:
+                reply = await session.call_tool(
+                    "get_search_results",
+                    {"search_id": search_id, "wait_seconds": 20, "sort_by": "price_asc"},
+                )
+                page = json.loads(reply.content[0].text)
+                if page["state"]["done"]:
+                    print(f"Ofertas encontradas: {len(page['offers'])}")
+                    break
 
-El orden se aplica dentro de cada tipo de carta, y las ofertas sin conversión
-a CLP quedan al final. La respuesta incluye tienda, precio, moneda, stock,
-enlace y señales de precio sospechoso cuando la fuente las informa.
 
-MCP no recibe la ubicación de quien pregunta. El sitio puede ordenar por
-cercanía con el permiso del navegador; esa ubicación no se envía a MUCHI. MCP
-puede ordenar por precio, no por «cerca de mí».
+asyncio.run(main())
+```
 
-## Herramientas
+### C. Directo por HTTP JSON-RPC 2.0 (`curl`)
+
+En modo `Streamable HTTP` con SSE, toda petición `POST /mcp/` debe enviar `Accept: application/json, text/event-stream`:
+
+```sh
+# 1. Inicializar y verificar el servidor
+curl -sS -N https://muchitcg.cl/mcp/ \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "initialize",
+    "params": {
+      "protocolVersion": "2025-03-26",
+      "capabilities": {},
+      "clientInfo": {"name": "curl-test", "version": "1.0"}
+    }
+  }'
+
+# 2. Crear una búsqueda
+curl -sS -N https://muchitcg.cl/mcp/ \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "search_cards",
+      "arguments": {"decklist": "1 Sol Ring", "game": "magic"}
+    }
+  }'
+
+# 3. Esperar resultados con progreso SSE (reemplaza SEARCH_ID)
+curl -sS -N https://muchitcg.cl/mcp/ \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 3,
+    "method": "tools/call",
+    "params": {
+      "name": "get_search_results",
+      "arguments": {"search_id": "SEARCH_ID", "wait_seconds": 20, "sort_by": "price_asc"},
+      "_meta": {"progressToken": "p-1"}
+    }
+  }'
+```
+
+---
+
+## 3. Referencia de herramientas
 
 ### `search_cards`
 
-Inicia una búsqueda y devuelve su `search_id` y estado inicial. La búsqueda se
-procesa en segundo plano y queda persistida por la API de MUCHI.
+Valida la lista, crea una búsqueda persistida en la API de MUCHI y devuelve `{ "search_id": "...", "state": { ... } }`.
 
-| Argumento | Tipo | Valor inicial | Uso |
+| Argumento | Tipo | Valor inicial | Descripción |
 | --- | --- | --- | --- |
-| `decklist` | texto | — | Una carta por línea; acepta `4 Sol Ring` o `Sol Ring`. |
-| `game` | texto | `magic` | Juego reconocido por MUCHI API. |
-| `match` | `exact` o `includes` | `exact` | Cómo comparar el nombre de la carta. |
-| `kind` | `single` o `sealed` | `single` | Cartas sueltas o productos sellados. |
+| `decklist` | texto | — | Una entrada por línea (`4 Sol Ring` o `Sol Ring`), entre `1` y `20 000` caracteres. |
+| `game` | texto | `"magic"` | Clave de juego reconocida por la API (`1–50` caracteres). |
+| `match` | `"exact"` \| `"includes"` | `"exact"` | Coincidencia exacta o inclusiva sobre derivados del nombre. |
+| `kind` | `"single"` \| `"sealed"` | `"single"` | Cartas sueltas o producto sellado. |
+| `wait_seconds` | entero | `0` | Espera opcional en servidor (`0–30` s) antes de devolver el estado inicial. |
 
-La lista admite hasta 100 entradas, con cantidades de 1 a 99. Las líneas que
-no se puedan interpretar hacen fallar la herramienta; no se descartan en
-silencio.
-
-Ejemplo de `decklist`:
-
-```text
-1 Sol Ring
-4 Lightning Bolt
-2 Counterspell
-```
-
-La respuesta incluye el identificador, el estado, el progreso, las entradas
-encontradas y las que fallaron. Guarda `search_id` para leer las ofertas.
+**Reglas de lista**: admite `1–100` entradas y `1–99` copias por entrada. Si una línea no puede interpretarse, la herramienta devuelve error (`isError: true`) indicando qué línea revisar en vez de ignorarla en silencio.
 
 ### `get_search_results`
 
-Lee el estado actual, hasta 50 entradas de la lista y una lista plana de sus
-ofertas. `item_position` relaciona cada oferta con su entrada.
+Espera de forma acotada si la búsqueda sigue activa y devuelve el estado actual, hasta 50 entradas de la lista y una lista plana de ofertas presentadas en CLP.
 
-| Argumento | Tipo | Valor inicial | Uso |
+| Argumento | Tipo | Valor inicial | Descripción |
 | --- | --- | --- | --- |
-| `search_id` | texto | — | Identificador devuelto por `search_cards`. |
-| `after` | entero | `0` | Cursor de la página anterior. |
-| `match` | `exact` o `includes` | `exact` | Usa el modo que enviaste al crear la búsqueda. |
-| `sort_by` | `price_asc` o `price_desc` | `price_asc` | Ordena por precio CLP dentro de cada tipo de carta. |
+| `search_id` | texto | — | Identificador devuelto por `search_cards` (validado con `is_valid_resource_id`). |
+| `after` | entero | `0` | Cursor de paginación (`>= 0`); `0` para la primera página. |
+| `match` | `"exact"` \| `"includes"` | `"exact"` | Debe coincidir con el modo usado al crear la búsqueda. |
+| `sort_by` | `"price_asc"` \| `"price_desc"` | `"price_asc"` | Orden por `price_clp` dentro de cada tipo de carta (`card_type`); ofertas sin conversión CLP quedan al final. |
+| `wait_seconds` | entero | `15` | Segundos máximos (`0–30` s) que el servidor espera si `state.done` es `false`. |
 
-La página contiene hasta 50 entradas de la lista y sus ofertas. `item_position`
-relaciona cada oferta con su entrada. El cursor sirve para pedir la página
-siguiente.
+**Paginación y cruce**:
+- Cada oferta incluye `item_position` para relacionarla con su entrada en `items`, además de tienda, precio original, `price_clp`, stock, URL y alertas de precio sospechoso.
+- Si `has_more` es `true`, pide la página siguiente pasando el `cursor` devuelto en `after` (con `wait_seconds: 0`, ya que la búsqueda terminó).
+- MCP nunca recibe ubicación geográfica del usuario: ordena por precio, no por cercanía.
 
-## Límites y seguridad
+---
 
-- MCP solo inicia búsquedas y lee sus resultados; no crea pedidos ni compra.
-- Las búsquedas usan las validaciones, la presentación y la API ya existentes.
-- Cualquier agente que alcance la URL puede iniciar búsquedas. La API interna y
-  su token siguen del lado servidor.
-- El transporte acepta los hosts del sitio y las direcciones locales de
-  desarrollo para frenar solicitudes con un host ajeno.
-- Firebase Hosting reenvía el host de servicio de Cloud Run. Si cambia la URL
-  del servicio, actualiza también ese host permitido en `MCP_HOSTS` de
-  `bff/server/mcp.py`.
+## 4. Seguridad, límites y verificación
 
-La API conserva los resultados y aplica su propio vencimiento. Un agente debe
-guardar el identificador recibido mientras los resultados sigan disponibles.
+- **Solo lectura y búsqueda**: MCP no expone endpoints de carrito de compra, creación de órdenes ni webhooks.
+- **Secreto aislado**: `MUCHI_API_TOKEN` nunca sale de `muchi-web`.
+- **Protección de Host y Origin (`TransportSecuritySettings`)**: [mcp.py](../bff/server/mcp.py) activa protección contra *DNS rebinding* y solo acepta los hosts declarados en `MCP_HOSTS` (`muchitcg.cl`, `muchi-507614.web.app`, el host de servicio de Cloud Run y `localhost`/`127.0.0.1`) y orígenes en `MCP_ORIGINS`. Peticiones con `Host` desconocido responden `421` y con `Origin` ajeno responden `403`.
+- **Validación de entrada**: `is_valid_resource_id` en [search.py](../bff/muchi/mtg/search.py) bloquea `search_id` reservados o malformados antes de tocar la API, y la API aplica `readCardName` contra payloads XSS/SQLi (`400`, reportado como `isError: true` en MCP sin `5xx`).
+- ***Spike arrest* por IP e instancia**: [spike_arrest.py](../bff/server/spike_arrest.py) limita tanto el ritmo general de llamadas a `/mcp/` (`429` con `Retry-After`) como la cuota de creación de búsquedas en `search_cards` para evitar inundar la cola asíncrona.
+- **Cómo ejecutar las pruebas del MCP**:
+  - Suite unitaria rápida (handshake, `Host`/`Origin`, progreso SSE, timeout parcial y rechazos): [test_mcp.py](../bff/tests/test_mcp.py) mediante `./test.sh` o `test.cmd`.
+  - Suite de caja negra contra entorno real: sección MCP de [bff_check.py](../tools/qa/bff_check.py) mediante `./qa.sh bff` o `qa.cmd bff`.

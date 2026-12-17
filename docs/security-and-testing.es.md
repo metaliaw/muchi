@@ -42,7 +42,7 @@ flowchart LR
 | Inyección y abuso de esquema (`API8`) | Pydantic `ConfigDict(extra="forbid")`; `require_resource_id`; `400` `SearchInvalid`; filtro `ca-pub-\d+` | Límite `1 MiB` + `DisallowUnknownFields()`; `readResourceID`; `readCardName`; `regexp.QuoteMeta` | Fuzzers Go, `qa.sh fuzz`, `qa.sh bff` |
 | Falsificación de peticiones / SSRF (`API7`) | Sin endpoints de descarga arbitraria expuestos al cliente | `/stock` y `/checkout` operan solo sobre snapshots `offer_id` emitidos por el servidor | `qa.sh owasp` |
 | Exposición de superficie y datos (`API3` / `API9`) | `/api/docs` y `/api/openapi.json` deshabilitados con `MUCHI_ENV=production`; middleware `SecurityHeaders` | `hardenHeaders`; `validRequestID`; errores `500` opacos con `incident_id`; sin CORS abierto (`405`) | `qa.sh owasp`, `qa.sh bff` |
-| Disponibilidad y amplificación (`API4` / `API10`) | Propaga `400` como error de entrada sin confundirlo con `SearchExpired` | *Circuit breaker* ignora `400`/`404`/`429`; `findCardOffers` acotado a `45s` y 4 fuentes | `test.cmd`, `backend/build.cmd`, `qa.sh spec` |
+| Disponibilidad, *spike arrest* y amplificación (`API4` / `API10`) | `SpikeArrestMiddleware` token-bucket por IP e instancia (`429` + `Retry-After`) en `/api/*` y MCP `search_cards`; Cloud Run `maxScale=4` | `SpikeArrest` en 3 niveles (general, creación/ofertas/stock y webhooks); Cloud Run `maxScale=5` (`concurrency=20`); Cloud Tasks a `1/s`; *circuit breaker* ignora `400`/`404`/`429`; abanico `45s` | `test.cmd`, `backend/build.cmd`, `qa.sh spec` |
 
 ## 1. Fronteras de confianza, autenticación y separación de privilegios
 
@@ -78,6 +78,10 @@ Para evitar que el BFF confunda un rechazo de validación con un recurso expirad
 - **Errores opacos (`writeErrorDescription`)**: los fallos no controlados devuelven `500 internal_error` con `request_id` e `incident_id`, sin exponer detalles de Firestore ni de red.
 - **Aislamiento de *circuit breaker* (`updateSource` y `AnsweredMissing`)**: en [client.go](../backend/internal/sources/fetch/client.go) y [source_store.go](../backend/internal/repositories/source_store.go), las respuestas `400`, `404` y `429` no incrementan `ConsecutiveFailures`, evitando que errores de escritura o tráfico fuzz abran el circuito global de Scryfall o de una tienda.
 - **Abanico acotado en ofertas**: `findCardOffers` en [card_api.go](../backend/internal/handler/card_api.go) aplica un plazo máximo de `45s` y `maxConcurrentSources = 4`, devolviendo ofertas parciales junto con la lista explícita de `faults`.
+- ***Spike arrest* multicapa y techos de escalado**:
+  - **Topes duros de infraestructura**: Cloud Run limita `muchi-web` a `max-instances=4` ([cloudbuild.yaml](../cloudbuild.yaml)) y `muchi-serve-api` / `muchi-process-search` a `MAX_INSTANCES=5` con `API_CONCURRENCY=20` ([deploy.env](../backend/config/deploy.env)), mientras la cola `muchi-searches` en Cloud Tasks despacha como máximo `1/s` (`maxConcurrentDispatches=2`).
+  - **Limitador *token-bucket* en BFF y MCP**: [spike_arrest.py](../bff/server/spike_arrest.py) aplica cubetas en memoria acotada (`4096` claves LRU) por IP e instancia sobre `/api/*` y `/mcp/` (con cuota estricta para `POST /api/searches`, `/stock`, `/orders/links` y MCP `search_cards`), respondiendo `429` con `Retry-After` antes de tocar Firestore o Cloud Tasks.
+  - ***Spike arrest* de 3 niveles en la API Go**: [spike_arrest.go](../backend/internal/handler/spike_arrest.go) separa presupuestos por instancia para tráfico autenticado general, operaciones pesadas (`createSearch`, `findCardOffers`, `checkStock`) y webhooks públicos (`429 rate_limited`).
 
 ## 4. Estrategia de pruebas por capas (desarrollo + QA adversaria)
 
@@ -87,7 +91,7 @@ Para evitar que el BFF confunda un rechazo de validación con un recurso expirad
 | 2. Fuzzing nativo en Go | `go test -fuzz=...` | Corpus y fuzzing de propiedades en `FuzzValidateCreateAndCardName` ([search/fuzz_test.go](../backend/internal/search/fuzz_test.go)) y `FuzzSearchAndCardHandlers` ([handler/fuzz_test.go](../backend/internal/handler/fuzz_test.go)) |
 | 3. QA de contrato en vivo (API) | `./qa.sh spec` / `qa.cmd spec` | Flujo completo sobre [openapi.yaml](../backend/openapi.yaml) con IDs encadenados (`POST /searches` → replay → `409` → worker → `results` → `GET /offers/{id}` → `stock` → `checkout` → `cancel` `409`), cartas, tiendas, salud y webhooks sin generar órdenes reales |
 | 4. Fuzzing con semilla y OWASP (API) | `./qa.sh fuzz --seed 20261217`; `./qa.sh owasp` | Mutaciones reproducibles de JSON, esquemas, rutas, regex y Unicode (cero `5xx` y sobres `Error` válidos), más cobertura de `401`, aislamiento de `MUCHI_ADMIN_TOKEN`, CORS, límites `>1 MiB`, cabeceras y SSRF |
-| 5. QA de caja negra del BFF | `./qa.sh bff` / `qa.cmd bff` | Cabeceras defensivas, `/api/config` sin tokens, ocultamiento de docs en `MUCHI_ENV=production`, `extra="forbid"`, rechazos `400` (`SearchInvalid`), validación de IDs de ruta y búsqueda real en [bff_check.py](../tools/qa/bff_check.py) |
+| 5. QA de caja negra del BFF y MCP | `./qa.sh bff` / `qa.cmd bff` | Cabeceras defensivas, `/api/config` sin tokens, ocultamiento de docs en `MUCHI_ENV=production`, `extra="forbid"`, rechazos `400` (`SearchInvalid`), validación de IDs de ruta, búsqueda en BFF y contratos/origen/espera en `/mcp/` vía [bff_check.py](../tools/qa/bff_check.py) |
 
 Ejecución completa desde la raíz del repositorio vía [tools/qa/run.py](../tools/qa/run.py):
 
