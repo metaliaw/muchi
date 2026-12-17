@@ -22,15 +22,16 @@ def _load_backend_dotenv():
     return values
 
 
-def load_config():
+def load_config(require_token=True):
     dotenv = _load_backend_dotenv()
     base = (os.environ.get("MUCHI_API_URL") or dotenv.get("MUCHI_API_URL") or "http://127.0.0.1:8080/v1").rstrip("/")
+    bff_base = (os.environ.get("MUCHI_BFF_URL") or dotenv.get("MUCHI_BFF_URL") or "https://muchi-507614.web.app").rstrip("/")
     token = (os.environ.get("MUCHI_API_TOKEN") or dotenv.get("MUCHI_API_TOKEN") or "").strip()
     admin_token = (os.environ.get("MUCHI_ADMIN_TOKEN") or dotenv.get("MUCHI_ADMIN_TOKEN") or "").strip()
-    if not token:
+    if require_token and not token:
         print("FATAL: MUCHI_API_TOKEN missing (set env var or backend/.env)", file=sys.stderr)
         sys.exit(2)
-    return base, token, admin_token
+    return base, bff_base, token, admin_token
 
 
 def parse_json(raw):
