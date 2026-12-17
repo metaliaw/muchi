@@ -81,6 +81,7 @@ paths:
         schema: {type: string}
     post:
       summary: Forget the cached published inventory of a store
+      description: Operational endpoint guarded by the dedicated admin bearer token (`MUCHI_ADMIN_TOKEN`), separate from ordinary client caller tokens.
       parameters:
         - name: list
           in: query

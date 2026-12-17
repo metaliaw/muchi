@@ -26,7 +26,7 @@ type Operations struct {
 func BuildOperations(runtime Runtime, settings config.Config, logger *slog.Logger) Operations {
 	api := handler.Handler{
 		Searches: runtime.Service, Health: runtime.Vault, Token: settings.APIToken,
-		Logger: logger, SupportedGames: runtime.SupportedGames, Stores: runtime.Stores,
+		AdminToken: settings.AdminToken, Logger: logger, SupportedGames: runtime.SupportedGames, Stores: runtime.Stores,
 		Inventories: runtime.Inventories, OrderWebhook: commerce.OrderWebhook{},
 		HealthCheckTimeout: settings.HealthCheckTimeout,
 		OrderWebhookSecret: settings.OrderWebhookSecret,

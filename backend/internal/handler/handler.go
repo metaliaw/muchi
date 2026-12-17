@@ -17,13 +17,16 @@ import (
 )
 
 type Handler struct {
-	Searches           search.Service
-	Health             search.HealthStore
-	Inventories        InventoryShelf
-	OrderWebhook       OrderWebhookParser
-	SupportedGames     []model.GameSupport
-	Stores             []model.ListedStore
-	Token              string
+	Searches       search.Service
+	Health         search.HealthStore
+	Inventories    InventoryShelf
+	OrderWebhook   OrderWebhookParser
+	SupportedGames []model.GameSupport
+	Stores         []model.ListedStore
+	Token          string
+	// AdminToken Guards operational Routes such as Inventory Cache Refreshes.
+	// Empty Refuses every Call, keeping caller Tokens out of admin Operations.
+	AdminToken         string
 	Logger             *slog.Logger
 	HealthCheckTimeout time.Duration
 	// OrderWebhookSecret Verifies a Store Order Webhook's own Signature.
@@ -61,16 +64,24 @@ func (a Handler) BuildHandler() http.Handler {
 	a.registerCardRoutes(mux)
 	a.registerInventoryRoutes(mux)
 	a.registerOrderWebhookRoutes(mux)
-	return a.identifyRequest(a.recoverPanic(mux))
+	return hardenHeaders(a.identifyRequest(a.recoverPanic(mux)))
 }
 
 func (a Handler) authenticate(next http.Handler) http.Handler {
+	return a.authenticateToken(a.Token, next)
+}
+
+func (a Handler) authenticateAdmin(next http.Handler) http.Handler {
+	return a.authenticateToken(a.AdminToken, next)
+}
+
+func (a Handler) authenticateToken(expected string, next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		value := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-		sameLength := len(value) == len(a.Token)
-		sameToken := subtle.ConstantTimeCompare([]byte(value), []byte(a.Token)) == 1
+		sameLength := len(value) == len(expected)
+		sameToken := subtle.ConstantTimeCompare([]byte(value), []byte(expected)) == 1
 		valid := sameLength && sameToken
-		if !valid || a.Token == "" {
+		if !valid || expected == "" {
 			a.reportDescription(w, r, errUnauthorized, nil)
 			return
 		}
@@ -78,16 +89,42 @@ func (a Handler) authenticate(next http.Handler) http.Handler {
 	})
 }
 
+func hardenHeaders(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		header := w.Header()
+		header.Set("X-Content-Type-Options", "nosniff")
+		header.Set("X-Frame-Options", "DENY")
+		header.Set("Cache-Control", "no-store")
+		header.Set("Referrer-Policy", "no-referrer")
+		next.ServeHTTP(w, r)
+	})
+}
+
 func (a Handler) identifyRequest(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		id := r.Header.Get("X-Request-ID")
-		if id == "" || len(id) > 128 {
+		if !validRequestID(id) {
 			id = fmt.Sprintf("req_%d", time.Now().UnixNano())
 		}
 		w.Header().Set("X-Request-ID", id)
 		ctx := context.WithValue(r.Context(), requestIDKey, id)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
+}
+
+func validRequestID(id string) bool {
+	if id == "" || len(id) > 128 {
+		return false
+	}
+	for index := range len(id) {
+		ch := id[index]
+		allowed := (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+			(ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.' || ch == ':'
+		if !allowed {
+			return false
+		}
+	}
+	return true
 }
 
 func (a Handler) recoverPanic(next http.Handler) http.Handler {

@@ -12,6 +12,7 @@ import (
 type Config struct {
 	Address                 string
 	APIToken                string
+	AdminToken              string
 	StoresPath              string
 	WorkerID                string
 	LeaseDuration           time.Duration
@@ -58,6 +59,7 @@ func LoadConfig() (Config, error) {
 	config := Config{
 		Address:                 readValueOr("MUCHI_API_ADDRESS", ":8080"),
 		APIToken:                os.Getenv("MUCHI_API_TOKEN"),
+		AdminToken:              os.Getenv("MUCHI_ADMIN_TOKEN"),
 		StoresPath:              readValueOr("MUCHI_STORES_CONFIG", "config/stores.yaml"),
 		WorkerID:                readValueOr("MUCHI_WORKER_ID", readHostname()),
 		LeaseDuration:           readSecondsOr("MUCHI_LEASE_SECONDS", 60),

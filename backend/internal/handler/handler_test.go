@@ -509,7 +509,7 @@ func (s *fakeShelf) RefreshStoreLists(_ context.Context, store, list string) (in
 
 func refreshInventory(handler Handler, target string) *httptest.ResponseRecorder {
 	request := httptest.NewRequest(http.MethodPost, target, nil)
-	request.Header.Set("Authorization", "Bearer secret")
+	request.Header.Set("Authorization", "Bearer admin-secret")
 	response := httptest.NewRecorder()
 	handler.BuildHandler().ServeHTTP(response, request)
 	return response
@@ -517,7 +517,7 @@ func refreshInventory(handler Handler, target string) *httptest.ResponseRecorder
 
 func TestRefreshStoreInventory(t *testing.T) {
 	shelf := &fakeShelf{}
-	response := refreshInventory(Handler{Token: "secret", Inventories: shelf}, "/v1/stores/el-wombat-rabioso-tcg/inventory/refresh?list=Negro")
+	response := refreshInventory(Handler{Token: "secret", AdminToken: "admin-secret", Inventories: shelf}, "/v1/stores/el-wombat-rabioso-tcg/inventory/refresh?list=Negro")
 
 	if response.Code != http.StatusOK || response.Body.String() != `{"store_id":"el-wombat-rabioso-tcg","list":"Negro","refreshed":2}`+"\n" {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
@@ -529,10 +529,23 @@ func TestRefreshStoreInventory(t *testing.T) {
 
 func TestRefreshUnknownStoreAnswersNotFound(t *testing.T) {
 	shelf := &fakeShelf{err: model.ErrNoList}
-	response := refreshInventory(Handler{Token: "secret", Inventories: shelf}, "/v1/stores/la-cripta/inventory/refresh")
+	response := refreshInventory(Handler{Token: "secret", AdminToken: "admin-secret", Inventories: shelf}, "/v1/stores/la-cripta/inventory/refresh")
 
 	if response.Code != http.StatusNotFound {
 		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+	}
+}
+
+func TestRefreshStoreInventoryRejectsOrdinaryCallerToken(t *testing.T) {
+	shelf := &fakeShelf{}
+	request := httptest.NewRequest(http.MethodPost, "/v1/stores/la-cripta/inventory/refresh", nil)
+	request.Header.Set("Authorization", "Bearer secret")
+	response := httptest.NewRecorder()
+
+	Handler{Token: "secret", AdminToken: "admin-secret", Inventories: shelf}.BuildHandler().ServeHTTP(response, request)
+
+	if response.Code != http.StatusUnauthorized || shelf.store != "" {
+		t.Fatalf("status=%d store=%q body=%s", response.Code, shelf.store, response.Body.String())
 	}
 }
 
@@ -849,3 +862,30 @@ func TestInvalidSearchIDReturnsBadRequestBeforeTouchingStore(t *testing.T) {
 	}
 }
 
+func TestSecurityHeadersAndRequestIDSanitization(t *testing.T) {
+	h := Handler{Token: "secret"}
+	request := httptest.NewRequest(http.MethodGet, "/v1/supported-games", nil)
+	request.Header.Set("Authorization", "Bearer secret")
+	request.Header.Set("X-Request-ID", "<script>alert(1)</script>")
+	response := httptest.NewRecorder()
+
+	h.BuildHandler().ServeHTTP(response, request)
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+	}
+	for header, want := range map[string]string{
+		"X-Content-Type-Options": "nosniff",
+		"X-Frame-Options":        "DENY",
+		"Cache-Control":          "no-store",
+		"Referrer-Policy":        "no-referrer",
+	} {
+		if got := response.Header().Get(header); got != want {
+			t.Fatalf("header %s = %q, want %q", header, got, want)
+		}
+	}
+	gotID := response.Header().Get("X-Request-ID")
+	if !strings.HasPrefix(gotID, "req_") || strings.Contains(gotID, "<script>") {
+		t.Fatalf("unsafe X-Request-ID reflected: %q", gotID)
+	}
+}

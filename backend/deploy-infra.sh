@@ -50,6 +50,18 @@ if [ "$existing" != "$WEBHOOK_SECRET_NAME" ]; then
 fi
 cloud secrets add-iam-policy-binding "$WEBHOOK_SECRET_NAME" --member="serviceAccount:$API_EMAIL" \
 	--role=roles/secretmanager.secretAccessor --condition=None --format=none
+ADMIN_SECRET_NAME=${ADMIN_TOKEN%:*}
+case "$ADMIN_SECRET_NAME" in '' | *[!a-zA-Z0-9_-]*) fail_deploy 'Nombre del Secreto Admin Inválido.' ;; esac
+existing=$(cloud secrets list --filter="name:$ADMIN_SECRET_NAME" --format='value(name.basename())')
+if [ "$existing" != "$ADMIN_SECRET_NAME" ]; then
+	cloud secrets create "$ADMIN_SECRET_NAME" --replication-policy=automatic
+	if ! "$DRY_RUN"; then
+		head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n' |
+			gcloud secrets versions add "$ADMIN_SECRET_NAME" --data-file=- --project="$PROJECT" --quiet --format=none
+	fi
+fi
+cloud secrets add-iam-policy-binding "$ADMIN_SECRET_NAME" --member="serviceAccount:$API_EMAIL" \
+	--role=roles/secretmanager.secretAccessor --condition=None --format=none
 cloud iam service-accounts add-iam-policy-binding "$TASK_EMAIL" --member="serviceAccount:$API_EMAIL" \
 	--role=roles/iam.serviceAccountUser --condition=None --format=none
 agent=$(cloud beta services identity create --service=cloudtasks.googleapis.com --format='value(email)')

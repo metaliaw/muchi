@@ -9,7 +9,7 @@ import (
 
 func (a Handler) registerInventoryRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /v1/stores", a.authenticate(http.HandlerFunc(a.listStores)))
-	mux.Handle("POST /v1/stores/{store_id}/inventory/refresh", a.authenticate(http.HandlerFunc(a.refreshStoreInventory)))
+	mux.Handle("POST /v1/stores/{store_id}/inventory/refresh", a.authenticateAdmin(http.HandlerFunc(a.refreshStoreInventory)))
 }
 
 // listStores Answers which Stores Feed the Offers and where each one Stands.
