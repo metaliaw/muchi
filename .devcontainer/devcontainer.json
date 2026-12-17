@@ -1,33 +1,48 @@
 {
-  "name": "Python 3",
-  // Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
+  "name": "MUCHI",
   "image": "mcr.microsoft.com/devcontainers/python:1-3.11-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/go:1": {
+      "version": "1.26"
+    },
+    "ghcr.io/devcontainers/features/node:2.1.2": {
+      "version": "22"
+    }
+  },
   "customizations": {
     "codespaces": {
       "openFiles": [
         "README.md",
-        "app.py"
+        "AGENTS.md"
       ]
     },
     "vscode": {
       "settings": {},
       "extensions": [
+        "golang.go",
         "ms-python.python",
         "ms-python.vscode-pylance"
       ]
     }
   },
-  "updateContentCommand": "[ -f packages.txt ] && sudo apt update && sudo apt upgrade -y && sudo xargs apt install -y <packages.txt; [ -f requirements.txt ] && pip3 install --user -r requirements.txt; pip3 install --user -r requirements-web.txt; echo '✅ Packages installed and Requirements met'",
-  "postAttachCommand": {
-    "server": "cd bff && uvicorn server.main:app --reload --port 8000"
-  },
+  "updateContentCommand": "[ -f bff/requirements-dev.txt ] && pip3 install --user -r bff/requirements-dev.txt; [ -f frontend/package.json ] && npm --prefix frontend ci; (cd backend && go mod download); echo '✅ MUCHI dev dependencies ready'",
   "portsAttributes": {
-    "8501": {
-      "label": "Application",
+    "5174": {
+      "label": "MUCHI Web (Vite)",
       "onAutoForward": "openPreview"
+    },
+    "8000": {
+      "label": "MUCHI BFF",
+      "onAutoForward": "notify"
+    },
+    "8080": {
+      "label": "MUCHI API (Go)",
+      "onAutoForward": "notify"
     }
   },
   "forwardPorts": [
-    8501
+    5174,
+    8000,
+    8080
   ]
 }
