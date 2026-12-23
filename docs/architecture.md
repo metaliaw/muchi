@@ -91,6 +91,10 @@ initial state, then combines state and result pages during polling. The
 idempotency key makes an uncertain create retry safe; the API owns worker
 idempotency and queue behavior.
 
+Each offer can also carry a reference to Card Kingdom. The API adds the price when
+the offer leaves it, and the presenter turns it into the
+[store dollar](store-dollar.md) once, so the web view and the MCP agree.
+
 ## BFF Entry Points
 
 Each public route has its own explanation of its purpose, input and boundary

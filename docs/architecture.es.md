@@ -95,6 +95,11 @@ inicial y luego combina estado y páginas de resultados durante el sondeo. La
 clave de idempotencia permite reintentar una creación incierta; la API posee
 la idempotencia de los workers y el comportamiento de la cola.
 
+Cada oferta también puede llevar una referencia a Card Kingdom. La API agrega el
+precio cuando la oferta sale de ella, y el presentador lo convierte una sola vez
+en el [dólar de la tienda](store-dollar.es.md), así que la vista web y el MCP
+coinciden.
+
 ## Entrypoints del BFF
 
 Cada ruta pública tiene su propia explicación de propósito, entrada y frontera

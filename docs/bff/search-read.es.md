@@ -19,5 +19,11 @@ rechazo técnico ni volver a consultar. El estado puede incluir `expires_at`;
 cuando la API lo informa, el navegador descarta una búsqueda vencida antes de
 pedir sus resultados.
 
+Cada fila de oferta trae además el [dólar de la tienda](../store-dollar.es.md): `ck_usd`,
+`ck_date`, `store_dollar` y `store_dollar_level`. El presentador los calcula una sola
+vez, contra el MUCHI Dólar leído de la configuración en cada respuesta, así que el
+navegador y el MCP coinciden. Los cuatro son `null` a la vez cuando no hay un precio
+de Card Kingdom seguro.
+
 La ruta está implementada por [`read_search`](../../bff/server/main.py) y
 [`presenter.py`](../../bff/server/presenter.py).
