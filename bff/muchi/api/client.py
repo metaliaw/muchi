@@ -76,6 +76,7 @@ def build_offer(row: dict) -> SearchOffer:
         offer_id=str(row.get("id") or ""),
         stock_quantity=read_quantity(row),
         image=row.get("image") or "",
+        ck_usd=str(row.get("ck_usd") or ""), ck_date=str(row.get("ck_date") or ""),
         suspicious_reason=row.get("suspicious_reason") or "",
         metadata={str(key): str(value) for key, value in (row.get("metadata") or {}).items()},
     )

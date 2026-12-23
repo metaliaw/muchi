@@ -215,6 +215,32 @@ def test_mcp_wait_seconds_polls_until_done_and_emits_progress(mcp_client):
     assert [offer["store"] for offer in payload["offers"]] == ["Barata", "Cara"]
 
 
+def test_mcp_offers_carry_the_store_dollar(mcp_client):
+    http, fake = mcp_client
+    fake.items = (SearchItem(
+        name="Sol Ring", quantity=1, status="found", sequence=1,
+        offers=(
+            build_offer(store="Cara", amount=Decimal("5000"), offer_id="a",
+                        ck_usd="4.00", ck_date="2026-12-23"),
+            build_offer(store="Barata", amount=Decimal("3600"), offer_id="b", ck_usd="4.00"),
+            build_offer(store="Sin dato", amount=Decimal("1500"), offer_id="c"),
+        ),
+    ),)
+    res, events = mcp_call(
+        http, "tools/call",
+        {"name": "get_search_results", "arguments": {"search_id": "search-mcp-1", "wait_seconds": 0}},
+        req_id=9,
+    )
+    assert res.status_code == 200
+    payload = json.loads(events[-1]["result"]["content"][0]["text"])
+    rows = {offer["offer_id"]: offer for offer in payload["offers"]}
+    assert (rows["a"]["ck_usd"], rows["a"]["ck_date"], rows["a"]["store_dollar"],
+            rows["a"]["store_dollar_level"]) == ("4.00", "2026-12-23", 1250, "above")
+    assert (rows["b"]["store_dollar"], rows["b"]["store_dollar_level"]) == (900, "below")
+    assert (rows["c"]["ck_usd"], rows["c"]["store_dollar"], rows["c"]["store_dollar_level"]) == (
+        None, None, None)
+
+
 def test_mcp_wait_timeout_returns_partial_state_without_error(mcp_client, monkeypatch):
     http, fake = mcp_client
     fake.states = [SearchState("search-mcp-1", "running", 10, 3, 2, 0, "Sol Ring", "magic")]
