@@ -279,6 +279,10 @@ def test_mcp_rejects_invalid_inputs_and_400_without_5xx(mcp_client, monkeypatch)
         ("get_search_results", {"search_id": "x" * 129, "wait_seconds": 0}),
         ("get_search_results", {"search_id": "search-mcp-1", "after": -1, "wait_seconds": 0}),
         ("get_search_results", {"search_id": "search-mcp-1", "wait_seconds": -1}),
+        ("get_search_results", {"search_id": "search-mcp-1", "wait_seconds": 0, "limit": 0}),
+        ("get_search_results", {"search_id": "search-mcp-1", "wait_seconds": 0, "limit": 201}),
+        ("get_search_results", {"search_id": "search-mcp-1", "wait_seconds": 0, "max_store_dollar": 0}),
+        ("get_search_results", {"search_id": "search-mcp-1", "wait_seconds": 0, "sort_by": "dollar_sideways"}),
     ]
     for req_id, (tool_name, args) in enumerate(bad_cases, start=10):
         res, events = mcp_call(
@@ -303,3 +307,99 @@ def test_mcp_rejects_invalid_inputs_and_400_without_5xx(mcp_client, monkeypatch)
     )
     assert res.status_code == 200
     assert events[-1]["result"]["isError"] is True
+
+
+def read_results(http, req_id, **arguments) -> dict:
+    arguments = {"search_id": "search-mcp-1", "wait_seconds": 0, **arguments}
+    res, events = mcp_call(http, "tools/call",
+                           {"name": "get_search_results", "arguments": arguments}, req_id=req_id)
+    assert res.status_code == 200 and events[-1]["result"]["isError"] is False
+    return json.loads(events[-1]["result"]["content"][0]["text"])
+
+
+@pytest.fixture
+def dollar_client(mcp_client):
+    """Cuatro ofertas de Sol Ring: dos comparables, una jugada y una sin dato de CK."""
+    http, fake = mcp_client
+    fake.items = (SearchItem(
+        name="Sol Ring", quantity=1, status="found", sequence=1,
+        offers=(
+            build_offer(store="Cara", amount=Decimal("5000"), offer_id="a", ck_usd="4.00"),
+            build_offer(store="Barata", amount=Decimal("3600"), offer_id="b", ck_usd="4.00"),
+            build_offer(store="Jugada", amount=Decimal("2000"), offer_id="d", ck_usd="4.00",
+                        variant="MP Inglés"),
+            build_offer(store="Sin dato", amount=Decimal("1500"), offer_id="c",
+                        stock_status="unavailable"),
+        ),
+    ),)
+    return http
+
+
+def ids(payload) -> list[str]:
+    return [offer["offer_id"] for offer in payload["offers"]]
+
+
+def test_mcp_sorts_by_the_store_dollar_with_the_unknown_last(dollar_client):
+    # a=1250, b=900, d=500 (jugada), c sin dato.
+    assert ids(read_results(dollar_client, 20, sort_by="dollar_asc")) == ["d", "b", "a", "c"]
+    assert ids(read_results(dollar_client, 21, sort_by="dollar_desc")) == ["a", "b", "d", "c"]
+
+
+def test_mcp_filters_only_comparable_offers(dollar_client):
+    # La jugada compara una copia que Card Kingdom no vende; la sin dato no compara nada.
+    assert sorted(ids(read_results(dollar_client, 22, comparable_only=True))) == ["a", "b"]
+
+
+def test_mcp_filters_by_the_highest_store_dollar(dollar_client):
+    assert sorted(ids(read_results(dollar_client, 23, max_store_dollar=1000))) == ["b", "d"]
+
+
+def test_mcp_filters_offers_in_stock(dollar_client):
+    assert "c" not in ids(read_results(dollar_client, 24, in_stock=True))
+    assert "c" in ids(read_results(dollar_client, 25))
+
+
+def test_mcp_answers_compact_rows_unless_the_full_ones_are_asked_for(dollar_client):
+    compact = read_results(dollar_client, 26)["offers"][0]
+    assert {"store", "price_clp", "url", "ck_usd", "store_dollar", "store_dollar_caveat",
+            "treatment", "stock_status", "card_label", "offer_id"} <= set(compact)
+    assert not {"image", "pills", "metadata", "locations", "action"} & set(compact)
+    full = read_results(dollar_client, 27, compact=False)["offers"][0]
+    assert {"image", "pills", "metadata", "locations"} <= set(full)
+
+
+def test_mcp_caps_the_offers_of_each_card_and_says_so(dollar_client):
+    capped = read_results(dollar_client, 28, limit=2, sort_by="dollar_asc")
+    assert ids(capped) == ["d", "b"]
+    assert capped["summary"]["offers"] == 4
+    assert capped["summary"]["returned"] == 2
+    assert capped["summary"]["truncated"] is True
+    whole = read_results(dollar_client, 29)
+    assert whole["summary"]["returned"] == 4 and whole["summary"]["truncated"] is False
+
+
+def test_mcp_summary_answers_the_store_dollar_question(dollar_client):
+    summary = read_results(dollar_client, 30)["summary"]
+    # Solo cuentan las comparables: a=1250 y b=900.
+    assert summary["comparable_offers"] == 2
+    assert summary["store_dollar_median"] == 1075
+    assert summary["offers_without_ck"] == 1
+    best = summary["best_store_dollar"]
+    assert (best["offer_id"], best["store"], best["store_dollar"], best["amount"]) == (
+        "b", "Barata", 900, "3600")
+    assert best["url"] == "https://tienda.cl/sol-ring"
+
+
+def test_mcp_summary_has_no_store_dollar_when_nothing_compares(mcp_client):
+    http, fake = mcp_client
+    summary = read_results(http, 31)["summary"]
+    assert summary["comparable_offers"] == 0
+    assert summary["store_dollar_median"] is None and summary["best_store_dollar"] is None
+    assert summary["offers_without_ck"] == 2
+
+
+def test_mcp_summary_follows_the_filters(dollar_client):
+    summary = read_results(dollar_client, 32, max_store_dollar=1000)["summary"]
+    assert summary["offers"] == 2
+    assert summary["comparable_offers"] == 1
+    assert summary["best_store_dollar"]["offer_id"] == "b"

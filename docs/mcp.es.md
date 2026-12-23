@@ -202,14 +202,21 @@ Espera de forma acotada si la búsqueda sigue activa y devuelve el estado actual
 | `search_id` | texto | — | Identificador devuelto por `search_cards` (validado con `is_valid_resource_id`). |
 | `after` | entero | `0` | Cursor de paginación (`>= 0`); `0` para la primera página. |
 | `match` | `"exact"` \| `"includes"` | `"exact"` | Debe coincidir con el modo usado al crear la búsqueda. |
-| `sort_by` | `"price_asc"` \| `"price_desc"` | `"price_asc"` | Orden por `price_clp` dentro de cada tipo de carta (`card_type`); ofertas sin conversión CLP quedan al final. |
+| `sort_by` | `"price_asc"` \| `"price_desc"` \| `"dollar_asc"` \| `"dollar_desc"` | `"price_asc"` | Orden dentro de cada tipo de carta (`card_type`) por `price_clp` o por `store_dollar` (`dollar_asc` pone primero la oferta más cercana al precio de Card Kingdom). Las ofertas sin ese valor quedan al final. |
+| `comparable_only` | booleano | `false` | Deja solo ofertas con dólar de tienda que comparan la misma copia que Card Kingdom (sin `store_dollar_caveat`). |
+| `max_store_dollar` | entero | — | Deja solo ofertas con `store_dollar` igual o menor a este valor (`> 0`). Las que no tienen dólar de tienda se descartan. |
+| `in_stock` | booleano | `false` | Deja solo ofertas con stock disponible. |
+| `compact` | booleano | `true` | Las filas traen solo lo que decide una compra (ver abajo). Con `false`, las filas son las completas que dibuja la web. |
+| `limit` | entero | `20` | Máximo de ofertas por `card_type` (`1–200`), después de filtrar y ordenar. `summary.truncated` dice si calzaron más. |
 | `wait_seconds` | entero | `15` | Segundos máximos (`0–30` s) que el servidor espera si `state.done` es `false`. |
 
 **Paginación y cruce**:
 - Cada oferta incluye `item_position` para relacionarla con su entrada en `items`, además de tienda, precio original, `price_clp`, stock, URL y alertas de precio sospechoso.
 - Las ofertas de Magic en CLP también pueden traer el [dólar de la tienda](store-dollar.es.md): `ck_usd` (precio de Card Kingdom para la misma impresión y acabado), `ck_date` (el día de ese dato), `store_dollar` (pesos por dólar de Card Kingdom que aplica la tienda) y `store_dollar_level` (`"above"`, `"below"` o `"equal"` frente al MUCHI Dólar vigente). Los cuatro primeros son `null` a la vez cuando MUCHI no tiene un precio de Card Kingdom seguro. `store_dollar_caveat` agrega `"condition"`, `"language"` o `"both"` cuando la copia no es casi nueva o no está en inglés (el precio de Card Kingdom es de una copia casi nueva en inglés), así que el dólar real de la tienda es mayor que `store_dollar`; es `null` cuando la copia compara lo mismo.
+- Primero se filtra, después se ordena y al final se aplica `limit`. Una fila compacta conserva `offer_id`, `card_label`, `card_type`, `item_position`, `best`, `store`, `amount`, `currency`, `price_clp`, `url`, `treatment`, `language`, `edition`, `finish`, `stock_status`, `stock_quantity` y los cinco campos de Card Kingdom; `image`, `pills`, `metadata`, `locations` y el resto son de la vista web.
+- `summary` sigue los filtros y responde la pregunta del dólar de tienda sin leer cada fila: `offers` y `stores` (lo que calzó), `lowest_clp`, `returned` y `truncated` (lo que dejó `limit`), `comparable_offers` (las que tienen dólar de tienda y ninguna salvedad), `store_dollar_median` y `best_store_dollar` (la comparable más baja: `offer_id`, `store`, `card_label`, `store_dollar`, `amount`, `currency`, `url`; ambos `null` si nada compara) y `offers_without_ck` (las que no tienen precio de Card Kingdom).
 - Si `has_more` es `true`, pide la página siguiente pasando el `cursor` devuelto en `after` (con `wait_seconds: 0`, ya que la búsqueda terminó).
-- MCP nunca recibe ubicación geográfica del usuario: ordena por precio, no por cercanía.
+- MCP nunca recibe ubicación geográfica del usuario: ordena por precio o por dólar de tienda, no por cercanía.
 
 ---
 
