@@ -154,9 +154,27 @@ class SpeakLocale:
             words.reset_locale(token)
 
 
+class McpWithoutSlash:
+    """Atiende `/mcp` igual que `/mcp/`, sin redirigir.
+
+    El Mount solo reconoce `/mcp/`, y la Ruta comodín de la Página cae en un 405
+    para un POST a `/mcp`. Los Clientes MCP configuran la URL sin la Barra final
+    y muchos no siguen un 307 en un POST, así que se reescribe la Ruta aquí.
+    """
+
+    def __init__(self, inner):
+        self.inner = inner
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope.get("path") == "/mcp":
+            scope = {**scope, "path": "/mcp/", "raw_path": b"/mcp/"}
+        await self.inner(scope, receive, send)
+
+
 app.add_middleware(SpeakLocale)
 app.add_middleware(SpikeArrestMiddleware)
 app.add_middleware(SecurityHeaders)
+app.add_middleware(McpWithoutSlash)
 
 
 class SearchRequest(BaseModel):

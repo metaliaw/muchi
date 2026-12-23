@@ -68,14 +68,21 @@ def parse_mcp_events(raw: str) -> list[dict]:
     return messages
 
 
-def mcp_call(http: TestClient, method: str, params: dict | None = None, req_id: int = 1, headers: dict | None = None):
+def mcp_call(
+    http: TestClient,
+    method: str,
+    params: dict | None = None,
+    req_id: int = 1,
+    headers: dict | None = None,
+    path: str = "/mcp/",
+):
     req_headers = {"Accept": "application/json, text/event-stream"}
     if headers:
         req_headers.update(headers)
     body = {"jsonrpc": "2.0", "id": req_id, "method": method}
     if params is not None:
         body["params"] = params
-    response = http.post("/mcp/", headers=req_headers, json=body)
+    response = http.post(path, headers=req_headers, json=body, follow_redirects=False)
     events = parse_mcp_events(response.text) if response.status_code == 200 else []
     return response, events
 
@@ -128,6 +135,17 @@ def test_mcp_initialize_and_tools_list(mcp_client):
         props = tool["inputSchema"]["properties"]
         assert "wait_seconds" in props
         assert "ctx" not in props
+
+
+@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
+def test_mcp_answers_with_and_without_trailing_slash(mcp_client, path):
+    http, _ = mcp_client
+    res, events = mcp_call(http, "tools/list", {}, path=path)
+    assert res.status_code == 200
+    assert {tool["name"] for tool in events[-1]["result"]["tools"]} == {
+        "search_cards",
+        "get_search_results",
+    }
 
 
 def test_mcp_transport_security_blocks_foreign_host_and_origin(mcp_client):
