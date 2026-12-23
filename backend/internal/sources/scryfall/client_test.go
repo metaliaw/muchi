@@ -38,7 +38,7 @@ func TestScryfallReturnsArt(t *testing.T) {
 
 func TestScryfallListsPrintImages(t *testing.T) {
 	fetcher := &fakeFetcher{replies: [][]byte{
-		[]byte(`{"data":[{"set":"C21","collector_number":"263","image_uris":{"normal":"https://cards.scryfall.io/c21-263.jpg"}},{"set":"C21","collector_number":"264","image_uris":{"normal":"https://cards.scryfall.io/c21-264.jpg"}}]}`),
+		[]byte(`{"data":[{"id":"id-263","set":"C21","collector_number":"263","image_uris":{"normal":"https://cards.scryfall.io/c21-263.jpg"}},{"id":"id-264","set":"C21","collector_number":"264","image_uris":{"normal":"https://cards.scryfall.io/c21-264.jpg"}}]}`),
 	}}
 	provider := Client{Fetcher: fetcher}
 
@@ -46,6 +46,9 @@ func TestScryfallListsPrintImages(t *testing.T) {
 
 	if err != nil || len(prints) != 2 {
 		t.Fatalf("CardPrints() prints=%#v err=%v", prints, err)
+	}
+	if prints[0].ScryfallID != "id-263" || prints[1].ScryfallID != "id-264" {
+		t.Fatalf("scryfall ids=%q and %q", prints[0].ScryfallID, prints[1].ScryfallID)
 	}
 	if prints[0].Edition != "c21" || prints[0].CollectorNumber != "263" || prints[0].Image != "https://cards.scryfall.io/c21-263.jpg" {
 		t.Fatalf("first print=%#v", prints[0])
@@ -172,5 +175,32 @@ func TestScryfallCardMetadataMaps404ToCardNotFound(t *testing.T) {
 		if !errors.Is(err, model.ErrCardNotFound) {
 			t.Fatalf("CardMetadata(%+v) err=%v, want ErrCardNotFound", req, err)
 		}
+	}
+}
+
+// TestScryfallListsEveryPageOfPrints A card with more than one page of prints must
+// be read whole: the Card Kingdom price is only attached when the print is certain,
+// and a missing page can make an ambiguous edition look certain.
+func TestScryfallListsEveryPageOfPrints(t *testing.T) {
+	fetcher := &fakeFetcher{replies: [][]byte{
+		[]byte(`{"has_more":true,"data":[{"id":"id-1","set":"C21","collector_number":"1","image_uris":{"normal":"https://cards.scryfall.io/1.jpg"}}]}`),
+		[]byte(`{"has_more":false,"data":[{"id":"id-2","set":"C21","collector_number":"2","image_uris":{"normal":"https://cards.scryfall.io/2.jpg"}}]}`),
+	}}
+	prints, err := Client{Fetcher: fetcher}.CardPrints(context.Background(), "Sol Ring")
+	if err != nil || len(prints) != 2 || prints[1].ScryfallID != "id-2" {
+		t.Fatalf("CardPrints() prints=%#v err=%v", prints, err)
+	}
+	if len(fetcher.targets) != 2 || !strings.Contains(fetcher.targets[1], "page=2") {
+		t.Fatalf("targets=%q", fetcher.targets)
+	}
+}
+
+func TestScryfallPrintsFailWhenALaterPageIsMissing(t *testing.T) {
+	fetcher := &fakeFetcher{replies: [][]byte{
+		[]byte(`{"has_more":true,"data":[{"id":"id-1","set":"C21","collector_number":"1","image_uris":{"normal":"https://cards.scryfall.io/1.jpg"}}]}`),
+		[]byte(`not json`),
+	}}
+	if prints, err := (Client{Fetcher: fetcher}).CardPrints(context.Background(), "Sol Ring"); err == nil {
+		t.Fatalf("prints=%#v, want an error: half a list can make a print look certain", prints)
 	}
 }

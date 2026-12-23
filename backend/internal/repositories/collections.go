@@ -19,6 +19,10 @@ type Collections struct {
 	SourceHealth Repository[model.SourceHealth]
 	Traffic      Repository[Lease]
 	Health       Repository[Ping]
+	// CKShards keeps Card Kingdom prices by Scryfall id prefix; CKMeta says which
+	// day of data they hold.
+	CKShards Repository[model.CKShard]
+	CKMeta   Repository[model.CKMeta]
 }
 
 // Database Opens the Collections and Runs Work across them in one Transaction:

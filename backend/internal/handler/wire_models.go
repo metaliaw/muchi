@@ -24,6 +24,11 @@ type offerDTO struct {
 	Suspicious       bool              `json:"suspicious"`
 	SuspiciousReason string            `json:"suspicious_reason,omitempty"`
 	Metadata         map[string]string `json:"metadata,omitempty"`
+	// CKUSD is the Card Kingdom price of the same print and finish, such as
+	// "3.99", and CKDate the day of that data; Moxfield lists carry no date.
+	// Both are added when the offer leaves the API, never stored with it.
+	CKUSD  string `json:"ck_usd,omitempty"`
+	CKDate string `json:"ck_date,omitempty"`
 }
 
 type stockReadingDTO struct {

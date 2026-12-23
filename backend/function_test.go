@@ -36,6 +36,82 @@ func (v *entryVault) ReleaseExpiredOrders(_ context.Context, age time.Duration, 
 	return 4, v.failure
 }
 
+type ckSource struct {
+	table map[string]model.CKPrices
+	date  string
+	err   error
+}
+
+func (s ckSource) FetchCKTable(context.Context) (map[string]model.CKPrices, string, error) {
+	return s.table, s.date, s.err
+}
+
+type ckSnapshot struct {
+	calls int
+	table map[string]model.CKPrices
+	date  string
+}
+
+func (s *ckSnapshot) Replace(_ context.Context, table map[string]model.CKPrices, date string) error {
+	s.calls++
+	s.table, s.date = table, date
+	return nil
+}
+
+func (s *ckSnapshot) Quote(context.Context, string, string) (model.CKQuote, bool, error) {
+	return model.CKQuote{}, false, nil
+}
+
+func ckEntry(t *testing.T, runtime application.Runtime) *httptest.ResponseRecorder {
+	t.Helper()
+	previous := ckHost
+	t.Cleanup(func() { ckHost = previous })
+	operations := application.BuildOperations(runtime, config.Config{}, nil)
+	ckHost = &hosting.Loader{Build: func(context.Context) (hosting.Instance, error) {
+		return hosting.Instance{Operations: operations}, nil
+	}}
+	response := httptest.NewRecorder()
+	RefreshCKPrices(response, httptest.NewRequest(http.MethodPost, "/", nil))
+	return response
+}
+
+func TestCKPricesEntryStoresTheSnapshotAndReportsTheCount(t *testing.T) {
+	snapshot := &ckSnapshot{}
+	source := ckSource{table: map[string]model.CKPrices{"ab1": {Normal: 399}, "cd2": {Foil: 1899}}, date: "2026-12-23"}
+	response := ckEntry(t, application.Runtime{Vault: &entryVault{}, CKSource: source, CKPrices: snapshot})
+	if response.Code != http.StatusOK || response.Body.String() != `{"prices":2}` {
+		t.Fatalf("status=%d body=%s", response.Code, response.Body)
+	}
+	if snapshot.calls != 1 || snapshot.date != "2026-12-23" || len(snapshot.table) != 2 {
+		t.Fatalf("snapshot calls=%d date=%q table=%v", snapshot.calls, snapshot.date, snapshot.table)
+	}
+}
+
+func TestCKPricesEntryKeepsThePreviousSnapshotWhenTheDownloadFails(t *testing.T) {
+	snapshot := &ckSnapshot{}
+	source := ckSource{err: errors.New("mtgjson unavailable")}
+	response := ckEntry(t, application.Runtime{Vault: &entryVault{}, CKSource: source, CKPrices: snapshot})
+	if response.Code != http.StatusInternalServerError || snapshot.calls != 0 {
+		t.Fatalf("status=%d calls=%d", response.Code, snapshot.calls)
+	}
+}
+
+func TestCKPricesEntryNeverReplacesTheSnapshotWithAnEmptyTable(t *testing.T) {
+	snapshot := &ckSnapshot{}
+	source := ckSource{table: map[string]model.CKPrices{}, date: "2026-12-23"}
+	response := ckEntry(t, application.Runtime{Vault: &entryVault{}, CKSource: source, CKPrices: snapshot})
+	if response.Code != http.StatusInternalServerError || snapshot.calls != 0 {
+		t.Fatalf("status=%d calls=%d", response.Code, snapshot.calls)
+	}
+}
+
+func TestCKPricesEntryWithoutSourceIsUnavailable(t *testing.T) {
+	response := ckEntry(t, application.Runtime{Vault: &entryVault{}})
+	if response.Code != http.StatusServiceUnavailable {
+		t.Fatalf("status=%d", response.Code)
+	}
+}
+
 type entryQueue struct {
 	application.Dispatcher
 	wakes int

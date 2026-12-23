@@ -58,3 +58,41 @@ func TestEmptyIndexSaysSo(t *testing.T) {
 		t.Fatal("a usable index said it was empty")
 	}
 }
+
+func solRingPrintsWithIDs() []model.CardPrint {
+	prints := solRingPrints()
+	for position := range prints {
+		prints[position].ScryfallID = "sf-" + prints[position].Edition + "-" + prints[position].CollectorNumber
+	}
+	return prints
+}
+
+// TestScryfallIDForOnlyAnswersWhenThePrintIsCertain A wrong Card Kingdom price is
+// worse than none, so the id Answers only for an Edition and Number the print
+// list Confirms, or for an Edition that has one print of the card.
+func TestScryfallIDForOnlyAnswersWhenThePrintIsCertain(t *testing.T) {
+	index := IndexPrints(solRingPrintsWithIDs())
+	for _, test := range []struct{ name, title, want string }{
+		{"exact edition and number", "Sol Ring [C21] #263 ENG", "sf-c21-263"},
+		{"the other print of the same edition", "Sol Ring [C21] #264 ENG", "sf-c21-264"},
+		{"code joined by a dash", "Sol Ring [C14-270] [Near Mint]", "sf-c14-270"},
+		{"edition of a single print", "Sol Ring [SOC] ENG", "sf-soc-1"},
+		{"edition named in words with one print", "Sol Ring [Fallout]", "sf-pip-123"},
+		{"edition with two prints and no number", "Sol Ring [C21] ENG", ""},
+		{"edition with two prints and a number that is not listed", "Sol Ring [C21] #999", ""},
+		{"no edition at all", "Sol Ring — Near Mint", ""},
+		{"condition only", "Sol Ring [Idioma: Español, Estado: NM]", ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			if got := index.ScryfallIDFor(test.title, "Sol Ring"); got != test.want {
+				t.Fatalf("ScryfallIDFor(%q) = %q, want %q", test.title, got, test.want)
+			}
+		})
+	}
+}
+
+func TestScryfallIDForAnEmptyIndexIsEmpty(t *testing.T) {
+	if got := IndexPrints(nil).ScryfallIDFor("Sol Ring [C21] #263", "Sol Ring"); got != "" {
+		t.Fatalf("got %q", got)
+	}
+}

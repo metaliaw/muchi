@@ -92,7 +92,8 @@ func (s OfferService) applyStoreLocations(items []model.Offer) []model.Offer {
 	return items
 }
 
-// applyPrintImages Gives an Offer the Picture of the Printing its Title Names.
+// applyPrints Gives an Offer the Picture of the Printing its Title Names, and
+// the Scryfall id of that print when the title names it for certain.
 // A Store Publishes a Title and a Price, not an Image; the Printing List has
 // the Image and the Title Says which Printing. Only an Offer Arriving without
 // one is Filled: a Source that Sent its own Picture Knows better.
@@ -101,9 +102,14 @@ func (s OfferService) applyStoreLocations(items []model.Offer) []model.Offer {
 // `Bloomburrow` Names both a Set and the Cards in it: filling a Booster Box with
 // the Picture of a Card Printed inside it Looks like an Answer and is a Lie.
 // A Box Wears the Photo its Store Published, or none.
-func (s OfferService) applyPrintImages(ctx context.Context, game model.Game, query model.CardQuery, items []model.Offer) []model.Offer {
+//
+// The id is how the Card Kingdom price finds the print. It is only written for
+// Magic, never over one the source already sent, and stays in the cached offer:
+// the print does not change, the price does and is read later. Only an offer of
+// the queried card gets it: a broad search also returns other cards.
+func (s OfferService) applyPrints(ctx context.Context, game model.Game, query model.CardQuery, items []model.Offer) []model.Offer {
 	library, found := s.PrintsByGame[game]
-	if query.Sealed() || !found || library == nil || !anyImageMissing(items) {
+	if query.Sealed() || !found || library == nil || !(anyImageMissing(items) || (game == model.GameMagic && anyPrintIDMissing(items))) {
 		return items
 	}
 	prints, err := library.CardPrints(ctx, query.Name)
@@ -115,11 +121,29 @@ func (s OfferService) applyPrintImages(ctx context.Context, game model.Game, que
 		return items
 	}
 	for position := range items {
+		title := readOfferTitle(items[position])
 		if items[position].Image == "" {
-			items[position].Image = index.ImageFor(readOfferTitle(items[position]), query.Name)
+			items[position].Image = index.ImageFor(title, query.Name)
+		}
+		if game == model.GameMagic && items[position].Metadata["scryfall_id"] == "" && model.MatchesCard(title, query.Name) {
+			if id := index.ScryfallIDFor(title, query.Name); id != "" {
+				if items[position].Metadata == nil {
+					items[position].Metadata = map[string]string{}
+				}
+				items[position].Metadata["scryfall_id"] = id
+			}
 		}
 	}
 	return items
+}
+
+func anyPrintIDMissing(items []model.Offer) bool {
+	for _, item := range items {
+		if item.Metadata["scryfall_id"] == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // readOfferTitle Prefers the Title the Store Published, because the Edition

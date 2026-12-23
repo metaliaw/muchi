@@ -94,6 +94,6 @@ func (a Handler) findCardOffers(w http.ResponseWriter, r *http.Request) {
 		items = []model.Offer{}
 	}
 	writeJSON(w, http.StatusOK, map[string]any{
-		"name": query.Name, "match": query.Match, "kind": query.Kind, "offers": renderOfferList(items), "faults": renderSourceFaultList(faults),
+		"name": query.Name, "match": query.Match, "kind": query.Kind, "offers": a.renderOffersWithCK(r.Context(), items), "faults": renderSourceFaultList(faults),
 	})
 }

@@ -32,10 +32,12 @@ func (c Client) fetch(ctx context.Context, path string, query url.Values) ([]byt
 }
 
 type cardList struct {
-	Data []scryfallCard `json:"data"`
+	Data    []scryfallCard `json:"data"`
+	HasMore bool           `json:"has_more"`
 }
 
 type scryfallCard struct {
+	ID              string            `json:"id"`
 	Name            string            `json:"name"`
 	PrintedName     string            `json:"printed_name"`
 	Set             string            `json:"set"`

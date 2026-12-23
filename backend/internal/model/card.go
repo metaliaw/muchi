@@ -26,4 +26,6 @@ type CardPrint struct {
 	EditionName     string
 	CollectorNumber string
 	Image           string
+	// ScryfallID names this exact print; the Card Kingdom price is looked up by it.
+	ScryfallID string
 }

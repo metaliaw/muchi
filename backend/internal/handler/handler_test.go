@@ -17,8 +17,9 @@ import (
 )
 
 type fakeStore struct {
-	job  model.Job
-	page model.ResultPage
+	job   model.Job
+	page  model.ResultPage
+	items []model.Item
 }
 
 type fakeMetadata struct{}
@@ -38,7 +39,11 @@ func (s *fakeStore) CreateSearch(_ context.Context, _, _ string, input model.Cre
 func (s *fakeStore) GetSearch(context.Context, string) (model.Job, error) { return s.job, nil }
 func (s *fakeStore) ListResults(_ context.Context, _ string, page model.ResultPage) (model.Result, error) {
 	s.page = page
-	return model.Result{SearchID: s.job.ID, Items: []model.Item{}, Cursor: page.After}, nil
+	items := s.items
+	if items == nil {
+		items = []model.Item{}
+	}
+	return model.Result{SearchID: s.job.ID, Items: items, Cursor: page.After}, nil
 }
 func (s *fakeStore) CancelSearch(context.Context, string, string, string) (model.Job, error) {
 	s.job.Status = model.JobCancelled

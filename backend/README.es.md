@@ -157,6 +157,18 @@ por carta puede extender la visibilidad de cambios hasta otro período de ese TT
 Una respuesta bloqueada o inválida de Moxfield se trata como error, nunca como lista
 vacía. Las otras fuentes siguen disponibles.
 
+### Precios de Card Kingdom
+
+Una tarea diaria (`muchi-api ck-prices`, desplegada con `deploy-ck-prices.sh`)
+descarga los precios de venta de Card Kingdom tal como los republica
+[MTGJSON](https://mtgjson.com), los une con los ids de Scryfall y los guarda en la
+colección `ck_prices` (256 documentos chicos) y en `ck_prices_meta`. Una oferta solo
+lleva el id de Scryfall de su impresión (`metadata.scryfall_id`, puesto cuando su
+título nombra la impresión con certeza); el precio se agrega como `ck_usd` y
+`ck_date` cuando la oferta sale de la API, nunca dentro del caché de ofertas. Los
+datos de más de siete días no se muestran. El
+[dólar de la tienda](../docs/store-dollar.es.md) explica qué hace el front con eso.
+
 Para comprobar las nueve listas públicas configuradas:
 
 ```sh

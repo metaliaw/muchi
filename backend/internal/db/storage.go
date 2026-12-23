@@ -234,6 +234,53 @@ func decodeSourceHealth(document *firestorelib.DocumentSnapshot) (model.SourceHe
 	}, err
 }
 
+// ckShardRecord keeps each print's prices as [normal, foil, etched] cents, which
+// keeps a shard of about four hundred prints at a few tens of kilobytes.
+type ckShardRecord struct {
+	Date   string           `firestore:"date"`
+	Prices map[string][]int `firestore:"prices"`
+}
+
+type ckMetaRecord struct {
+	Date        string    `firestore:"date"`
+	Count       int       `firestore:"count"`
+	RefreshedAt time.Time `firestore:"refreshed_at"`
+}
+
+func packCKShard(shard model.CKShard) any {
+	prices := make(map[string][]int, len(shard.Prices))
+	for id, value := range shard.Prices {
+		prices[id] = []int{value.Normal, value.Foil, value.Etched}
+	}
+	return ckShardRecord{Date: shard.Date, Prices: prices}
+}
+
+func unpackCKShard(document *firestorelib.DocumentSnapshot) (model.CKShard, error) {
+	var record ckShardRecord
+	if err := document.DataTo(&record); err != nil {
+		return model.CKShard{}, err
+	}
+	prices := make(map[string]model.CKPrices, len(record.Prices))
+	for id, cents := range record.Prices {
+		if len(cents) == 3 {
+			prices[id] = model.CKPrices{Normal: cents[0], Foil: cents[1], Etched: cents[2]}
+		}
+	}
+	return model.CKShard{Date: record.Date, Prices: prices}, nil
+}
+
+func packCKMeta(meta model.CKMeta) any {
+	return ckMetaRecord{Date: meta.Date, Count: meta.Count, RefreshedAt: meta.RefreshedAt}
+}
+
+func unpackCKMeta(document *firestorelib.DocumentSnapshot) (model.CKMeta, error) {
+	var record ckMetaRecord
+	if err := document.DataTo(&record); err != nil {
+		return model.CKMeta{}, err
+	}
+	return model.CKMeta{Date: record.Date, Count: record.Count, RefreshedAt: record.RefreshedAt}, nil
+}
+
 func mustJSON(value any) []byte {
 	data, _ := json.Marshal(value)
 	return data

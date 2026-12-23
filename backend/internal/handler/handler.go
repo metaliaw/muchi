@@ -34,6 +34,16 @@ type Handler struct {
 	// to Confirm or Release an Order nobody Placed.
 	OrderWebhookSecret string
 	SpikeArrest        *SpikeArrest
+	// CKPrices Answers the Card Kingdom price of a print. Nil leaves offers
+	// without one.
+	CKPrices CKReader
+	// CKTimeout Bounds the Card Kingdom lookups of one request; zero means two seconds.
+	CKTimeout time.Duration
+}
+
+// CKReader Answers the Card Kingdom price of one print and finish, or not found.
+type CKReader interface {
+	Quote(ctx context.Context, scryfallID, finishKey string) (model.CKQuote, bool, error)
 }
 
 // OrderWebhookParser Verifies and Decodes an incoming Store Order Webhook.

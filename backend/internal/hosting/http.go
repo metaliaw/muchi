@@ -52,6 +52,26 @@ func (l *Loader) ServeSweep(w http.ResponseWriter, r *http.Request) {
 	fmt.Fprintf(w, `{"woken":%d}`, woken)
 }
 
+// ServeCKPrices Refreshes the Card Kingdom snapshot once.
+func (l *Loader) ServeCKPrices(w http.ResponseWriter, r *http.Request) {
+	instance, err := l.LoadInstance()
+	if err != nil {
+		http.Error(w, "Service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	prices, err := instance.Operations.RefreshCKPrices(r.Context())
+	if errors.Is(err, application.ErrCKPricesMissing) {
+		http.Error(w, "Service unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Refresh failed", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	fmt.Fprintf(w, `{"prices":%d}`, prices)
+}
+
 func (l *Loader) ServeRelease(w http.ResponseWriter, r *http.Request) {
 	instance, err := l.LoadInstance()
 	if err != nil {

@@ -543,3 +543,99 @@ func (stubPrints) CardPrints(context.Context, string) ([]model.CardPrint, error)
 		Image: "https://img/card.jpg",
 	}}, nil
 }
+
+// TestStoreOffersCarryTheScryfallIDOfTheirPrint The id is how the Card Kingdom
+// price finds the print, so it is set only when the title names the print for
+// certain, and also on an offer that already brought its own picture.
+func TestStoreOffersCarryTheScryfallIDOfTheirPrint(t *testing.T) {
+	library := &stubLibrary{prints: []model.CardPrint{
+		{ScryfallID: "sf-c21-263", Edition: "c21", CollectorNumber: "263", Image: "https://images.test/c21-263.jpg"},
+		{ScryfallID: "sf-c21-264", Edition: "c21", CollectorNumber: "264", Image: "https://images.test/c21-264.jpg"},
+	}}
+	bare := storeOffer("bare", "Sol Ring [C21] #264", "")
+	bare.Metadata = nil
+	service := Service{
+		OfferService: OfferService{
+			SourcesByGame: map[model.Game][]OfferSource{model.GameMagic: {stubSource{name: "store.cl", items: []model.Offer{
+				storeOffer("one", "Sol Ring [C21] #263", ""),
+				storeOffer("withimage", "Sol Ring [C21] #263", "https://own.test/picture.jpg"),
+				storeOffer("ambiguous", "Sol Ring [C21]", ""),
+				storeOffer("none", "Sol Ring — Near Mint", ""),
+				bare,
+			}}}},
+			PrintsByGame: map[model.Game]PrintLibrary{model.GameMagic: library},
+		},
+	}
+	items, _, err := service.FindCardOffers(context.Background(), model.GameMagic, model.CardQuery{Name: "Sol Ring"})
+	if err != nil || len(items) != 5 {
+		t.Fatalf("items=%d err=%v", len(items), err)
+	}
+	found := map[string]string{}
+	for _, item := range items {
+		found[item.ID] = item.Metadata["scryfall_id"]
+	}
+	want := map[string]string{"one": "sf-c21-263", "withimage": "sf-c21-263", "ambiguous": "", "none": "", "bare": "sf-c21-264"}
+	for id, id2 := range want {
+		if found[id] != id2 {
+			t.Errorf("offer %s scryfall_id = %q, want %q", id, found[id], id2)
+		}
+	}
+}
+
+func TestAnOfferKeepsTheScryfallIDItAlreadyHad(t *testing.T) {
+	library := &stubLibrary{prints: []model.CardPrint{
+		{ScryfallID: "sf-c21-263", Edition: "c21", CollectorNumber: "263", Image: "https://images.test/c21-263.jpg"},
+	}}
+	offer := storeOffer("one", "Sol Ring [C21] #263", "")
+	offer.Metadata["scryfall_id"] = "from-the-source"
+	service := Service{OfferService: OfferService{
+		SourcesByGame: map[model.Game][]OfferSource{model.GameMagic: {stubSource{name: "store.cl", items: []model.Offer{offer}}}},
+		PrintsByGame:  map[model.Game]PrintLibrary{model.GameMagic: library},
+	}}
+	items, _, err := service.FindCardOffers(context.Background(), model.GameMagic, model.CardQuery{Name: "Sol Ring"})
+	if err != nil || items[0].Metadata["scryfall_id"] != "from-the-source" {
+		t.Fatalf("items=%+v err=%v", items, err)
+	}
+}
+
+func TestASealedOfferGetsNoScryfallID(t *testing.T) {
+	source := &fixedSource{items: []model.Offer{{
+		ID: "1", CardName: "Bloomburrow Play Booster Box [BLB] #1", Store: "Tienda",
+		PriceAmount: "100000", PriceCurrency: "CLP", URL: "https://example.cl/box",
+		Source: "example.cl", StockStatus: "available",
+	}}}
+	service := Service{OfferService: OfferService{
+		SourcesByGame: map[model.Game][]OfferSource{model.GameMagic: {source}},
+		PrintsByGame:  map[model.Game]PrintLibrary{model.GameMagic: stubPrints{}},
+	}}
+	sealed, _, err := service.FindCardOffers(context.Background(), model.GameMagic,
+		model.CardQuery{Name: "Bloomburrow", Kind: model.KindSealed})
+	if err != nil || sealed[0].Metadata["scryfall_id"] != "" {
+		t.Fatalf("sealed=%+v err=%v", sealed, err)
+	}
+}
+
+// TestAnotherCardsOfferDoesNotBorrowTheQueriedCardsID A broad search also returns
+// other cards; the print list is the queried card's, so tagging them with its id
+// would price an Arcane Signet at the Sol Ring's Card Kingdom price.
+func TestAnotherCardsOfferDoesNotBorrowTheQueriedCardsID(t *testing.T) {
+	library := &stubLibrary{prints: []model.CardPrint{
+		{ScryfallID: "sf-c21-263", Edition: "c21", CollectorNumber: "263", Image: "https://images.test/c21-263.jpg"},
+	}}
+	other := storeOffer("other", "Arcane Signet [C21] #263", "")
+	other.CardName = "Arcane Signet [C21] #263"
+	service := Service{OfferService: OfferService{
+		SourcesByGame: map[model.Game][]OfferSource{model.GameMagic: {stubSource{name: "store.cl", items: []model.Offer{
+			storeOffer("own", "Sol Ring [C21] #263", ""), other,
+		}}}},
+		PrintsByGame: map[model.Game]PrintLibrary{model.GameMagic: library},
+	}}
+	items, _, err := service.FindCardOffers(context.Background(), model.GameMagic, model.CardQuery{Name: "Sol Ring", Match: model.MatchIncludes})
+	found := map[string]string{}
+	for _, item := range items {
+		found[item.ID] = item.Metadata["scryfall_id"]
+	}
+	if err != nil || found["own"] != "sf-c21-263" || found["other"] != "" {
+		t.Fatalf("ids = %v err=%v", found, err)
+	}
+}

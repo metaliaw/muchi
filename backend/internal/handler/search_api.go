@@ -45,7 +45,7 @@ func (a Handler) getOffer(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, renderOffer(offer))
+	writeJSON(w, http.StatusOK, a.renderOfferWithCK(r.Context(), offer))
 }
 
 func (a Handler) listSupportedGames(w http.ResponseWriter, r *http.Request) {
@@ -113,7 +113,7 @@ func (a Handler) listResults(w http.ResponseWriter, r *http.Request) {
 		a.reportError(w, r, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, renderResult(result))
+	writeJSON(w, http.StatusOK, a.renderResultWithCK(r.Context(), result))
 }
 
 func decodeResultPage(r *http.Request) (model.ResultPage, error) {

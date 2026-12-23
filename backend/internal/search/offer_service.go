@@ -90,7 +90,7 @@ func (s OfferService) collectOffers(ctx context.Context, game model.Game, query 
 	items = model.NameCards(nameKinds(model.DeduplicateOffers(items), query.Kind))
 	items = s.keepGameSealed(ctx, game, query, items)
 	items = s.applyStoreLocations(items)
-	items = s.applyPrintImages(ctx, game, query, items)
+	items = s.applyPrints(ctx, game, query, items)
 	items = model.MarkSuspicious(items, s.SuspiciousPercent, query)
 	if err == nil {
 		s.saveOfferCache(ctx, key, items)

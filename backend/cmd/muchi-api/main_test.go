@@ -12,6 +12,7 @@ import (
 	"github.com/cangrejometralleta/muchi-api/internal/application"
 	"github.com/cangrejometralleta/muchi-api/internal/config"
 	"github.com/cangrejometralleta/muchi-api/internal/hosting"
+	"github.com/cangrejometralleta/muchi-api/internal/model"
 )
 
 type commandVault struct {
@@ -35,6 +36,40 @@ func TestCommandReleaseCallsSharedOperation(t *testing.T) {
 	}
 	if vault.age != 24*time.Hour || vault.limit != 6 {
 		t.Fatalf("age=%s limit=%d", vault.age, vault.limit)
+	}
+}
+
+type commandCKSource struct{ calls int }
+
+func (s *commandCKSource) FetchCKTable(context.Context) (map[string]model.CKPrices, string, error) {
+	s.calls++
+	return map[string]model.CKPrices{"ab1": {Normal: 100}}, "2026-12-23", nil
+}
+
+type commandCKSnapshot struct{ replaced int }
+
+func (s *commandCKSnapshot) Replace(_ context.Context, table map[string]model.CKPrices, _ string) error {
+	s.replaced = len(table)
+	return nil
+}
+
+func (s *commandCKSnapshot) Quote(context.Context, string, string) (model.CKQuote, bool, error) {
+	return model.CKQuote{}, false, nil
+}
+
+func TestCommandCKPricesCallsSharedOperation(t *testing.T) {
+	if !validCommand("ck-prices") {
+		t.Fatal("ck-prices must be a command")
+	}
+	source, snapshot := &commandCKSource{}, &commandCKSnapshot{}
+	runtime := application.Runtime{Vault: &commandVault{}, CKSource: source, CKPrices: snapshot}
+	instance := hosting.Instance{Operations: application.BuildOperations(runtime, config.Config{}, nil)}
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := executeCommand(context.Background(), logger, "ck-prices", instance); err != nil {
+		t.Fatal(err)
+	}
+	if source.calls != 1 || snapshot.replaced != 1 {
+		t.Fatalf("source calls=%d replaced=%d", source.calls, snapshot.replaced)
 	}
 }
 

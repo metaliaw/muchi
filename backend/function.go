@@ -15,6 +15,7 @@ var (
 	taskHost    = gcp.BuildLoader(logger, false)
 	sweepHost   = gcp.BuildLoader(logger, true)
 	releaseHost = gcp.BuildLoader(logger, false)
+	ckHost      = gcp.BuildLoader(logger, false)
 )
 
 func init() {
@@ -22,6 +23,7 @@ func init() {
 	functions.HTTP("ProcessSearch", ProcessSearch)
 	functions.HTTP("SweepQueue", SweepQueue)
 	functions.HTTP("ReleaseOrders", ReleaseOrders)
+	functions.HTTP("RefreshCKPrices", RefreshCKPrices)
 }
 
 // ServeAPI Serves the public Muchi HTTP contract.
@@ -42,4 +44,9 @@ func SweepQueue(w http.ResponseWriter, r *http.Request) {
 // ReleaseOrders Moves expired pending orders through the shared operation.
 func ReleaseOrders(w http.ResponseWriter, r *http.Request) {
 	releaseHost.ServeRelease(w, r)
+}
+
+// RefreshCKPrices Replaces the daily Card Kingdom snapshot from MTGJSON.
+func RefreshCKPrices(w http.ResponseWriter, r *http.Request) {
+	ckHost.ServeCKPrices(w, r)
 }

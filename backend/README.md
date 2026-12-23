@@ -154,6 +154,17 @@ Per-card result caching can extend how long changes remain invisible by another
 TTL period. A blocked or invalid Moxfield response is treated as an error, never
 as an empty list. Other sources remain available.
 
+### Card Kingdom prices
+
+A daily job (`muchi-api ck-prices`, deployed by `deploy-ck-prices.sh`) downloads
+Card Kingdom's retail prices as [MTGJSON](https://mtgjson.com) republishes them,
+joins them to Scryfall ids, and keeps them in the `ck_prices` collection (256 small
+shard documents) and `ck_prices_meta`. An offer carries only the Scryfall id of its
+print (`metadata.scryfall_id`, set when its title names the print for certain); the
+price is added as `ck_usd` and `ck_date` when the offer leaves the API, never inside
+the offer cache. Data older than seven days is not shown. The
+[store dollar](../docs/store-dollar.md) explains what the front does with it.
+
 To check the nine configured public lists:
 
 ```sh
