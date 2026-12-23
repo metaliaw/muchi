@@ -1,9 +1,9 @@
 /** Las Páginas que el BFF manda de a una, acumuladas de este Lado. */
 import { describe, expect, it } from 'vitest'
 import {
-  BY_EDITION, BY_PRICE, groupByCardType, hasStoreCatalog, isSearchExpired, limitOf,
+  BY_EDITION, BY_PRICE, SORT_DOLLAR, SORT_NEARBY, SORT_PRICE, SORT_STORE, groupByCardType, hasStoreCatalog, isSearchExpired, limitOf,
   pickable, replacePositions, startSearch, withResults, withState, withStock,
-  spreadUnits, summarizeOffers, topOf, UNCOUNTED_UNITS, describeLanguages } from '../src/shared/search.js'
+  spreadUnits, sortRows, storeDollarOf, summarizeOffers, topOf, UNCOUNTED_UNITS, describeLanguages } from '../src/shared/search.js'
 
 const offer = (position, card, price, store, amount = price) =>
   ({ position, card_name: card, price_clp: price, store, currency: 'CLP', amount })
@@ -221,5 +221,66 @@ describe('Búsqueda como Dato', () => {
     const next = withStock(search, { offers: [], best: [{ card_type: 'x', offer_id: 'b' }] })
     expect(next.offers.map((row) => row.best)).toEqual([false, true, true])
     expect(next.stocked).toBe(true)
+  })
+})
+
+describe('el Orden de las Ofertas', () => {
+  const row = (store, price, dollar = null) => ({ store, price_clp: price, store_dollar: dollar })
+
+  it('Por Precio Conserva el Orden del BFF, en una Copia', () => {
+    const rows = [row('Zeta', 1), row('Alfa', 2)]
+    const sorted = sortRows(rows, SORT_PRICE)
+    expect(sorted).toEqual(rows)
+    expect(sorted).not.toBe(rows)
+  })
+
+  it('Por Tienda va Alfabético y deja el Orden de Precio dentro de cada Tienda', () => {
+    const sorted = sortRows([row('Zeta', 1), row('Alfa', 3), row('Alfa', 2)], SORT_STORE)
+    expect(sorted.map((one) => [one.store, one.price_clp])).toEqual([['Alfa', 3], ['Alfa', 2], ['Zeta', 1]])
+  })
+
+  it('Por Tienda ignora Tildes y Mayúsculas, y no se Cae sin Nombre', () => {
+    const sorted = sortRows([row('Zeta', 1), row('álamo', 2), row('Alamo', 3), row(undefined, 4)], SORT_STORE)
+    expect(sorted.map((one) => one.price_clp)).toEqual([4, 2, 3, 1])
+  })
+
+  it('Por Dólar de la tienda va de menor a mayor y las Ofertas sin Dato van al Final', () => {
+    const sorted = sortRows([row('a', 1, 1300), row('b', 2), row('c', 3, 900), row('d', 4, null)], SORT_DOLLAR)
+    expect(sorted.map((one) => one.store)).toEqual(['c', 'a', 'b', 'd'])
+  })
+
+  it('Por Dólar acepta Filas que no traen el Campo', () => {
+    expect(() => sortRows([{ store: 'a' }, row('b', 1, 900)], SORT_DOLLAR)).not.toThrow()
+  })
+
+  it('Por Cercanía sin Origen no mueve nada', () => {
+    const rows = [row('Zeta', 1), row('Alfa', 2)]
+    expect(sortRows(rows, SORT_NEARBY, null)).toEqual(rows)
+  })
+
+  it('Por Cercanía pone la Tienda más cercana primero', () => {
+    const near = { store: 'Cerca', location: { lat: -33.45, lng: -70.66 } }
+    const far = { store: 'Lejos', location: { lat: -41.47, lng: -72.94 } }
+    expect(sortRows([far, near], SORT_NEARBY, { lat: -33.4, lng: -70.6 }).map((one) => one.store))
+      .toEqual(['Cerca', 'Lejos'])
+  })
+})
+
+describe('el Dólar de la tienda de una Oferta', () => {
+  it('Trae el Valor, el Nivel y la Marca que no depende del Color', () => {
+    expect(storeDollarOf({ store_dollar: 1250, store_dollar_level: 'above', ck_usd: '4.00', ck_date: '2026-12-23' }))
+      .toEqual({ value: 1250, level: 'above', mark: '▲', usd: '4.00', date: '2026-12-23' })
+    expect(storeDollarOf({ store_dollar: 900, store_dollar_level: 'below' }).mark).toBe('▼')
+    expect(storeDollarOf({ store_dollar: 1000, store_dollar_level: 'equal' }).mark).toBe('')
+  })
+
+  it('No dice nada sin Dato', () => {
+    expect(storeDollarOf({ store_dollar: null })).toBeNull()
+    expect(storeDollarOf({})).toBeNull()
+    expect(storeDollarOf(null)).toBeNull()
+  })
+
+  it('Un Nivel que no Conoce se Lee como Igual', () => {
+    expect(storeDollarOf({ store_dollar: 1000, store_dollar_level: 'raro' }).level).toBe('equal')
   })
 })

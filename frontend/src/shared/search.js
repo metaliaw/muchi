@@ -1,4 +1,4 @@
-import { distanceKm } from './nearby.js'
+import { distanceKm, sortByDistance } from './nearby.js'
 
 /** La Búsqueda que se está mirando: su Estado y lo que ya llegó de ella.
  *
@@ -173,6 +173,43 @@ export function describeLanguages(languages, or = 'o') {
   return {
     names: join(declared.map((row) => row.label.toLowerCase())),
     examples: join(declared.map((row) => `«${row.example}»`)),
+  }
+}
+
+/** Cómo se Ordenan las Ofertas que se Ven. Distinto de cómo se Reparte la Cantidad. */
+export const SORT_PRICE = 'precio'
+export const SORT_STORE = 'tienda'
+export const SORT_DOLLAR = 'dolar'
+export const SORT_NEARBY = 'cerca'
+
+const byStoreName = (left, right) =>
+  String(left.store || '').localeCompare(String(right.store || ''), 'es', { sensitivity: 'base' })
+
+/** Las Filas en el Orden pedido, en una Copia. Todos los Órdenes son estables:
+ * lo que empata conserva el Orden de Precio con que el BFF las mandó. */
+export function sortRows(rows, mode, origin = null) {
+  if (mode === SORT_STORE) return [...rows].sort(byStoreName)
+  if (mode === SORT_DOLLAR) {
+    const dollarOf = (row) => (Number.isFinite(row.store_dollar) ? row.store_dollar : Infinity)
+    return [...rows].sort((left, right) => {
+      const one = dollarOf(left)
+      const other = dollarOf(right)
+      return one === other ? 0 : one < other ? -1 : 1
+    })
+  }
+  if (mode === SORT_NEARBY) return sortByDistance(rows, origin)
+  return [...rows]
+}
+
+/** Lo que la Interfaz dibuja del Dólar de la tienda, o nada si la Oferta no lo trae.
+ * El Nivel lo decide el BFF contra el Muchi Dólar vigente; acá solo se Dibuja. */
+const DOLLAR_MARKS = { above: '▲', below: '▼', equal: '' }
+export function storeDollarOf(offer) {
+  if (!Number.isFinite(offer?.store_dollar)) return null
+  const level = offer.store_dollar_level in DOLLAR_MARKS ? offer.store_dollar_level : 'equal'
+  return {
+    value: offer.store_dollar, level, mark: DOLLAR_MARKS[level],
+    usd: offer.ck_usd || '', date: offer.ck_date || '',
   }
 }
 
