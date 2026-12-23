@@ -1,6 +1,7 @@
 /** MUCHI Presenta Búsquedas y Resultados persistidos por la API. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as api from '@shared/api.js'
+import { pickGame } from '@shared/games.js'
 import { createNameTranslator, translateNames } from '@shared/names.js'
 import { declaredStock, isSearchExpired, topOf } from '@shared/search.js'
 import {
@@ -427,7 +428,7 @@ export default function App() {
         setGames(served)
         // El Juego Guardado vale mientras el Servidor lo siga Sirviendo.
         const named = localStorage.getItem(GAME_KEY)
-        setGame(served.some((row) => row.reference_key === named) ? named : served[0]?.reference_key || '')
+        setGame(pickGame(served, named))
         // La URL Manda sobre lo Recordado: quien Abre un Enlace de Cajas Ve Cajas.
         if (!params().has('kind')) {
           const catalog = localStorage.getItem(KIND_KEY) === 'sealed' ? 'sealed' : 'single'
