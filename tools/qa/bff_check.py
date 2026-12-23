@@ -11,9 +11,9 @@ import uuid
 from http_client import parse_json
 
 
-def _mcp_post(suite, method, params=None, req_id=1, headers=None):
+def _mcp_post(suite, method, params=None, req_id=1, headers=None, path="/mcp/"):
     """Envia JSON-RPC 2.0 sobre Streamable HTTP y decodifica JSON o eventos SSE."""
-    url = suite.base.rstrip("/") + "/mcp/"
+    url = suite.base.rstrip("/") + path
     payload = {"jsonrpc": "2.0", "id": req_id, "method": method}
     if params is not None:
         payload["params"] = params
@@ -224,6 +224,16 @@ def run(suite, expect_production=None):
     st, _, evs = _mcp_post(suite, "initialize", init_params, req_id=101)
     srv = evs[-1].get("result", {}).get("serverInfo", {}).get("name") if evs else None
     suite.check("MCP POST /mcp/ initialize succeeds", st == 200 and srv == "MUCHI", f"status={st} server={srv}")
+
+    # Los Clientes configuran la URL sin Barra: debe responder igual, sin redirigir
+    # (urllib no sigue un 307 en un POST, así que un redirect aparece como fallo).
+    st, _, evs = _mcp_post(suite, "initialize", init_params, req_id=107, path="/mcp")
+    srv = evs[-1].get("result", {}).get("serverInfo", {}).get("name") if evs else None
+    suite.check("MCP POST /mcp (no trailing slash) initialize succeeds", st == 200 and srv == "MUCHI", f"status={st} server={srv}")
+
+    st, _, evs = _mcp_post(suite, "tools/list", {}, req_id=108, path="/mcp")
+    names = sorted(t["name"] for t in evs[-1].get("result", {}).get("tools", [])) if evs else []
+    suite.check("MCP POST /mcp (no trailing slash) lists both tools", st == 200 and names == ["get_search_results", "search_cards"], f"status={st} tools={names}")
 
     st, _, evs = _mcp_post(suite, "tools/list", {}, req_id=102)
     tool_map = {t["name"]: t for t in evs[-1].get("result", {}).get("tools", [])} if evs else {}
