@@ -114,3 +114,6 @@ h3 { margin: 0; font-size: 1.05rem; }
 .mu-detalle-boton { padding: 0; border-radius: 0; background: none; color: var(--mu-acento); box-shadow: none; font-weight: 700; text-decoration: underline; }
 .mu-detalle-boton:hover:not(:disabled) { transform: none; }
 }
+/* Dos Renglones, dos Oficios: el de la Lista (orden y filtros) y el de la Compra (regla de marcado). */
+.mu-filtros--lista, .mu-filtros--compra { align-items: center; }
+.mu-filtros--compra { margin-top: -4px; }

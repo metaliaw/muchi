@@ -193,19 +193,8 @@ export default function OfferList({
           <p key={notice.text} className={notice.level === 'warning' ? 'mu-aviso' : 'mu-caption'}>{notice.text}</p>
         ))}
         {offers.length > 0 && (
-          <div className="mu-filtros">
-            <label className="mu-filtro">
-              <span>{t('offers.spread')}</span>
-              <select value={criterion} onChange={(event) => setCriterion(event.target.value)}>
-                <option value={BY_PRICE}>{t('offers.by.price')}</option>
-                {editions.length > 1 && <option value={BY_EDITION}>{t('offers.by.edition')}</option>}
-                <option value={BY_STORE}>{t('offers.by.store')}</option>
-              </select>
-            </label>
-          </div>
-        )}
-        {offers.length > 0 && (
-          <div className="mu-filtros">
+          // Lo que se Ve: el Orden de la Lista y los Filtros que la Acortan.
+          <div className="mu-filtros mu-filtros--lista">
             <label className="mu-filtro">
               <span>{t('offers.sort')}</span>
               <select value={sortMode} onChange={(event) => changeSort(event.target.value)}>
@@ -215,11 +204,6 @@ export default function OfferList({
                 <option value={SORT_NEARBY}>📍 {locating ? t('offers.locating') : t('offers.nearby')}</option>
               </select>
             </label>
-          </div>
-        )}
-        {nearbyDenied && <p className="mu-aviso" role="status">{t('offers.nearby.denied')}</p>}
-        {(editions.length > 1 || variants.length > 1) && (
-          <div className="mu-filtros">
             {editions.length > 1 && (
               <label className="mu-filtro">
                 <span>{t('offers.edition')}</span>
@@ -238,6 +222,21 @@ export default function OfferList({
                 </select>
               </label>
             )}
+          </div>
+        )}
+        {nearbyDenied && <p className="mu-aviso" role="status">{t('offers.nearby.denied')}</p>}
+        {offers.length > 0 && (
+          // Lo que se Compra: con qué Regla se Marcan las Copias pedidas.
+          <div className="mu-filtros mu-filtros--compra">
+            <label className="mu-filtro">
+              <span>{t('offers.spread')}</span>
+              <select value={criterion} onChange={(event) => setCriterion(event.target.value)}>
+                <option value={BY_PRICE}>{t('offers.by.price')}</option>
+                {editions.length > 1 && <option value={BY_EDITION}>{t('offers.by.edition')}</option>}
+                <option value={BY_STORE}>{t('offers.by.store')}</option>
+              </select>
+            </label>
+            <span className="mu-caption">{t('offers.spread.hint')}</span>
           </div>
         )}
         {offers.length > 0 && (

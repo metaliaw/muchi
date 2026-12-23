@@ -89,4 +89,32 @@ describe('el Dólar de la tienda en la lista de Ofertas', () => {
       expect(html).toContain(word)
     }
   })
+
+  it('Separa lo que se Ve de lo que se Compra: Ordenar es una Cosa y Marcar Copias otra', () => {
+    const html = render('es', [row('a', 'Cara', dollar)])
+    // "Repartir por" parecía un segundo Orden. Ahora cada Selector dice qué Hace.
+    expect(html).not.toContain('Repartir por')
+    expect(html).toContain('Marcar copias')
+    expect(html).toContain('MUCHI marca las copias que pides según esta regla; puedes cambiarlas a mano.')
+    expect(html.indexOf('Ordenar por')).toBeLessThan(html.indexOf('Marcar copias'))
+    expect(html).toContain('Las más baratas')
+    expect(html).toContain('Todas en una tienda')
+  })
+
+  it('Pone Ordenar y los Filtros de la Lista en un Solo Renglón y la Compra en Otro', () => {
+    const html = render('es', [row('a', 'Cara', dollar)])
+    expect(html.match(/class="mu-filtros mu-filtros--lista"/g)).toHaveLength(1)
+    expect(html.match(/class="mu-filtros mu-filtros--compra"/g)).toHaveLength(1)
+    const list = html.slice(html.indexOf('mu-filtros--lista'), html.indexOf('mu-filtros--compra'))
+    expect(list).toContain('Ordenar por')
+    expect(list).not.toContain('Marcar copias')
+  })
+
+  it('Lo Dice en Inglés con las mismas Palabras de la Interfaz', () => {
+    const html = render('en', [row('a', 'Cara', dollar)])
+    expect(html).not.toContain('Allocate by')
+    expect(html).toContain('Mark copies')
+    expect(html).toContain('Cheapest')
+    expect(html).toContain('All from one store')
+  })
 })
