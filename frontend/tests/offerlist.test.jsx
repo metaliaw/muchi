@@ -36,6 +36,27 @@ describe('el Dólar de la tienda en la lista de Ofertas', () => {
     expect(html).not.toMatch(/class="mu-dolar [^>]*aria-label=/)
   })
 
+  it('Marca con Asterisco y Explica cuando la Copia no es NM en Inglés', () => {
+    const played = render('es', [row('a', 'Jugada', { ...dollar, store_dollar_caveat: 'condition' })])
+    expect(played).toContain('class="mu-dolar above con-salvedad"')
+    expect(played).toContain('≈ $1.250 / USD CK*')
+    expect(played).toContain('está más jugada')
+    const foreign = render('es', [row('a', 'Español', { ...dollar, store_dollar_caveat: 'language' })])
+    expect(foreign).toContain('no está en inglés')
+    const both = render('es', [row('a', 'Ambas', { ...dollar, store_dollar_caveat: 'both' })])
+    expect(both).toContain('más jugada y no está en inglés')
+    const english = render('en', [row('a', 'Played', { ...dollar, store_dollar_caveat: 'condition' })])
+    expect(english).toContain('≈ $1,250 / CK USD*')
+    expect(english).toContain('more played')
+  })
+
+  it('Sin Salvedad no lleva Asterisco ni Nota', () => {
+    const html = render('es', [row('a', 'Limpia', { ...dollar, store_dollar_caveat: null })])
+    expect(html).not.toContain('con-salvedad')
+    expect(html).not.toContain('USD CK*')
+    expect(html).not.toContain('más jugada')
+  })
+
   it('Lleva la Flecha hacia Abajo y el Verde cuando la Tienda cobra menos', () => {
     const html = render('es', [row('a', 'Barata', { ...dollar, store_dollar: 900, store_dollar_level: 'below' })])
     expect(html).toContain('class="mu-dolar below"')

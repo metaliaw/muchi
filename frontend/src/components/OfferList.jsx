@@ -110,6 +110,7 @@ export default function OfferList({
   const dollarHint = (dollar) => [
     t('offers.dollar.hint', { usd: dollar.usd, value: formatPesos(dollar.value) }),
     t(`offers.dollar.${dollar.level}`),
+    dollar.caveat ? t(`offers.dollar.caveat.${dollar.caveat}`) : '',
     dollar.date ? t('offers.dollar.date', { date: dollar.date }) : '',
   ].join('')
   const kmTo = (offer) => origin && offer.location
@@ -321,10 +322,11 @@ export default function OfferList({
                       <div className="mu-precio-caja">
                         <span className="mu-precio">{formatAmount(offer.amount, offer.currency)}</span>
                         {dollar && (
-                          <span className={`mu-dolar ${dollar.level}`} title={dollarHint(dollar)}>
+                          <span className={`mu-dolar ${dollar.level}${dollar.caveat ? ' con-salvedad' : ''}`}
+                                title={dollarHint(dollar)}>
                             <span aria-hidden="true">
                               {dollar.mark && `${dollar.mark} `}
-                              {t('offers.dollar', { value: formatPesos(dollar.value) })}
+                              {`${t('offers.dollar', { value: formatPesos(dollar.value) })}${dollar.caveat ? '*' : ''}`}
                             </span>
                             <span className="mu-solo-lector">{dollarHint(dollar)}</span>
                           </span>

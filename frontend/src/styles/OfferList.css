@@ -90,10 +90,18 @@ h3 { margin: 0; font-size: 1.05rem; }
 .mu-mirable { cursor: pointer; }
 .mu-mirable:hover, .mu-mirable:focus-visible { text-decoration: underline dotted; }
 .mu-precio { font-weight: 800; color: var(--mu-acento); }
-.mu-precio-caja { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-/* El Dólar de la tienda es una Referencia, no un Precio: va chico y sin Fondo.
-   El Color lo acompaña la Flecha, para quien no distingue Colores. */
-.mu-dolar { font-size: .8rem; font-weight: 700; color: var(--mu-tinta-sw); cursor: help; }
+.mu-precio-caja { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+/* El Dólar de la tienda es una Referencia, no un Precio: va junto al Precio, como una
+   Etiqueta con el Tono del Nivel. El Color lo acompaña la Flecha, para quien no
+   distingue Colores. */
+.mu-dolar {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 2px 9px; border-radius: 999px; font-size: .82rem; font-weight: 700; line-height: 1.4;
+  color: var(--mu-tinta-sw); border: 1px solid currentColor;
+  background: color-mix(in srgb, currentColor 10%, transparent); cursor: help;
+}
+/* Una Copia que no es NM en Inglés no compara lo Mismo: el Borde Punteado lo Dice sin Palabras. */
+.mu-dolar.con-salvedad { border-style: dashed; }
 .mu-dolar.above { color: var(--mu-dolar-alto); }
 .mu-dolar.below { color: var(--mu-dolar-bajo); }
 /* Texto para lectores de pantalla: fuera de la vista, dentro del árbol de accesibilidad. */

@@ -269,7 +269,7 @@ describe('el Orden de las Ofertas', () => {
 describe('el Dólar de la tienda de una Oferta', () => {
   it('Trae el Valor, el Nivel y la Marca que no depende del Color', () => {
     expect(storeDollarOf({ store_dollar: 1250, store_dollar_level: 'above', ck_usd: '4.00', ck_date: '2026-12-23' }))
-      .toEqual({ value: 1250, level: 'above', mark: '▲', usd: '4.00', date: '2026-12-23' })
+      .toEqual({ value: 1250, level: 'above', mark: '▲', usd: '4.00', date: '2026-12-23', caveat: '' })
     expect(storeDollarOf({ store_dollar: 900, store_dollar_level: 'below' }).mark).toBe('▼')
     expect(storeDollarOf({ store_dollar: 1000, store_dollar_level: 'equal' }).mark).toBe('')
   })
@@ -278,6 +278,15 @@ describe('el Dólar de la tienda de una Oferta', () => {
     expect(storeDollarOf({ store_dollar: null })).toBeNull()
     expect(storeDollarOf({})).toBeNull()
     expect(storeDollarOf(null)).toBeNull()
+  })
+
+  it('Trae la Salvedad cuando la Oferta no compara lo mismo que Card Kingdom', () => {
+    const base = { store_dollar: 900, store_dollar_level: 'below' }
+    expect(storeDollarOf({ ...base, store_dollar_caveat: 'condition' }).caveat).toBe('condition')
+    expect(storeDollarOf({ ...base, store_dollar_caveat: 'language' }).caveat).toBe('language')
+    expect(storeDollarOf({ ...base, store_dollar_caveat: 'both' }).caveat).toBe('both')
+    expect(storeDollarOf({ ...base, store_dollar_caveat: null }).caveat).toBe('')
+    expect(storeDollarOf({ ...base, store_dollar_caveat: 'rara' }).caveat).toBe('')
   })
 
   it('Un Nivel que no Conoce se Lee como Igual', () => {

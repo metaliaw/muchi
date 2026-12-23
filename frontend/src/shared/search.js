@@ -203,6 +203,7 @@ export function sortRows(rows, mode, origin = null) {
 
 /** Lo que la Interfaz dibuja del Dólar de la tienda, o nada si la Oferta no lo trae.
  * El Nivel lo decide el BFF contra el Muchi Dólar vigente; acá solo se Dibuja. */
+const DOLLAR_CAVEATS = ['condition', 'language', 'both']
 const DOLLAR_MARKS = { above: '▲', below: '▼', equal: '' }
 export function storeDollarOf(offer) {
   if (!Number.isFinite(offer?.store_dollar)) return null
@@ -210,6 +211,8 @@ export function storeDollarOf(offer) {
   return {
     value: offer.store_dollar, level, mark: DOLLAR_MARKS[level],
     usd: offer.ck_usd || '', date: offer.ck_date || '',
+    // Card Kingdom publica la Copia NM en Inglés: si esta no lo es, el Número sale mas Bajo.
+    caveat: DOLLAR_CAVEATS.includes(offer.store_dollar_caveat) ? offer.store_dollar_caveat : '',
   }
 }
 
