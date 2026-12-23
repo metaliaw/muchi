@@ -43,7 +43,7 @@ compilada y envía las peticiones `/api/*` al BFF. El BFF valida entradas
 públicas, llama al dominio MUCHI y usa la credencial de API del lado servidor
 para cruzar la frontera entre repositorios. React nunca recibe esa credencial.
 
-El mismo servicio expone MCP en `/mcp/` para agentes. Sus herramientas crean
+El mismo servicio expone MCP en `/mcp` para agentes. Sus herramientas crean
 búsquedas y leen sus resultados a través del dominio MUCHI; usan el mismo
 token y la misma API que el sitio.
 

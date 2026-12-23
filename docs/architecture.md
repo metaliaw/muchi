@@ -41,7 +41,7 @@ Cloud DNS resolves the public name. Firebase Hosting serves the compiled
 interface and sends `/api/*` requests to the BFF. The BFF validates public
 inputs, calls the MUCHI domain, and uses the server-side API credential for
 requests across the repository boundary. React never receives that credential.
-The same service exposes MCP at `/mcp/` for agents. Its tools create searches
+The same service exposes MCP at `/mcp` for agents. Its tools create searches
 and read their results through the MUCHI domain, using the same token and API
 as the website.
 
