@@ -19,10 +19,10 @@ include `expires_at`; when the API provides it, the browser discards an
 expired search before requesting its results.
 
 Each offer row also carries the [store dollar](../store-dollar.md): `ck_usd`,
-`ck_date`, `store_dollar` and `store_dollar_level`. The presenter computes them
+`ck_date`, `store_dollar`, `store_dollar_level` and `store_dollar_caveat`. The presenter computes them
 once, against the MUCHI Dollar read from configuration on every response, so the
-browser and the MCP agree. All four are `null` together when there is no certain
-Card Kingdom price.
+browser and the MCP agree. The first four are `null` together when there is no certain
+Card Kingdom price; the caveat says when the copy is not near mint or not in English.
 
 The route is implemented by [`read_search`](../../bff/server/main.py) and
 [`presenter.py`](../../bff/server/presenter.py).

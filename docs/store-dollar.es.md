@@ -42,9 +42,13 @@ es "justo".
 
 ## Qué compara y qué no
 
-- **El precio de venta de CK para una copia casi nueva.** Las tiendas también venden
-  copias jugadas, otros idiomas y otras condiciones a menos precio, así que un
-  dólar de tienda bajo puede reflejar la condición y no la generosidad.
+- **El precio de venta de CK para una copia casi nueva y en inglés.** Las tiendas
+  también venden copias jugadas y en otros idiomas a menos precio, así que un
+  dólar de tienda bajo puede reflejar la condición y no la generosidad. Cuando la
+  oferta no es casi nueva o no está en inglés, la etiqueta termina en un asterisco
+  (*), lleva borde punteado y su nota lo dice: el dólar real de la tienda es mayor
+  que el número mostrado. Una oferta que no declara su condición ni su idioma se
+  compara como casi nueva en inglés.
 - **La misma impresión y el mismo acabado.** Una oferta foil se compara con el
   precio foil de CK y una etched con el suyo. Una carta sin precio de CK para ese
   acabado no muestra nada.
@@ -86,5 +90,6 @@ Mira el [despliegue](../backend/docs/operations/deployment.es.md#precios-de-card
 - La vista web, junto a cada precio, con un orden por dólar de la tienda.
 - El [MCP](mcp.es.md) y los resultados del BFF: `ck_usd`, `ck_date`,
   `store_dollar` y `store_dollar_level` en cada oferta, los cuatro `null` a la vez
-  cuando no hay un precio de CK seguro. La API expone `ck_usd` y `ck_date` (mira
+  cuando no hay un precio de CK seguro, más `store_dollar_caveat` (`condition`,
+  `language`, `both` o `null`). La API expone `ck_usd` y `ck_date` (mira
   [`openapi.yaml`](../backend/openapi.yaml)).

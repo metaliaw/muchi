@@ -70,6 +70,27 @@ def read_store_dollar(offer: SearchOffer, muchi_dolar: int) -> tuple[int | None,
     return value, "below" if value < muchi_dolar else "equal"
 
 
+# Card Kingdom publica el Precio de la Carta en Estado NM y en Inglés. Una Copia mas
+# Jugada o en otro Idioma vale menos, y su Dólar de la tienda sale mas Bajo que el real.
+PLAYED_CONDITIONS = {"SP", "LP", "MP", "HP", "DMG"}
+ENGLISH = "Inglés"
+LANGUAGE_TAGS = {tag for tag, _, _ in treatment.LANGUAGES}
+
+
+def read_store_dollar_caveat(offer: SearchOffer) -> str | None:
+    """Por qué el Dólar de la tienda no compara lo Mismo, o nada si compara igual.
+
+    `condition`, `language` o `both`. Lo que la Oferta no dice no cuenta en su
+    contra: sin Estado ni Idioma conocidos, se compara como NM en Inglés.
+    """
+    tags = set(treatment.build_treatment(offer).split(treatment.SEPARATOR))
+    played = bool(tags & PLAYED_CONDITIONS)
+    foreign = bool((tags & LANGUAGE_TAGS) - {ENGLISH})
+    if played and foreign:
+        return "both"
+    return "condition" if played else "language" if foreign else None
+
+
 def name_edition(offer: SearchOffer) -> str:
     """La Edicion que Distingue esta Impresion, o nada cuando solo Repite el Juego."""
     edition = offer.edition.strip()
@@ -151,12 +172,13 @@ def build_offer(offer: SearchOffer, muchi_dolar: int,
         # La Foto de la Tienda. Es la unica que una Caja sellada va a tener.
         "image": offer.image,
         "metadata": offer.metadata,
-        # Card Kingdom como Referencia comun entre Tiendas. Los cuatro son nulos
+        # Card Kingdom como Referencia comun entre Tiendas. Los cinco son nulos
         # juntos: ninguno se muestra sin los otros.
         "ck_usd": offer.ck_usd if known else None,
         "ck_date": (offer.ck_date or None) if known else None,
         "store_dollar": store_dollar,
         "store_dollar_level": store_dollar_level,
+        "store_dollar_caveat": read_store_dollar_caveat(offer) if known else None,
     }
 
 

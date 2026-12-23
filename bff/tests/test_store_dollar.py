@@ -85,3 +85,30 @@ def test_the_api_row_fills_the_card_kingdom_fields():
     offer = build_offer(row)
     assert (offer.ck_usd, offer.ck_date) == ("4.00", "2026-12-23")
     assert build_offer({**row, "ck_usd": None, "ck_date": None}).ck_usd == ""
+
+
+@pytest.mark.parametrize("changes, caveat", [
+    ({}, None),
+    ({"condition": "NM", "language": "en"}, None),
+    ({"variant": "Near Mint"}, None),
+    ({"title": "Sol Ring [C21] #263 - Inglés"}, None),
+    ({"variant": "Lightly Played"}, "condition"),
+    ({"condition": "MP"}, "condition"),
+    ({"variant": "Slightly Played"}, "condition"),
+    ({"variant": "Near Mint Spanish"}, "language"),
+    ({"language": "es"}, "language"),
+    ({"variant": "Moderately Played Spanish"}, "both"),
+])
+def test_the_caveat_says_why_the_price_is_not_a_like_for_like_comparison(changes, caveat):
+    # Card Kingdom's price is Near Mint and in English: a played or Spanish copy sells
+    # for less, so its store dollar reads lower than the store's real markup.
+    assert presenter.read_store_dollar_caveat(make_offer(**changes)) == caveat
+
+
+def test_the_offer_row_carries_the_caveat_and_nulls_it_without_data():
+    played = presenter.build_offer(make_offer(variant="Lightly Played"), 1000)
+    assert played["store_dollar_caveat"] == "condition"
+    clean = presenter.build_offer(make_offer(), 1000)
+    assert clean["store_dollar_caveat"] is None
+    bare = presenter.build_offer(make_offer(ck_usd="", ck_date="", variant="Lightly Played"), 1000)
+    assert bare["store_dollar"] is None and bare["store_dollar_caveat"] is None

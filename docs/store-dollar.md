@@ -40,9 +40,12 @@ whether a store is above or below MUCHI's own rate, not whether either is "fair"
 
 ## What it compares, and what it does not
 
-- **CK's retail price for a near-mint copy.** Stores also sell played copies, other
-  languages and other conditions at lower prices, so a low store dollar can reflect
-  condition, not generosity.
+- **CK's retail price for a near-mint copy in English.** Stores also sell played
+  copies and other languages at lower prices, so a low store dollar can reflect
+  condition, not generosity. When the offer is not near mint or not in English, the
+  badge ends in an asterisk (*), has a dashed border, and its note says so: the
+  real store dollar is higher than the number shown. An offer that does not state
+  its condition or language is compared as near mint in English.
 - **The same print and finish.** A foil offer is compared with CK's foil price and
   an etched offer with its etched price. A card with no CK price for that finish
   shows nothing.
@@ -81,5 +84,5 @@ previous data. See [deployment](../backend/docs/operations/deployment.md#card-ki
 - The web view, beside each price, with a sort by store dollar.
 - The [MCP](mcp.md) and the BFF results: `ck_usd`, `ck_date`, `store_dollar` and
   `store_dollar_level` on each offer, all `null` together when there is no certain
-  CK price. The API exposes `ck_usd` and `ck_date` (see
+  CK price, plus `store_dollar_caveat` (`condition`, `language`, `both` or `null`). The API exposes `ck_usd` and `ck_date` (see
   [`openapi.yaml`](../backend/openapi.yaml)).
