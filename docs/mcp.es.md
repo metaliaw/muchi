@@ -61,11 +61,13 @@ Agrega un servidor MCP remoto en la configuración del cliente:
 | --- | --- |
 | Nombre | `MUCHI` |
 | Transporte | `Streamable HTTP` |
-| URL pública | `https://muchitcg.cl/mcp/` (o `https://muchi-507614.web.app/mcp/`) |
-| URL local | `http://127.0.0.1:8000/mcp/` (tras levantar el BFF según [README.es.md](../README.es.md)) |
+| URL pública | `https://muchitcg.cl/mcp` (o `https://muchi-507614.web.app/mcp`) |
+| URL local | `http://127.0.0.1:8000/mcp` (tras levantar el BFF según [README.es.md](../README.es.md)) |
 | Autenticación | Ninguna (`MUCHI_API_TOKEN` permanece solo en el servidor) |
 
 Al conectar, verifica que aparezcan las herramientas `search_cards` y `get_search_results`.
+
+La URL funciona con o sin la barra final: `/mcp` y `/mcp/` atienden el mismo servidor. El BFF reescribe la ruta en lugar de redirigir, porque muchos clientes MCP no siguen un `307` en un `POST`.
 
 **Ejemplo de pedido para cartas sueltas:**
 
@@ -95,7 +97,7 @@ import json
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-MCP_URL = "https://muchitcg.cl/mcp/"
+MCP_URL = "https://muchitcg.cl/mcp"
 
 
 async def main():
@@ -125,11 +127,11 @@ asyncio.run(main())
 
 ### C. Directo por HTTP JSON-RPC 2.0 (`curl`)
 
-En modo `Streamable HTTP` con SSE, toda petición `POST /mcp/` debe enviar `Accept: application/json, text/event-stream`:
+En modo `Streamable HTTP` con SSE, toda petición `POST /mcp` debe enviar `Accept: application/json, text/event-stream`:
 
 ```sh
 # 1. Inicializar y verificar el servidor
-curl -sS -N https://muchitcg.cl/mcp/ \
+curl -sS -N https://muchitcg.cl/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{
@@ -144,7 +146,7 @@ curl -sS -N https://muchitcg.cl/mcp/ \
   }'
 
 # 2. Crear una búsqueda
-curl -sS -N https://muchitcg.cl/mcp/ \
+curl -sS -N https://muchitcg.cl/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{
@@ -158,7 +160,7 @@ curl -sS -N https://muchitcg.cl/mcp/ \
   }'
 
 # 3. Esperar resultados con progreso SSE (reemplaza SEARCH_ID)
-curl -sS -N https://muchitcg.cl/mcp/ \
+curl -sS -N https://muchitcg.cl/mcp \
   -H "Content-Type: application/json" \
   -H "Accept: application/json, text/event-stream" \
   -d '{
