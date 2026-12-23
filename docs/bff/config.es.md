@@ -11,4 +11,7 @@ necesita configuración del producto para dibujar la experiencia; solo el BFF
 necesita la credencial para cruzar la frontera entre servicios. El servidor
 entrega los límites para orientar la entrada, pero conserva su autoridad.
 
+El `muchi_dolar` que devuelve es también el valor contra el que se colorea el
+[dólar de la tienda](../store-dollar.es.md) de cada oferta.
+
 La ruta está implementada por [`read_config`](../../bff/server/main.py).

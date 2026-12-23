@@ -830,6 +830,18 @@ components:
             never judges one card by another card's prices.
         suspicious_reason: {type: string}
         metadata: {type: object, additionalProperties: {type: string}}
+        ck_usd:
+          type: string
+          example: "3.99"
+          description: >-
+            Card Kingdom retail price in USD for the same print and finish, as a
+            decimal string. Present only on Magic offers priced in CLP whose print
+            is known for certain and whose Card Kingdom data is at most seven
+            days old. Moxfield lists carry the price their own rate was built from.
+        ck_date:
+          type: string
+          example: "2026-12-23"
+          description: Day of the Card Kingdom data behind `ck_usd`. Absent on Moxfield lists.
     Game:
       type: string
       enum: [magic, pokemon, yugioh, one-piece, digimon, riftbound, mitos-y-leyendas]

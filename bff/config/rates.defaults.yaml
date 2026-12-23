@@ -3,6 +3,9 @@
 # Margen para los Intermediarios que harán la Compra cuando Muchi compre.
 # Se mueve cuando cambian esos Costos, no cuando se mueve el Dólar.
 #
+# Su contraparte es el dólar de la tienda: el cambio que cada tienda aplica frente
+# a Card Kingdom, que se colorea contra este valor. Mira docs/store-dollar.es.md.
+#
 # Cómo se opera sigue abierto: cada cuánto se revisa, quién lo mueve y si un
 # solo Valor alcanza para todas las Tiendas. Un Valor fijo, editado a Mano, es
 # lo más simple que funciona mientras se decide. El README lo cuenta entero.

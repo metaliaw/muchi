@@ -2,10 +2,11 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { formatAmount, formatClp } from '@shared/api.js'
 import {
-  BY_EDITION, BY_PRICE, BY_STORE, declaredStock, groupByCardType, limitOf,
-  hasStoreCatalog, pickable as canPick, spreadUnits, topOf,
+  BY_EDITION, BY_PRICE, BY_STORE, SORT_DOLLAR, SORT_NEARBY, SORT_PRICE, SORT_STORE,
+  declaredStock, groupByCardType, limitOf, hasStoreCatalog, pickable as canPick,
+  sortRows, spreadUnits, storeDollarOf, topOf,
 } from '@shared/search.js'
-import { askLocation, distanceKm, sortByDistance } from '@shared/nearby.js'
+import { askLocation, distanceKm } from '@shared/nearby.js'
 import Scope from './Scope.jsx'
 import { useWords } from '../useWords.jsx'
 import '../styles/OfferList.css'
@@ -33,7 +34,7 @@ export default function OfferList({
   advertiseGroups = false, staleOfferIds = [], units = {}, onUnitsChange,
   onLook, onConfirm, onCheap, onDetail, renderAdvertisement,
 }) {
-  const { t } = useWords()
+  const { t, locale } = useWords()
   // El Reparto y los Selectores Leen las Copias vigentes, no las del Render.
   const liveUnits = useRef(units)
   liveUnits.current = units
@@ -74,28 +75,43 @@ export default function OfferList({
   const groups = useMemo(() => groupByCardType(visibleOffers), [visibleOffers])
   const grouped = groups.length > 1
 
-  // Cerca mío es el Orden por defecto: la Ubicación Nunca Sale del Navegador.
+  // Cerca mío es el Orden por defecto mientras nadie elija otro: la Ubicación
+  // Nunca Sale del Navegador.
   const [origin, setOrigin] = useState(null)
-  const [nearby, setNearby] = useState(true)
+  const [sortMode, setSortMode] = useState(SORT_PRICE)
+  const chosen = useRef(false)
   const [locating, setLocating] = useState(false)
   const [nearbyDenied, setNearbyDenied] = useState(false)
-  async function locate() {
+  async function locate(asked = false) {
     setLocating(true)
     const found = await askLocation()
     setOrigin(found)
     setLocating(false)
-    setNearby(Boolean(found))
     setNearbyDenied(!found)
+    if (found) {
+      if (asked || !chosen.current) setSortMode(SORT_NEARBY)
+    } else {
+      setSortMode((mode) => (mode === SORT_NEARBY ? SORT_PRICE : mode))
+    }
   }
-  function toggleNearby() {
-    if (!origin) return locate()
-    setNearby(!nearby)
+  function changeSort(next) {
+    chosen.current = true
+    if (next === SORT_NEARBY && !origin) return locate(true)
+    setSortMode(next)
   }
   useEffect(() => { locate() }, [])
-  const sortedNearby = Boolean(nearby && origin)
-  const shownGroups = sortedNearby
-    ? groups.map((group) => ({ ...group, rows: sortByDistance(group.rows, origin) }))
-    : groups
+  const sortedNearby = Boolean(sortMode === SORT_NEARBY && origin)
+  // Sin Dólar de la tienda en pantalla, ese Orden no tiene nada que Ordenar.
+  const hasDollar = useMemo(() => offers.some((offer) => storeDollarOf(offer)), [offers])
+  useEffect(() => { if (sortMode === SORT_DOLLAR && !hasDollar) setSortMode(SORT_PRICE) }, [hasDollar])
+  const shownGroups = groups.map((group) => ({ ...group, rows: sortRows(group.rows, sortMode, origin) }))
+  const formatPesos = (value) => value.toLocaleString(locale === 'en' ? 'en-US' : 'es-CL')
+  // Lo que dice la Ayuda: sirve con el Cursor y también para quien Lee la Pantalla.
+  const dollarHint = (dollar) => [
+    t('offers.dollar.hint', { usd: dollar.usd, value: formatPesos(dollar.value) }),
+    t(`offers.dollar.${dollar.level}`),
+    dollar.date ? t('offers.dollar.date', { date: dollar.date }) : '',
+  ].join('')
   const kmTo = (offer) => origin && offer.location
     ? Math.round(distanceKm(origin, offer.location)) : null
 
@@ -189,11 +205,15 @@ export default function OfferList({
         )}
         {offers.length > 0 && (
           <div className="mu-filtros">
-            <button type="button" className="mu-cerca" disabled={locating} aria-pressed={sortedNearby}
-                    onClick={toggleNearby}>
-              <span aria-hidden="true">📍</span>{' '}
-              {locating ? t('offers.locating') : sortedNearby ? t('offers.sort_price') : t('offers.nearby')}
-            </button>
+            <label className="mu-filtro">
+              <span>{t('offers.sort')}</span>
+              <select value={sortMode} onChange={(event) => changeSort(event.target.value)}>
+                <option value={SORT_PRICE}>{t('offers.sort.price')}</option>
+                <option value={SORT_STORE}>{t('offers.sort.store')}</option>
+                {hasDollar && <option value={SORT_DOLLAR}>{t('offers.sort.dollar')}</option>}
+                <option value={SORT_NEARBY}>📍 {locating ? t('offers.locating') : t('offers.nearby')}</option>
+              </select>
+            </label>
           </div>
         )}
         {nearbyDenied && <p className="mu-aviso" role="status">{t('offers.nearby.denied')}</p>}
@@ -255,6 +275,7 @@ export default function OfferList({
                 offer.offer_id && !stale && !pickable(offer) && 'agotada',
                 canBuy && 'tomable'].filter(Boolean).join(' ')
               const stock = declaredStock(offer)
+              const dollar = storeDollarOf(offer)
               return (
                 <article key={`${offer.url}-${index}`} className={classes}
                          onClick={(event) => touchOffer(offer, event)}
@@ -297,7 +318,18 @@ export default function OfferList({
                   <div className="mu-oferta-cuerpo">
                     <div className="mu-oferta-cab">
                       <h3 {...lookable(printingOf(offer), offer.card_name)}>{offer.card_name}</h3>
-                      <span className="mu-precio">{formatAmount(offer.amount, offer.currency)}</span>
+                      <div className="mu-precio-caja">
+                        <span className="mu-precio">{formatAmount(offer.amount, offer.currency)}</span>
+                        {dollar && (
+                          <span className={`mu-dolar ${dollar.level}`} title={dollarHint(dollar)}>
+                            <span aria-hidden="true">
+                              {dollar.mark && `${dollar.mark} `}
+                              {t('offers.dollar', { value: formatPesos(dollar.value) })}
+                            </span>
+                            <span className="mu-solo-lector">{dollarHint(dollar)}</span>
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div>
                       {(offer.pills || []).map((pill) => (

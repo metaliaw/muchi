@@ -51,7 +51,7 @@ func OpenInstance(ctx context.Context, logger *slog.Logger, dispatch bool) (host
 		}
 		return errors.Join(queueError, database.CloseStore())
 	}
-	dependencies := application.Dependencies{Vault: vault}
+	dependencies := application.Dependencies{Vault: vault, CKPrices: repositories.NewCKStore(database)}
 	if queue != nil {
 		dependencies.Queue = queue
 	}

@@ -50,9 +50,33 @@ invocación a Cloud Tasks mediante OIDC.
 `deploy-sweeper.sh` deja el barredor y su despertador de Cloud Scheduler, cada
 cinco minutos.
 
+`deploy-ck-prices.sh` despliega la función `RefreshCKPrices` y su tarea de Cloud
+Scheduler, que corre una vez al día a las 06:45 UTC. No es uno de los cuatro
+componentes de arriba: `deploy.sh` la corre después del liberador de pedidos y
+antes de la API. Mira [Precios de Card Kingdom](#precios-de-card-kingdom).
+
 `deploy-api.sh` despliega `ServeAPI`, pública en IAM y protegida por el token de
 la aplicación, con la URL real del worker. No se inicia un worker residente
 en GCP.
+
+## Precios de Card Kingdom
+
+La tarea descarga los precios del día de Card Kingdom tal como los republica
+MTGJSON (cerca de las 06:15 UTC), los une con los ids de Scryfall y reemplaza la
+colección `ck_prices` (256 documentos) y `ck_prices_meta`. Las ofertas muestran el
+[dólar de la tienda](../../../docs/store-dollar.es.md) a partir de ahí.
+
+Tras el primer despliegue, córrela una vez a mano en vez de esperar a mañana:
+
+```sh
+gcloud scheduler jobs run muchi-ck-prices --location=southamerica-east1
+```
+
+Mientras esa corrida no termine bien, ninguna oferta muestra precio de Card
+Kingdom; nada más se rompe. El mismo refresco corre en local con
+`muchi-api ck-prices` si hay credenciales. Una corrida fallida deja la instantánea
+anterior, y la API oculta los datos de más de siete días. Si los precios dejan de
+aparecer, el registro de reintentos del programador es el primer lugar donde mirar.
 
 ## Permisos
 

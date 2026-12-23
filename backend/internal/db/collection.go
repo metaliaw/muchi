@@ -54,6 +54,8 @@ func (s *Store) collections(tx *firestorelib.Transaction) repositories.Collectio
 		SourceHealth: &Collection[model.SourceHealth]{client: s.client, tx: tx, name: "source_health", address: hashKey, pack: packSourceHealth, unpack: decodeSourceHealth},
 		Traffic:      &Collection[repositories.Lease]{client: s.client, tx: tx, name: "traffic_leases", address: hashKey, pack: packLease, unpack: unpackLease},
 		Health:       &Collection[repositories.Ping]{client: s.client, tx: tx, name: "health", pack: packPing, unpack: unpackPing},
+		CKShards:     &Collection[model.CKShard]{client: s.client, tx: tx, name: "ck_prices", pack: packCKShard, unpack: unpackCKShard},
+		CKMeta:       &Collection[model.CKMeta]{client: s.client, tx: tx, name: "ck_prices_meta", pack: packCKMeta, unpack: unpackCKMeta},
 	}
 }
 

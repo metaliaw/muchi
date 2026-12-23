@@ -51,9 +51,33 @@ Tasks permission to invoke it through OIDC.
 `deploy-sweeper.sh` deploys the sweeper and its Cloud Scheduler wakeup every five
 minutes.
 
+`deploy-ck-prices.sh` deploys the `RefreshCKPrices` function and its Cloud
+Scheduler job, which runs once a day at 06:45 UTC. It is not one of the four
+components above: `deploy.sh` runs it after the order releaser and before the API.
+See [Card Kingdom prices](#card-kingdom-prices).
+
 `deploy-api.sh` deploys `ServeAPI`, publicly reachable at the IAM layer and
 protected by the application token, with the actual worker URL. GCP does not run
 a resident worker.
+
+## Card Kingdom prices
+
+The job downloads the day's Card Kingdom prices as MTGJSON republishes them
+(about 06:15 UTC), joins them to Scryfall ids, and replaces the `ck_prices`
+collection (256 shard documents) and `ck_prices_meta`. Offers show the
+[store dollar](../../../docs/store-dollar.md) from it.
+
+After the first deployment, run it once by hand instead of waiting for tomorrow:
+
+```sh
+gcloud scheduler jobs run muchi-ck-prices --location=southamerica-east1
+```
+
+Until that run succeeds, no offer shows a Card Kingdom price; nothing else breaks.
+The same refresh runs locally with `muchi-api ck-prices` when credentials are set.
+A failed run leaves the previous snapshot in place, and data older than seven days
+is hidden by the API. The scheduler's retry log is the place to look when prices
+stop appearing.
 
 ## Permissions
 

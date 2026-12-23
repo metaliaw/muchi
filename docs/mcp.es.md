@@ -207,6 +207,7 @@ Espera de forma acotada si la búsqueda sigue activa y devuelve el estado actual
 
 **Paginación y cruce**:
 - Cada oferta incluye `item_position` para relacionarla con su entrada en `items`, además de tienda, precio original, `price_clp`, stock, URL y alertas de precio sospechoso.
+- Las ofertas de Magic en CLP también pueden traer el [dólar de la tienda](store-dollar.es.md): `ck_usd` (precio de Card Kingdom para la misma impresión y acabado), `ck_date` (el día de ese dato), `store_dollar` (pesos por dólar de Card Kingdom que aplica la tienda) y `store_dollar_level` (`"above"`, `"below"` o `"equal"` frente al MUCHI Dólar vigente). Los cuatro son `null` a la vez cuando MUCHI no tiene un precio de Card Kingdom seguro.
 - Si `has_more` es `true`, pide la página siguiente pasando el `cursor` devuelto en `after` (con `wait_seconds: 0`, ya que la búsqueda terminó).
 - MCP nunca recibe ubicación geográfica del usuario: ordena por precio, no por cercanía.
 

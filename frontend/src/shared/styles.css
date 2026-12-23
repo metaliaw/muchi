@@ -17,6 +17,10 @@
   --mu-cond-fg:  #7C6C78;
   --mu-edic-bg:  #E4ECF8;
   --mu-edic-fg:  #4C6299;
+  /* Dólar de la tienda frente al Muchi Dólar: más caro y más barato. Contraste
+     de al menos 4,5 contra el papel y el blanco de cada tema. */
+  --mu-dolar-alto: #B3261E;
+  --mu-dolar-bajo: #1B7A43;
   --mu-sombra:   0 6px 20px rgba(110, 90, 104, .18);
   --mu-sombra-sw:0 3px 12px rgba(110, 90, 104, .12);
 }
@@ -38,6 +42,8 @@ html[data-tema='oscuro'] {
   --mu-cond-fg:  #C9BAC5;
   --mu-edic-bg:  #29334A;
   --mu-edic-fg:  #AFC0EC;
+  --mu-dolar-alto: #FF8A80;
+  --mu-dolar-bajo: #7DDB9F;
   --mu-sombra:   0 6px 20px rgba(0, 0, 0, .45);
   --mu-sombra-sw:0 3px 12px rgba(0, 0, 0, .35);
 }

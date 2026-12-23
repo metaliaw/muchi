@@ -27,7 +27,7 @@ func main() {
 
 func runCommand(logger *slog.Logger, args []string) (result error) {
 	if len(args) != 1 || !validCommand(args[0]) {
-		return errors.New("usage: muchi-api serve|work|process|sweep|release")
+		return errors.New("usage: muchi-api serve|work|process|sweep|release|ck-prices")
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -47,7 +47,7 @@ func runCommand(logger *slog.Logger, args []string) (result error) {
 
 func validCommand(command string) bool {
 	switch command {
-	case "serve", "work", "process", "sweep", "release":
+	case "serve", "work", "process", "sweep", "release", "ck-prices":
 		return true
 	default:
 		return false
@@ -76,6 +76,12 @@ func executeCommand(ctx context.Context, logger *slog.Logger, command string, in
 		count, err := instance.Operations.ReleaseOrders(ctx)
 		if err == nil {
 			logger.Info("Orders Released", "released", count)
+		}
+		return err
+	case "ck-prices":
+		count, err := instance.Operations.RefreshCKPrices(ctx)
+		if err == nil {
+			logger.Info("Card Kingdom Prices Refreshed", "prices", count)
 		}
 		return err
 	default:

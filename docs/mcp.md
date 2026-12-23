@@ -207,6 +207,7 @@ Waits cooperatively while a search is active and returns the current state, up t
 
 **Pagination and mapping**:
 - Each offer includes `item_position` linking it back to its entry in `items`, along with store, original currency/price, `price_clp`, stock label, URL, and suspicious-price flags.
+- Magic offers priced in CLP can also carry the [store dollar](store-dollar.md): `ck_usd` (Card Kingdom's price for the same print and finish), `ck_date` (the day of that data), `store_dollar` (pesos per Card Kingdom dollar the store applies) and `store_dollar_level` (`"above"`, `"below"` or `"equal"` against the current MUCHI Dollar). All four are `null` together when MUCHI has no certain Card Kingdom price.
 - When `has_more` is `true`, pass the returned `cursor` as `after` (with `wait_seconds: 0` once `done` is `true`) to read subsequent pages.
 - MCP never receives user geolocation: it sorts by price, not proximity.
 

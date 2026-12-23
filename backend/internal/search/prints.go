@@ -12,6 +12,10 @@ import (
 type PrintIndex struct {
 	exact    map[string]string
 	editions map[string]string
+	// ids and soleIDs answer the same questions with the Scryfall id. An edition
+	// is in soleIDs only when the card has exactly one print in it.
+	ids     map[string]string
+	soleIDs map[string]string
 }
 
 // Empty Says the Card has no usable Printing, so Asking is not worth a Loop.
@@ -21,6 +25,9 @@ func (p PrintIndex) Empty() bool { return len(p.editions) == 0 }
 func IndexPrints(prints []model.CardPrint) PrintIndex {
 	exact := make(map[string]string, len(prints))
 	editions := make(map[string]string)
+	ids := make(map[string]string, len(prints))
+	soleIDs := make(map[string]string)
+	printsIn := make(map[string]int)
 	for _, print := range prints {
 		number := strings.ToLower(print.CollectorNumber)
 		if number == "" || print.Image == "" {
@@ -34,6 +41,9 @@ func IndexPrints(prints []model.CardPrint) PrintIndex {
 				continue
 			}
 			exact[edition+":"+number] = print.Image
+			ids[edition+":"+number] = print.ScryfallID
+			printsIn[edition]++
+			soleIDs[edition] = print.ScryfallID
 			// La primera Impresión que Scryfall Lista Representa a su
 			// Edición cuando la Oferta Calla el Número. Una Hermana
 			// Muestra la Carta; un Hueco no Muestra nada.
@@ -42,7 +52,12 @@ func IndexPrints(prints []model.CardPrint) PrintIndex {
 			}
 		}
 	}
-	return PrintIndex{exact: exact, editions: editions}
+	for edition, count := range printsIn {
+		if count != 1 {
+			delete(soleIDs, edition)
+		}
+	}
+	return PrintIndex{exact: exact, editions: editions, ids: ids, soleIDs: soleIDs}
 }
 
 // ImageFor Finds the Image for whatever Shape a Store Chose to Write.
@@ -51,8 +66,7 @@ func IndexPrints(prints []model.CardPrint) PrintIndex {
 // per Store; Asking instead which Word *is* an Edition Scryfall Listed for
 // this Card Needs none, and Never Invents one.
 func (p PrintIndex) ImageFor(title, name string) string {
-	words := titleWords(strings.TrimPrefix(strings.ToLower(title), strings.ToLower(name)))
-	edition := longestEdition(words, p.editions)
+	edition, words := p.readTitle(title, name)
 	if edition == "" {
 		return ""
 	}
@@ -65,6 +79,29 @@ func (p PrintIndex) ImageFor(title, name string) string {
 		}
 	}
 	return p.editions[edition]
+}
+
+// ScryfallIDFor Finds the Scryfall id of the print a title names, or nothing.
+// It is stricter than ImageFor: a picture of a neighbor is harmless, a Card
+// Kingdom price of a neighbor is not. So it answers only for an edition and
+// number the print list confirms, or for an edition with one print of the card.
+func (p PrintIndex) ScryfallIDFor(title, name string) string {
+	edition, words := p.readTitle(title, name)
+	if edition == "" {
+		return ""
+	}
+	for _, word := range words {
+		if id := p.ids[edition+":"+word]; id != "" {
+			return id
+		}
+	}
+	return p.soleIDs[edition]
+}
+
+// readTitle Splits a store title into the edition it names and its words.
+func (p PrintIndex) readTitle(title, name string) (string, []string) {
+	words := titleWords(strings.TrimPrefix(strings.ToLower(title), strings.ToLower(name)))
+	return longestEdition(words, p.editions), words
 }
 
 var wordPattern = regexp.MustCompile(`[\p{L}\p{N}★]+`)

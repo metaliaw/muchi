@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import unicodedata
 from dataclasses import replace
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from muchi.mtg import optimizer, treatment
 from muchi.mtg.models import Offer, Order
@@ -41,6 +41,33 @@ def convert_to_clp(offer: SearchOffer, muchi_dolar: int) -> Decimal | None:
     if offer.currency == MUCHI_DOLAR_CURRENCY:
         return offer.amount * muchi_dolar
     return None
+
+
+def read_store_dollar(offer: SearchOffer, muchi_dolar: int) -> tuple[int | None, str | None]:
+    """El dólar que la Tienda aplica frente a Card Kingdom, y de qué lado queda.
+
+    Es el Precio en Pesos dividido por el Precio de Card Kingdom en Dólares,
+    redondeado a Pesos enteros. Muchas Tiendas mantienen el Precio en Dólares de
+    Card Kingdom y ganan su Margen inflando el Dólar con el que convierten: este
+    Numero es ese Dólar. Se compara con el MUCHI Dólar vigente, el Cambio que
+    cobra MUCHI, y no con el Dólar del Mercado.
+
+    El Nivel se calcula sobre el Valor Redondeado que se Muestra, para que dos
+    Numeros iguales en Pantalla no cuenten como distintos. Sin Moneda CLP, sin
+    Precio de Card Kingdom o con uno que no se Entiende, no hay nada que decir.
+    """
+    if offer.currency != "CLP" or not offer.ck_usd or offer.amount <= 0:
+        return None, None
+    try:
+        ck_usd = Decimal(offer.ck_usd)
+    except InvalidOperation:
+        return None, None
+    if not ck_usd.is_finite() or ck_usd <= 0:
+        return None, None
+    value = int((offer.amount / ck_usd).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+    if value > muchi_dolar:
+        return value, "above"
+    return value, "below" if value < muchi_dolar else "equal"
 
 
 def name_edition(offer: SearchOffer) -> str:
@@ -91,6 +118,8 @@ def name_stock(status: str, quantity: int | None = None,
 def build_offer(offer: SearchOffer, muchi_dolar: int,
                 verified: bool = True) -> dict:
     price = convert_to_clp(offer, muchi_dolar)
+    store_dollar, store_dollar_level = read_store_dollar(offer, muchi_dolar)
+    known = store_dollar is not None
     return {
         "card_name": offer.card_name,
         "store": offer.store,
@@ -122,6 +151,12 @@ def build_offer(offer: SearchOffer, muchi_dolar: int,
         # La Foto de la Tienda. Es la unica que una Caja sellada va a tener.
         "image": offer.image,
         "metadata": offer.metadata,
+        # Card Kingdom como Referencia comun entre Tiendas. Los cuatro son nulos
+        # juntos: ninguno se muestra sin los otros.
+        "ck_usd": offer.ck_usd if known else None,
+        "ck_date": (offer.ck_date or None) if known else None,
+        "store_dollar": store_dollar,
+        "store_dollar_level": store_dollar_level,
     }
 
 

@@ -41,6 +41,11 @@ class SearchOffer:
     # Juego; una Caja sellada no Existe en ese Catalogo, y esta es la unica que
     # va a tener. Ultima en la Forma: las Pruebas arman Ofertas por Posicion.
     image: str = ""
+    # El Precio de Card Kingdom en dólares para esta misma Impresion, como lo
+    # manda la API ("3.99"), y el dia de ese Dato. Vacios cuando la API no
+    # esta segura de la Impresion o no tiene Datos recientes.
+    ck_usd: str = ""
+    ck_date: str = ""
 
 
 @dataclass(frozen=True)

@@ -1,19 +1,25 @@
 package application
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/cangrejometralleta/muchi-api/internal/config"
 	"github.com/cangrejometralleta/muchi-api/internal/model"
 	"github.com/cangrejometralleta/muchi-api/internal/reconcile"
 	"github.com/cangrejometralleta/muchi-api/internal/search"
 	"github.com/cangrejometralleta/muchi-api/internal/sources/fetch"
+	"github.com/cangrejometralleta/muchi-api/internal/sources/mtgjson"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/commerce"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/directory"
 	"github.com/cangrejometralleta/muchi-api/internal/stores/moxfield"
 )
+
+// ckDownloadTimeout bounds each MTGJSON download; the 15 MB table takes seconds.
+const ckDownloadTimeout = 120 * time.Second
 
 // Vault Names every Role the one persistence Object Plays for a Runtime: it
 // Keeps the Searches and their Items, Caches the Offers, Places and Moves the
@@ -49,12 +55,32 @@ type Runtime struct {
 	SupportedGames []model.GameSupport
 	Stores         []model.ListedStore
 	Inventories    moxfield.Shelf
+	// CKSource downloads the daily Card Kingdom table; CKPrices keeps and reads it.
+	// Either can be nil: the refresh then answers unavailable and offers carry no
+	// Card Kingdom price.
+	CKSource CKSource
+	CKPrices CKSnapshot
+}
+
+// CKSource Downloads the Card Kingdom prices by Scryfall id, and the day they are from.
+type CKSource interface {
+	FetchCKTable(ctx context.Context) (map[string]model.CKPrices, string, error)
+}
+
+// CKSnapshot Keeps the daily Card Kingdom table and answers one price from it.
+type CKSnapshot interface {
+	Replace(ctx context.Context, table map[string]model.CKPrices, date string) error
+	Quote(ctx context.Context, scryfallID, finishKey string) (model.CKQuote, bool, error)
 }
 
 // Dependencies Supplies the Ports every host Composes before entering the application.
 type Dependencies struct {
 	Vault Vault
 	Queue Dispatcher
+	// CKPrices is the stored Card Kingdom snapshot; nil leaves offers without one.
+	CKPrices CKSnapshot
+	// CKSource overrides the MTGJSON download, for hosts that need to.
+	CKSource CKSource
 }
 
 // BuildRuntime Composes the same application with the host's chosen Ports.
@@ -111,9 +137,18 @@ func BuildRuntime(config config.Config, logger *slog.Logger, dependencies Depend
 		OrderService:    search.OrderService{Orders: vault, Orderer: shops, Checkouts: shops},
 	}.WithRepository(vault)
 	service.Tasks = dependencies.Queue
+	var ckSource CKSource = dependencies.CKSource
+	if ckSource == nil {
+		ckSource = mtgjson.Client{
+			HTTP:           &http.Client{Timeout: ckDownloadTimeout},
+			PricesURL:      mtgjson.PricesURL,
+			IdentifiersURL: mtgjson.IdentifiersURL,
+		}
+	}
 	return Runtime{
 		Service: service, Vault: vault, Queue: dependencies.Queue,
 		SupportedGames: supportedGames, Stores: listedStores, Inventories: inventories,
+		CKSource: ckSource, CKPrices: dependencies.CKPrices,
 	}, nil
 }
 
